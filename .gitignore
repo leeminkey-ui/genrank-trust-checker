@@ -1,0 +1,15 @@
+# API key & local secrets — never commit
+.env
+.env.*
+*.key
+
+# GenRank API raw response cache (rebuilt by scripts/fetch_data.py)
+.cache/
+__pycache__/
+*.pyc
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
