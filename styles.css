@@ -606,3 +606,33 @@ ul, ol { margin: 0; padding: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* ── Static pre-render (SSG) · use-moment · load-error ─────────────── */
+.moment-banner {
+  display: flex; align-items: flex-start; gap: 10px; flex-wrap: wrap;
+  margin-top: 16px; max-width: 780px; background: var(--gold-soft);
+  border: 1px solid #e9d29d; border-left: 4px solid var(--gold);
+  border-radius: 14px; padding: 12px 15px;
+}
+.moment-tag {
+  flex: none; font-size: 11.5px; font-weight: 800; letter-spacing: 0.02em;
+  color: #7a5309; background: #fff6e0; border: 1px solid #e9d29d;
+  border-radius: 999px; padding: 3px 9px; margin-top: 2px;
+}
+.moment-banner p { font-size: 14.5px; line-height: 1.55; color: var(--ink); margin: 0; }
+.moment-banner b { color: var(--accent-ink); }
+
+.load-error {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  background: var(--red-soft); border: 1px solid #eac0ba; border-left: 4px solid var(--red);
+  border-radius: 14px; padding: 13px 16px; margin: 14px 0;
+}
+.load-error strong { font-size: 14.5px; color: var(--red); }
+.load-error p { font-size: 13px; color: var(--ink-2); margin: 3px 0 0; }
+.load-error-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.heat-table a { color: inherit; text-decoration: none; }
+.heat-table tbody th a { display: inline-flex; align-items: center; gap: 4px; }
+.heat-table tbody th a:hover { color: var(--accent); }
+.static-consensus-table tbody tr { cursor: default; }
+.static-consensus-table tbody tr:hover th { background: var(--card); }

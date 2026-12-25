@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://leeminkey-ui.github.io/genrank-trust-checker/sitemap.xml

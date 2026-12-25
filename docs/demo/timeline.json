@@ -1,0 +1,106 @@
+{
+  "total": 158.34,
+  "scenes": [
+    {
+      "id": "S0",
+      "kind": "card",
+      "start": 0.0,
+      "dur": 13.48,
+      "audio": "s0_intro.mp3",
+      "narr": 11.48,
+      "lead": 0.8,
+      "tail": 1.2
+    },
+    {
+      "id": "S1",
+      "kind": "video",
+      "start": 13.48,
+      "dur": 15.72,
+      "audio": "s1_search.mp3",
+      "narr": 14.42,
+      "lead": 0.8,
+      "tail": 0.5
+    },
+    {
+      "id": "S2",
+      "kind": "video",
+      "start": 29.2,
+      "dur": 21.17,
+      "audio": "s2_report.mp3",
+      "narr": 19.87,
+      "lead": 0.8,
+      "tail": 0.5
+    },
+    {
+      "id": "S3",
+      "kind": "video",
+      "start": 50.37,
+      "dur": 18.17,
+      "audio": "s3_consensus.mp3",
+      "narr": 16.87,
+      "lead": 0.8,
+      "tail": 0.5
+    },
+    {
+      "id": "S4",
+      "kind": "video",
+      "start": 68.54,
+      "dur": 25.09,
+      "audio": "s4_sources.mp3",
+      "narr": 23.79,
+      "lead": 0.8,
+      "tail": 0.5
+    },
+    {
+      "id": "S5",
+      "kind": "video",
+      "start": 93.63,
+      "dur": 19.93,
+      "audio": "s5_answers.mp3",
+      "narr": 18.63,
+      "lead": 0.8,
+      "tail": 0.5
+    },
+    {
+      "id": "S6",
+      "kind": "video",
+      "start": 113.56,
+      "dur": 14.67,
+      "audio": "s6_stability.mp3",
+      "narr": 13.37,
+      "lead": 0.8,
+      "tail": 0.5
+    },
+    {
+      "id": "S7",
+      "kind": "video",
+      "start": 128.23,
+      "dur": 17.45,
+      "audio": "s7_how.mp3",
+      "narr": 15.35,
+      "lead": 1.2,
+      "tail": 0.9
+    },
+    {
+      "id": "S8",
+      "kind": "card",
+      "start": 145.68,
+      "dur": 12.66,
+      "audio": "s8_outro.mp3",
+      "narr": 10.56,
+      "lead": 0.6,
+      "tail": 1.5
+    }
+  ],
+  "session": {
+    "S1": 0.0,
+    "S2": 15.72,
+    "S3": 36.89,
+    "S4": 55.06,
+    "S5": 80.15,
+    "S6": 100.08,
+    "S7": 114.75,
+    "S8": 132.2,
+    "end": 132.2
+  }
+}

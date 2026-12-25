@@ -13,3 +13,10 @@ __pycache__/
 Thumbs.db
 .vscode/
 .idea/
+
+# Demo video media & local-only submission notes (kept out of the public repo)
+docs/demo/recording/
+docs/demo/audio/
+docs/demo/build/
+docs/*.mp4
+docs/submission-draft.md

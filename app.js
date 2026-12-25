@@ -9,7 +9,9 @@
 (() => {
   "use strict";
 
-  const DATA_URL = "data/genrank_snapshot.json";
+  const DATA_ROOT = document.documentElement.dataset.root || "";
+  const DATA_URL = `${DATA_ROOT}data/genrank_snapshot.json`;
+  const STATIC_CAT = document.documentElement.dataset.cat || "";
   const SITE = "https://www.genrank.com/ko-kr";
   const MAXW_GRADE = { green: 75, yellow: 60 };
 
@@ -49,13 +51,14 @@
     { id: "stability", no: "⑤", label: "4주 안정성" },
   ];
 
-  const FEATURED = ["services-financial-banks", "products-pets-dog-food", "services-restaurant-brands", "products-home-water-purifiers"];
+  const FEATURED = ["software-ai", "services-financial-banks", "services-financial-insurance", "services-health-checkup", "products-home-water-purifiers", "products-pets-dog-food"];
   const QUICK = [
-    { label: "🍗 외식 프랜차이즈", nav: "#/c/services-restaurant-brands" },
+    { label: "🤖 AI 추천", nav: "#/c/software-ai" },
     { label: "🏦 은행 추천", nav: "#/c/services-financial-banks" },
-    { label: "🐶 강아지 사료", nav: "#/c/products-pets-dog-food" },
+    { label: "🛡️ 보험", nav: "#/c/services-financial-insurance" },
+    { label: "🩺 건강검진", nav: "#/c/services-health-checkup" },
     { label: "💧 정수기", nav: "#/c/products-home-water-purifiers" },
-    { label: "💳 신용카드", nav: "#/c/services-financial-creditcards" },
+    { label: "🐶 강아지 사료", nav: "#/c/products-pets-dog-food" },
   ];
 
   /* ── 상태 ─────────────────────────────────────────────── */
@@ -372,6 +375,10 @@
       <span class="eyebrow">GenRank.com API v2 · ${esc(weekChip(meta.week_start))}</span>
       <h1>AI가 1위라고 추천한 그 브랜드,<br><em>근거는 어디서</em> 왔을까요?</h1>
       <p class="hero-sub">ChatGPT·네이버 AI 브리핑·Claude·Gemini·구글 AI 개요·네이버 AI탭이 <b>같은 질문</b>에 답한 기록을 역추적해, 그 추천이 <b>6곳의 합의</b>인지 <b>어떤 출처</b>에 기댄 추천인지 신호등으로 알려드려요.</p>
+      <div class="moment-banner" role="note">
+        <span class="moment-tag">이럴 때 쓰세요</span>
+        <p><b>병원·보험·가전·사료 고를 때</b> — “AI가 1위라는데 광고 블로그만 베낀 건 아닐까?” 검색 한 번으로 <b>3초 만에 팩트체크</b>.</p>
+      </div>
 
       <div class="search-wrap" id="search-wrap">
         <div class="search-box">
@@ -1396,26 +1403,68 @@
   }
 
   /* ── 시작 ─────────────────────────────────────────────── */
-  async function init() {
-    bindGlobalOnce();
+  function showLoadError(err, hasStatic) {
+    const app = document.getElementById("app");
+    if (!app) return;
+    const offline = typeof navigator !== "undefined" && navigator.onLine === false;
+    const detail = err && err.message ? err.message : "네트워크 오류";
+    const title = offline ? "오프라인 상태예요" : "데이터를 불러오지 못했어요";
+    const msg = offline
+      ? "인터넷 연결을 확인한 뒤 ‘다시 시도’를 눌러 주세요."
+      : `GenRank.com 스냅샷을 읽지 못했어요 (${esc(detail)}). 잠시 후 다시 시도해 주세요.`;
+    const banner = document.createElement("div");
+    banner.className = "load-error";
+    banner.setAttribute("role", "alert");
+    banner.innerHTML = `<div><strong>${title}</strong><p>${msg}${hasStatic ? " 아래 정적 리포트는 그대로 볼 수 있어요." : ""}</p></div>
+      <div class="load-error-actions"><button type="button" class="btn btn-primary" id="retry-load">다시 시도</button>
+      <a class="btn btn-ghost" href="${esc(DATA_URL)}" target="_blank" rel="noopener">스냅샷 JSON 열기</a></div>`;
+    app.querySelectorAll(".load-error").forEach((n) => n.remove());
+    app.prepend(banner);
+    banner.querySelector("#retry-load")?.addEventListener("click", () => loadData());
+  }
+
+  async function loadData() {
+    const app = document.getElementById("app");
+    if (!app) return false;
+    const hasStatic = !!app.querySelector(".hero, .verdict-card, .crumbs, .report-head");
+    app.querySelectorAll(".load-error").forEach((n) => n.remove());
+    if (!hasStatic) {
+      app.innerHTML = `<div class="loading" role="status" aria-live="polite"><div class="loading-flower" aria-hidden="true">✿</div><p>GenRank.com 데이터를 불러오는 중…</p></div>`;
+    }
     try {
       const res = await fetch(DATA_URL, { cache: "no-cache" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       S.db = await res.json();
     } catch (err) {
-      document.getElementById("app").innerHTML = `
-        <div class="ext-card">
-          <h1>데이터를 불러오지 못했어요</h1>
-          <p class="muted" style="margin:10px 0 16px">${esc(DATA_URL)} 파일을 읽을 수 없어요 (${esc(err.message)}). 정적 서버(예: <code>python3 -m http.server</code>)나 배포 주소에서 열어 주세요.</p>
-          <a class="btn btn-primary" href="${esc(DATA_URL)}" target="_blank" rel="noopener">스냅샷 JSON 열기</a>
-        </div>`;
-      return;
+      showLoadError(err, hasStatic);
+      return false;
     }
     const m = S.db.meta;
     const fi = document.getElementById("footer-data-info");
     if (fi) fi.textContent = `데이터 기준: ${m.week_start} (${weekNo(m.week_start)}주) · 방법론 v${m.methodology_version} · 스냅샷 ${kstDateTime(m.generated_at)}`;
-    if (!location.hash) history.replaceState(null, "", "#/");
+    if (!location.hash) {
+      const target = STATIC_CAT ? `#/c/${encodeURIComponent(STATIC_CAT)}/summary` : "#/";
+      history.replaceState(null, "", target);
+    }
     render();
+    return true;
+  }
+
+  async function init() {
+    bindGlobalOnce();
+    window.addEventListener("online", () => { if (!S.db) loadData(); });
+    window.addEventListener("offline", () => {
+      if (!S.db) return;
+      const app = document.getElementById("app");
+      if (app && !app.querySelector(".load-error")) {
+        const note = document.createElement("div");
+        note.className = "load-error";
+        note.setAttribute("role", "status");
+        note.innerHTML = '<div><strong>오프라인 상태예요</strong><p>이미 불러온 리포트는 계속 볼 수 있어요. 연결이 돌아오면 다시 시도해 주세요.</p></div>';
+        app.prepend(note);
+      }
+    });
+    await loadData();
   }
 
   init();

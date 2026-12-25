@@ -1,20 +1,233 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
+<!-- STATIC:HEAD:START -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>AI 추천 신뢰도 검증기 · 꽃한소담</title>
-  <meta name="description" content="AI 서비스 6곳이 1위로 추천한 그 브랜드, 대체 왜? GenRank.com 데이터로 AI 추천의 합의도와 인용 출처를 역추적해 신뢰도 신호등으로 보여드립니다.">
+  <title>AI 추천 신뢰도 검증기 — AI가 1위라는데 광고 블로그만 베낀 건 아닐까? 3초 팩트체크</title>
+  <meta name="description" content="병원·보험·가전·사료 고를 때 “AI가 1위라는데 광고 블로그만 베낀 건 아닐까?” GenRank.com API v2 데이터로 ChatGPT·네이버 AI 브리핑·Claude·Gemini·구글 AI 개요·네이버 AI탭 AI 6곳의 합의와 인용 출처를 역추적해 신뢰도 신호등으로 3초 만에 팩트체크합니다.">
   <meta name="theme-color" content="#F6F1E7">
-  <meta property="og:title" content="AI 추천 신뢰도 검증기 — 진짜 추천인가, 인용된 추천인가">
-  <meta property="og:description" content="GenRank.com API v2 데이터로 AI 6곳의 합의도와 인용 출처를 추적합니다. 출처: GenRank.com">
+  <link rel="canonical" href="https://leeminkey-ui.github.io/genrank-trust-checker/">
+  <meta property="og:site_name" content="AI 추천 신뢰도 검증기">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:title" content="AI 추천 신뢰도 검증기 — AI가 1위라는데 광고 블로그만 베낀 건 아닐까? 3초 팩트체크">
+  <meta property="og:description" content="병원·보험·가전·사료 고를 때 “AI가 1위라는데 광고 블로그만 베낀 건 아닐까?” GenRank.com API v2 데이터로 ChatGPT·네이버 AI 브리핑·Claude·Gemini·구글 AI 개요·네이버 AI탭 AI 6곳의 합의와 인용 출처를 역추적해 신뢰도 신호등으로 3초 만에 팩트체크합니다.">
   <meta property="og:type" content="website">
+  <meta property="og:url" content="https://leeminkey-ui.github.io/genrank-trust-checker/">
+  <meta property="og:image" content="https://leeminkey-ui.github.io/genrank-trust-checker/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="AI 추천 신뢰도 검증기 — AI가 1위라고 추천한 그 브랜드, 근거는 어디서 왔을까요?">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="AI 추천 신뢰도 검증기 — AI가 1위라는데 광고 블로그만 베낀 건 아닐까? 3초 팩트체크">
+  <meta name="twitter:description" content="병원·보험·가전·사료 고를 때 “AI가 1위라는데 광고 블로그만 베낀 건 아닐까?” GenRank.com API v2 데이터로 ChatGPT·네이버 AI 브리핑·Claude·Gemini·구글 AI 개요·네이버 AI탭 AI 6곳의 합의와 인용 출처를 역추적해 신뢰도 신호등으로 3초 만에 팩트체크합니다.">
+  <meta name="twitter:image" content="https://leeminkey-ui.github.io/genrank-trust-checker/og-image.png">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23C8472B'/%3E%3Cg fill='%23FFF6E8'%3E%3Ccircle cx='32' cy='18' r='8'/%3E%3Ccircle cx='45' cy='29' r='8'/%3E%3Ccircle cx='40' cy='46' r='8'/%3E%3Ccircle cx='24' cy='46' r='8'/%3E%3Ccircle cx='19' cy='29' r='8'/%3E%3C/g%3E%3Ccircle cx='32' cy='33' r='7' fill='%23F2B544'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebApplication",
+      "name": "AI 추천 신뢰도 검증기",
+      "url": "https://leeminkey-ui.github.io/genrank-trust-checker/",
+      "description": "병원·보험·가전·사료 고를 때 “AI가 1위라는데 광고 블로그만 베낀 건 아닐까?” GenRank.com API v2 데이터로 ChatGPT·네이버 AI 브리핑·Claude·Gemini·구글 AI 개요·네이버 AI탭 AI 6곳의 합의와 인용 출처를 역추적해 신뢰도 신호등으로 3초 만에 팩트체크합니다.",
+      "applicationCategory": "UtilitiesApplication",
+      "operatingSystem": "Web",
+      "inLanguage": "ko",
+      "browserRequirements": "Requires JavaScript for search; static report readable without it",
+      "image": {
+        "@type": "ImageObject",
+        "url": "https://leeminkey-ui.github.io/genrank-trust-checker/og-image.png",
+        "width": 1200,
+        "height": 630
+      },
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "KRW"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "꽃한소담"
+      },
+      "isBasedOn": {
+        "@type": "WebSite",
+        "name": "GenRank.com",
+        "url": "https://www.genrank.com/ko-kr"
+      }
+    },
+    {
+      "@type": "ItemList",
+      "name": "AI 추천 신뢰도 검증기 심층 카테고리 26개",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "외식 프랜차이즈 AI 추천 신뢰도 리포트",
+          "url": "https://leeminkey-ui.github.io/genrank-trust-checker/c/services-restaurant-brands/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "카페 및 베이커리 AI 추천 신뢰도 리포트",
+          "url": "https://leeminkey-ui.github.io/genrank-trust-checker/c/places-cafes/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "커피 AI 추천 신뢰도 리포트",
+          "url": "https://leeminkey-ui.github.io/genrank-trust-checker/c/products-food-coffee/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "은행 및 뱅킹 AI 추천 신뢰도 리포트",
+          "url": "https://leeminkey-ui.github.io/genrank-trust-checker/c/services-financial-banks/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 5,
+          "name": "신용카드 AI 추천 신뢰도 리포트",
+          "url": "https://leeminkey-ui.github.io/genrank-trust-checker/c/services-financial-creditcards/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 6,
+          "name": "보험 AI 추천 신뢰도 리포트",
+          "url": "https://leeminkey-ui.github.io/genrank-trust-checker/c/services-financial-insurance/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 7,
+          "name": "AI 및 자동화 AI 추천 신뢰도 리포트",
+          "url": "https://leeminkey-ui.github.io/genrank-trust-checker/c/software-ai/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 8,
+          "name": "이동통신 AI 추천 신뢰도 리포트",
+          "url": "https://leeminkey-ui.github.io/genrank-trust-checker/c/services-telecom-mobile/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 9,
+          "name": "이커머스 및 쇼핑 AI 추천 신뢰도 리포트",
+          "url": "https://leeminkey-ui.github.io/genrank-trust-checker/c/software-ecommerce/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 10,
+          "name": "TV 및 스트리밍 AI 추천 신뢰도 리포트",
+          "url": "https://leeminkey-ui.github.io/genrank-trust-checker/c/content-tv/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 11,
+          "name": "뷰티 및 퍼스널케어 AI 추천 신뢰도 리포트",
+          "url": "https://leeminkey-ui.github.io/genrank-trust-checker/c/products-beauty/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 12,
+          "name": "비타민 및 영양제 AI 추천 신뢰도 리포트",
+          "url": "https://leeminkey-ui.github.io/genrank-trust-checker/c/products-health-vitamins/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 13,
+          "name": "청소기 및 로봇청소기 AI 추천 신뢰도 리포트",
+          "url": "https://leeminkey-ui.github.io/genrank-trust-checker/c/products-home-vacuums/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 14,
+          "name": "매트리스 AI 추천 신뢰도 리포트",
+          "url": "https://leeminkey-ui.github.io/genrank-trust-checker/c/products-home-mattresses/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 15,
+          "name": "정수기 AI 추천 신뢰도 리포트",
+          "url": "https://leeminkey-ui.github.io/genrank-trust-checker/c/products-home-water-purifiers/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 16,
+          "name": "강아지 사료 및 간식 AI 추천 신뢰도 리포트",
+          "url": "https://leeminkey-ui.github.io/genrank-trust-checker/c/products-pets-dog-food/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 17,
+          "name": "고양이 사료 및 간식 AI 추천 신뢰도 리포트",
+          "url": "https://leeminkey-ui.github.io/genrank-trust-checker/c/products-pets-cat-food/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 18,
+          "name": "호텔 및 숙박 AI 추천 신뢰도 리포트",
+          "url": "https://leeminkey-ui.github.io/genrank-trust-checker/c/places-accommodations/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 19,
+          "name": "여행사 및 예약 플랫폼 AI 추천 신뢰도 리포트",
+          "url": "https://leeminkey-ui.github.io/genrank-trust-checker/c/services-travel-booking/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 20,
+          "name": "헬스장 AI 추천 신뢰도 리포트",
+          "url": "https://leeminkey-ui.github.io/genrank-trust-checker/c/services-fitness-gyms/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 21,
+          "name": "건강검진센터 AI 추천 신뢰도 리포트",
+          "url": "https://leeminkey-ui.github.io/genrank-trust-checker/c/services-health-checkup/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 22,
+          "name": "치과 AI 추천 신뢰도 리포트",
+          "url": "https://leeminkey-ui.github.io/genrank-trust-checker/c/services-health-dental/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 23,
+          "name": "스터디카페 및 독서실 AI 추천 신뢰도 리포트",
+          "url": "https://leeminkey-ui.github.io/genrank-trust-checker/c/places-study-cafes/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 24,
+          "name": "자동차 정비소 AI 추천 신뢰도 리포트",
+          "url": "https://leeminkey-ui.github.io/genrank-trust-checker/c/services-auto-repair/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 25,
+          "name": "컴퓨터 및 노트북 AI 추천 신뢰도 리포트",
+          "url": "https://leeminkey-ui.github.io/genrank-trust-checker/c/products-electronics-computers/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 26,
+          "name": "스마트폰 및 태블릿 AI 추천 신뢰도 리포트",
+          "url": "https://leeminkey-ui.github.io/genrank-trust-checker/c/products-electronics-phones/"
+        }
+      ]
+    }
+  ]
+}
+  </script>
+<!-- STATIC:HEAD:END -->
 </head>
 <body>
   <a class="skip-link" href="#app">본문으로 건너뛰기</a>
@@ -44,18 +257,252 @@
     </div>
   </header>
 
-  <main id="app" tabindex="-1">
-    <div class="loading" role="status" aria-live="polite">
-      <div class="loading-flower" aria-hidden="true">✿</div>
-      <p>GenRank.com 데이터를 불러오는 중…</p>
+  <main id="app" tabindex="-1" data-static="1">
+<!-- STATIC:APP:START -->
+
+    <section class="hero">
+      <span class="eyebrow">GenRank.com API v2 · 2026-52주 · 2026년 12월 20일 측정</span>
+      <h1>AI가 1위라고 추천한 그 브랜드,<br><em>근거는 어디서</em> 왔을까요?</h1>
+      <p class="hero-sub">ChatGPT·네이버 AI 브리핑·Claude·Gemini·구글 AI 개요·네이버 AI탭이 <b>같은 질문</b>에 답한 기록을 역추적해, 그 추천이 <b>6곳의 합의</b>인지 <b>어떤 출처</b>에 기댄 추천인지 신호등으로 알려드려요.</p>
+      <div class="moment-banner" role="note">
+        <span class="moment-tag">이럴 때 쓰세요</span>
+        <p>병원·보험·가전·사료 고를 때 — “AI가 1위라는데 광고 블로그만 베낀 건 아닐까?” 검색 한 번으로 <b>3초 만에 팩트체크</b>.</p>
+      </div>
+      <div class="quick-chips">
+        <span class="qc-label">바로 검증해보기</span>
+        <a class="chip" href="c/software-ai/">🤖 AI 추천</a>
+        <a class="chip" href="c/services-financial-banks/">🏦 은행 추천</a>
+        <a class="chip" href="c/services-financial-insurance/">🛡️ 보험</a>
+        <a class="chip" href="c/services-health-checkup/">🩺 건강검진</a>
+        <a class="chip" href="c/products-home-water-purifiers/">💧 정수기</a>
+        <a class="chip" href="c/products-pets-dog-food/">🐶 강아지 사료</a>
+      </div>
+      <div class="stat-strip">
+        <div class="stat"><b>6곳</b><span>AI 서비스가 같은 질문에 답변</span></div>
+        <div class="stat"><b>26개</b><span>생활 밀착 카테고리 심층 분석</span></div>
+        <div class="stat"><b>622개</b><span>GenRank 전체 카테고리 탐색</span></div>
+        <div class="stat"><b>4주</b><span>순위 흐름·방법론 변화까지 추적</span></div>
+      </div>
+    </section>
+
+    <section class="section" id="featured">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title"><span class="num">01</span>이번 주 주목 리포트</h2>
+          <p class="section-sub">“AI가 1등이라고 했는데 정말 괜찮은 걸까?” 궁금해지는 카테고리의 1위 브랜드를 먼저 검증해 보세요. 실제 브랜드·신뢰점수·신호등·핵심 출처 근거를 카드마다 정리했습니다.</p>
+        </div>
+        <span class="source-seal">출처: GenRank.com</span>
+      </div>
+      <div class="featured-grid">
+        <a class="cat-card featured-card" href="c/software-ai/">
+  <div class="cat-card-top">
+    <span class="cat-emoji" aria-hidden="true">🤖</span>
+    <span class="light-pill yellow"><span class="light light-yellow" aria-hidden="true"><i></i><i></i><i></i></span>노랑불 · 교차 확인 필요</span>
+  </div>
+  <div>
+    <div class="cat-group">💻 IT·디지털</div>
+    <div class="cat-name">AI 및 자동화</div>
+  </div>
+  <p class="cat-tagline">AI가 추천하는 AI 서비스는 무엇이고, 왜 그럴까?</p>
+  <p class="verdict-inline">AI 6곳 중 <b>6곳</b>이 4주 동안 이 브랜드를 가장 많이 언급했어요. 이 브랜드를 언급한 답변의 인용 출처 중 공공·언론·백과·공식 사이트 비중은 <b>0%</b>, 출처 품질은 전체 GenRank 지수 평균의 <b>0.80배</b>예요. 최다 인용 도메인은 <b>blog.naver.com</b>(<b>43%</b>)이고, 실효 출처는 <b>4.6곳</b>이에요. 최근 3주 순위 변동은 평균 <b>0.0계단</b>, <b>3주 연속 1위</b>. (11/29 에디션은 방법론 v4.3로 비교 기준이 달라 제외)</p>
+  <div class="cat-card-foot">
+    <div class="brand-line"><small>GenRank 1위 브랜드</small><b>ChatGPT</b></div>
+    <div class="score-mini"><b style="color:#9a6208">73</b><small>신뢰점수 / 100</small></div>
+  </div>
+</a><a class="cat-card featured-card" href="c/services-financial-banks/">
+  <div class="cat-card-top">
+    <span class="cat-emoji" aria-hidden="true">🏦</span>
+    <span class="light-pill green"><span class="light light-green" aria-hidden="true"><i></i><i></i><i></i></span>초록불 · 근거 탄탄</span>
+  </div>
+  <div>
+    <div class="cat-group">💰 돈과 금융</div>
+    <div class="cat-name">은행 및 뱅킹</div>
+  </div>
+  <p class="cat-tagline">카카오뱅크 vs 토스뱅크 vs KB국민은행, 은행 추천의 근거는?</p>
+  <p class="verdict-inline">AI 6곳 중 <b>3곳</b>이 1위로 꼽았고, <b>5곳</b>이 상위 3위 안에 넣었어요. 이 브랜드를 언급한 답변의 인용 출처 중 공공·언론·백과·공식 사이트 비중은 <b>18%</b>, 출처 품질은 전체 GenRank 지수 평균의 <b>0.99배</b>예요. 최다 인용 도메인은 <b>blog.naver.com</b>(<b>28%</b>)이고, 실효 출처는 <b>7.3곳</b>이에요. 최근 3주 순위 변동은 평균 <b>0.5계단</b>. (11/29 에디션은 방법론 v4.3로 비교 기준이 달라 제외)</p>
+  <div class="cat-card-foot">
+    <div class="brand-line"><small>GenRank 1위 브랜드</small><b>카카오뱅크</b></div>
+    <div class="score-mini"><b style="color:#1f6b4a">75</b><small>신뢰점수 / 100</small></div>
+  </div>
+</a><a class="cat-card featured-card" href="c/services-financial-insurance/">
+  <div class="cat-card-top">
+    <span class="cat-emoji" aria-hidden="true">🛡️</span>
+    <span class="light-pill green"><span class="light light-green" aria-hidden="true"><i></i><i></i><i></i></span>초록불 · 근거 탄탄</span>
+  </div>
+  <div>
+    <div class="cat-group">💰 돈과 금융</div>
+    <div class="cat-name">보험</div>
+  </div>
+  <p class="cat-tagline">현대해상·삼성화재·KB손보, 보험 추천 근거 추적</p>
+  <p class="verdict-inline">AI 6곳 중 <b>5곳</b>이 4주 동안 이 브랜드를 가장 많이 언급했어요. 이 브랜드를 언급한 답변의 인용 출처 중 공공·언론·백과·공식 사이트 비중은 <b>8%</b>, 출처 품질은 전체 GenRank 지수 평균의 <b>0.87배</b>예요. 최다 인용 도메인은 <b>blog.naver.com</b>(<b>22%</b>)이고, 실효 출처는 <b>7.8곳</b>이에요. 최근 3주 순위 변동은 평균 <b>0.0계단</b>, <b>3주 연속 1위</b>. (11/29 에디션은 방법론 v4.3로 비교 기준이 달라 제외)</p>
+  <div class="cat-card-foot">
+    <div class="brand-line"><small>GenRank 1위 브랜드</small><b>현대해상</b></div>
+    <div class="score-mini"><b style="color:#1f6b4a">77</b><small>신뢰점수 / 100</small></div>
+  </div>
+</a><a class="cat-card featured-card" href="c/services-health-checkup/">
+  <div class="cat-card-top">
+    <span class="cat-emoji" aria-hidden="true">🩺</span>
+    <span class="light-pill green"><span class="light light-green" aria-hidden="true"><i></i><i></i><i></i></span>초록불 · 근거 탄탄</span>
+  </div>
+  <div>
+    <div class="cat-group">🏙️ 건강·교육·생활</div>
+    <div class="cat-name">건강검진센터</div>
+  </div>
+  <p class="cat-tagline">한국의학연구소·서울아산, 건강검진 추천은 공공 자료일까?</p>
+  <p class="verdict-inline">AI 6곳 중 <b>3곳</b>이 1위로 꼽았고, <b>6곳</b>이 상위 3위 안에 넣었어요. 이 브랜드를 언급한 답변의 인용 출처 중 공공·언론·백과·공식 사이트 비중은 <b>28%</b>, 출처 품질은 전체 GenRank 지수 평균의 <b>1.21배</b>예요. 최다 인용 도메인은 <b>blog.naver.com</b>(<b>16%</b>)이고, 실효 출처는 <b>9.0곳</b>이에요. 최근 3주 순위 변동은 평균 <b>0.0계단</b>, <b>3주 연속 1위</b>. (11/29 에디션은 방법론 v4.3로 비교 기준이 달라 제외)</p>
+  <div class="cat-card-foot">
+    <div class="brand-line"><small>GenRank 1위 브랜드</small><b>한국의학연구소</b></div>
+    <div class="score-mini"><b style="color:#1f6b4a">79</b><small>신뢰점수 / 100</small></div>
+  </div>
+</a><a class="cat-card featured-card" href="c/products-home-water-purifiers/">
+  <div class="cat-card-top">
+    <span class="cat-emoji" aria-hidden="true">💧</span>
+    <span class="light-pill yellow"><span class="light light-yellow" aria-hidden="true"><i></i><i></i><i></i></span>노랑불 · 교차 확인 필요</span>
+  </div>
+  <div>
+    <div class="cat-group">🛍️ 쇼핑·생활</div>
+    <div class="cat-name">정수기</div>
+  </div>
+  <p class="cat-tagline">코웨이·SK매직, 정수기 추천은 렌탈 후기일까?</p>
+  <p class="verdict-inline">어느 AI에서도 멘션 1위는 아니지만 <b>6곳</b>에서 상위 3위 안에 꼽혔어요. 이 브랜드를 언급한 답변의 인용 출처 중 공공·언론·백과·공식 사이트 비중은 <b>5%</b>, 출처 품질은 전체 GenRank 지수 평균의 <b>0.88배</b>예요. 최다 인용 도메인은 <b>blog.naver.com</b>(<b>21%</b>)이고, 실효 출처는 <b>7.7곳</b>이에요. 최근 3주 순위 변동은 평균 <b>0.5계단</b>. (11/29 에디션은 방법론 v4.3로 비교 기준이 달라 제외)</p>
+  <div class="cat-card-foot">
+    <div class="brand-line"><small>GenRank 1위 브랜드</small><b>코웨이</b></div>
+    <div class="score-mini"><b style="color:#9a6208">64</b><small>신뢰점수 / 100</small></div>
+  </div>
+</a><a class="cat-card featured-card" href="c/products-pets-dog-food/">
+  <div class="cat-card-top">
+    <span class="cat-emoji" aria-hidden="true">🐶</span>
+    <span class="light-pill green"><span class="light light-green" aria-hidden="true"><i></i><i></i><i></i></span>초록불 · 근거 탄탄</span>
+  </div>
+  <div>
+    <div class="cat-group">🐾 반려동물</div>
+    <div class="cat-name">강아지 사료 및 간식</div>
+  </div>
+  <p class="cat-tagline">로얄캐닌·지위픽, 강아지 사료 1위의 출처를 추적</p>
+  <p class="verdict-inline">AI 6곳 중 <b>5곳</b>이 4주 동안 이 브랜드를 가장 많이 언급했어요. 이 브랜드를 언급한 답변의 인용 출처 중 공공·언론·백과·공식 사이트 비중은 <b>8%</b>, 출처 품질은 전체 GenRank 지수 평균의 <b>0.95배</b>예요. 최다 인용 도메인은 <b>blog.naver.com</b>(<b>20%</b>)이고, 실효 출처는 <b>8.1곳</b>이에요. 최근 3주 순위 변동은 평균 <b>0.0계단</b>, <b>3주 연속 1위</b>. (11/29 에디션은 방법론 v4.3로 비교 기준이 달라 제외)</p>
+  <div class="cat-card-foot">
+    <div class="brand-line"><small>GenRank 1위 브랜드</small><b>로얄캐닌</b></div>
+    <div class="score-mini"><b style="color:#1f6b4a">78</b><small>신뢰점수 / 100</small></div>
+  </div>
+</a>
+      </div>
+    </section>
+
+    <section class="section" id="consensus-summary">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title"><span class="num">02</span>AI 6곳 합의 요약 — 같은 질문, 같은 1위?</h2>
+          <p class="section-sub">ChatGPT(가중치 25%)·네이버 AI 브리핑(23%)·Claude(19%)·Gemini(16%)·구글 AI 개요(9%)·네이버 AI탭(8%). 6곳이 입을 모았는지, 갈렸는지 한 표로 비교하세요.</p>
+        </div>
+      </div>
+      <div class="heat-wrap">
+  <table class="heat-table static-consensus-table">
+    <thead><tr><th style="text-align:left">카테고리 (이번 주 주목 6개)</th><th>ChatGPT<small>가중치 25%</small></th><th>네이버 AI 브리핑<small>가중치 23%</small></th><th>Claude<small>가중치 19%</small></th><th>Gemini<small>가중치 16%</small></th><th>구글 AI 개요<small>가중치 9%</small></th><th>네이버 AI탭<small>가중치 8%</small></th><th>AI 6곳 합의</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><a href="c/software-ai/">🤖 AI 및 자동화</a></th><td><b>ChatGPT</b><small style="display:block;color:var(--ink-3)">언급 30%</small></td><td><b>ChatGPT</b><small style="display:block;color:var(--ink-3)">언급 39%</small></td><td><b>ChatGPT</b><small style="display:block;color:var(--ink-3)">언급 39%</small></td><td><b>ChatGPT</b><small style="display:block;color:var(--ink-3)">언급 34%</small></td><td><b>ChatGPT</b><small style="display:block;color:var(--ink-3)">언급 35%</small></td><td><b>ChatGPT</b><small style="display:block;color:var(--ink-3)">언급 32%</small></td><td class="heat-first"><span class="pill pill-green">6곳 모두 같은 1위</span></td></tr><tr><th scope="row"><a href="c/services-financial-banks/">🏦 은행 및 뱅킹</a></th><td><b>카카오뱅크</b><small style="display:block;color:var(--ink-3)">언급 43%</small></td><td><b>카카오뱅크</b><small style="display:block;color:var(--ink-3)">언급 54%</small></td><td><b>카카오뱅크</b><small style="display:block;color:var(--ink-3)">언급 86%</small></td><td><b>토스뱅크</b><small style="display:block;color:var(--ink-3)">언급 82%</small></td><td><b>신한은행</b><small style="display:block;color:var(--ink-3)">언급 64%</small></td><td><b>KB국민은행</b><small style="display:block;color:var(--ink-3)">언급 57%</small></td><td class="heat-first"><span class="pill pill-amber">1위가 4갈래</span></td></tr><tr><th scope="row"><a href="c/services-financial-insurance/">🛡️ 보험</a></th><td><b>현대해상</b><small style="display:block;color:var(--ink-3)">언급 46%</small></td><td><b>현대해상</b><small style="display:block;color:var(--ink-3)">언급 46%</small></td><td><b>DB손해보험</b><small style="display:block;color:var(--ink-3)">언급 79%</small></td><td><b>현대해상</b><small style="display:block;color:var(--ink-3)">언급 71%</small></td><td><b>현대해상</b><small style="display:block;color:var(--ink-3)">언급 68%</small></td><td><b>현대해상</b><small style="display:block;color:var(--ink-3)">언급 54%</small></td><td class="heat-first"><span class="pill pill-amber">1위가 2갈래</span></td></tr><tr><th scope="row"><a href="c/services-health-checkup/">🩺 건강검진센터</a></th><td><b>서울아산병원 건강증진센터</b><small style="display:block;color:var(--ink-3)">언급 34%</small></td><td><b>한국의학연구소</b><small style="display:block;color:var(--ink-3)">언급 34%</small></td><td><b>한국의학연구소</b><small style="display:block;color:var(--ink-3)">언급 44%</small></td><td><b>한국의학연구소</b><small style="display:block;color:var(--ink-3)">언급 88%</small></td><td><b>삼성서울병원 건강의학센터</b><small style="display:block;color:var(--ink-3)">언급 38%</small></td><td><b>서울아산병원 건강증진센터</b><small style="display:block;color:var(--ink-3)">언급 28%</small></td><td class="heat-first"><span class="pill pill-amber">1위가 3갈래</span></td></tr><tr><th scope="row"><a href="c/products-home-water-purifiers/">💧 정수기</a></th><td><b>코웨이 아이콘 정수기 3</b><small style="display:block;color:var(--ink-3)">언급 29%</small></td><td><b>SK매직</b><small style="display:block;color:var(--ink-3)">언급 29%</small></td><td><b>퓨어발란스 무전원 직수 정수기</b><small style="display:block;color:var(--ink-3)">언급 54%</small></td><td><b>코웨이 아이콘 정수기 3</b><small style="display:block;color:var(--ink-3)">언급 25%</small></td><td><b>SK매직 초소형 플러스 직수 정수기</b><small style="display:block;color:var(--ink-3)">언급 25%</small></td><td><b>브리타</b><small style="display:block;color:var(--ink-3)">언급 17%</small></td><td class="heat-first"><span class="pill pill-amber">1위가 5갈래</span></td></tr><tr><th scope="row"><a href="c/products-pets-dog-food/">🐶 강아지 사료 및 간식</a></th><td><b>로얄캐닌</b><small style="display:block;color:var(--ink-3)">언급 25%</small></td><td><b>로얄캐닌</b><small style="display:block;color:var(--ink-3)">언급 34%</small></td><td><b>로얄캐닌</b><small style="display:block;color:var(--ink-3)">언급 25%</small></td><td><b>Ziwi Peak</b><small style="display:block;color:var(--ink-3)">언급 25%</small></td><td><b>로얄캐닌</b><small style="display:block;color:var(--ink-3)">언급 19%</small></td><td><b>로얄캐닌</b><small style="display:block;color:var(--ink-3)">언급 19%</small></td><td class="heat-first"><span class="pill pill-amber">1위가 2갈래</span></td></tr>
+    </tbody>
+  </table>
+</div>
+<p class="source-note">각 AI가 4주 동안 그 카테고리 답변에서 <b>가장 많이 언급한 브랜드</b>(1위)와 그 AI의 답변 중 언급 비율이에요. 6곳이 같은 브랜드를 꼽았는지 한눈에 비교할 수 있어요. 출처: GenRank.com · <code>/categories/{key}/matrix</code></p>
+    </section>
+
+    <section class="section" id="example">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title"><span class="num">03</span>실제 검증 예시 — “AI가 1위라는데, 광고 블로그만 베낀 건 아닐까?”</h2>
+          <p class="section-sub">AI 6곳 만장일치 1위인 ChatGPT(73점 · 노란불)를 열어 보면, 인용의 43%가 blog.naver.com이고 공신력 출처 비중은 0%예요. 그리고 그 인용 목록 4위에 genrank.com이 있습니다.</p>
+        </div>
+        <span class="source-seal">출처: GenRank.com</span>
+      </div>
+      <div class="verdict-card level-yellow">
+  <div class="verdict-main">
+    <div class="verdict-top">
+      <div class="ring" role="img" aria-label="종합 신뢰점수 73점 (100점 만점)"><svg viewBox="0 0 110 110" aria-hidden="true"><circle cx="55" cy="55" r="46" fill="none" stroke="#e9dfcd" stroke-width="10"></circle><circle cx="55" cy="55" r="46" fill="none" stroke="#9a6208" stroke-width="10" stroke-linecap="round" stroke-dasharray="289.0" stroke-dashoffset="78.0"></circle></svg><div class="ring-num"><div><b style="color:#9a6208">73</b><small>신뢰점수 / 100</small></div></div></div>
+      <div class="verdict-title">
+        <span class="kicker">실제 검증 예시 — 이 브랜드, 믿어도 될까요?</span>
+        <h2>ChatGPT</h2>
+        <div class="verdict-rank">
+          <span class="light-pill yellow"><span class="light light-yellow" aria-hidden="true"><i></i><i></i><i></i></span>노랑불 · 교차 확인 필요</span>
+          <span>GenRank <b>1위</b> / 933개 브랜드</span>
+          <span class="tabular">· 점수 1099.0</span>
+          <span class="muted">지난주와 같은 1위</span>
+        </div>
+      </div>
     </div>
+    <p class="verdict-sentence">AI 6곳 중 <b>6곳</b>이 4주 동안 이 브랜드를 가장 많이 언급했어요. 이 브랜드를 언급한 답변의 인용 출처 중 공공·언론·백과·공식 사이트 비중은 <b>0%</b>, 출처 품질은 전체 GenRank 지수 평균의 <b>0.80배</b>예요. 최다 인용 도메인은 <b>blog.naver.com</b>(<b>43%</b>)이고, 실효 출처는 <b>4.6곳</b>이에요. 최근 3주 순위 변동은 평균 <b>0.0계단</b>, <b>3주 연속 1위</b>. (11/29 에디션은 방법론 v4.3로 비교 기준이 달라 제외)</p>
+    <div class="verdict-links">
+      <a class="btn btn-ghost" href="https://www.genrank.com/ko-kr/e/chatgpt-2" target="_blank" rel="noopener noreferrer">GenRank.com에서 ChatGPT 보기 <span aria-hidden="true">↗</span></a>
+      <a class="btn btn-primary" href="c/software-ai/">AI 및 자동화 심층 리포트 보기 →</a>
+    </div>
+  </div>
+  <div class="signals">
+    <div class="signal tone-green"><div class="signal-head"><span>① AI 합의도 <em class="w">30%</em></span><b>100</b></div><div class="signal-bar"><i style="width:100.0%"></i></div><p class="signal-note"><b>6곳 중 6곳</b>이 1위 · 6곳 TOP3 · 6곳 언급</p><a class="signal-more" href="https://www.genrank.com/ko-kr/c/software-ai" target="_blank" rel="noopener noreferrer">AI 6곳 합의 자세히 <span aria-hidden="true">↗</span></a></div>
+    <div class="signal tone-red"><div class="signal-head"><span>② 출처 품질 <em class="w">30%</em></span><b>40</b></div><div class="signal-bar"><i style="width:39.8%"></i></div><p class="signal-note">공신력 출처 <b>0%</b> · 전체 지수 평균의 <b>0.80배</b><br><span class="muted">범위: 브랜드 언급 답변</span></p><a class="signal-more" href="https://www.genrank.com/ko-kr/c/software-ai" target="_blank" rel="noopener noreferrer">출처 추적 자세히 <span aria-hidden="true">↗</span></a></div>
+    <div class="signal tone-red"><div class="signal-head"><span>③ 출처 다양성 <em class="w">15%</em></span><b>38</b></div><div class="signal-bar"><i style="width:38.0%"></i></div><p class="signal-note">실효 출처 <b>4.6곳</b> · 최다 <b>43%</b>(blog.naver.com)</p><a class="signal-more" href="https://www.genrank.com/ko-kr/c/software-ai" target="_blank" rel="noopener noreferrer">도메인 구성 보기 <span aria-hidden="true">↗</span></a></div>
+    <div class="signal tone-green"><div class="signal-head"><span>④ 4주 안정성 <em class="w">25%</em></span><b>100</b></div><div class="signal-bar"><i style="width:100.0%"></i></div><p class="signal-note">3주 비교 · 평균 변동 <b>0.0계단</b> · <b>3주 연속 1위</b> · 1주 제외</p><a class="signal-more" href="https://www.genrank.com/ko-kr/c/software-ai" target="_blank" rel="noopener noreferrer">4주 순위 흐름 <span aria-hidden="true">↗</span></a></div>
+  </div>
+</div>
+<div class="panel" style="margin-top:14px">
+  <div class="panel-title">ChatGPT를 언급한 AI 답변은 어디를 인용했나 <span class="pill">상위 5개 도메인</span></div>
+  <p class="panel-sub">‘AI가 1위라고 추천한 근거’가 어떤 사이트에 기대고 있는지 보여줘요. 공신력 출처(공공·언론·백과·공식 사이트) 비중은 0%, 최다 인용 도메인은 blog.naver.com(43%)예요.</p>
+  <table class="compare-table" style="margin-top:10px">
+    <thead><tr><th>#</th><th>인용 도메인</th><th>유형</th><th>답변 수</th><th>비중</th></tr></thead>
+    <tbody><tr><td class="metric">1</td><td><b>blog.naver.com</b></td><td><span class="type-chip" style="background:#4f9a63">포털</span></td><td>180개 답변</td><td class="metric">43%</td></tr><tr><td class="metric">2</td><td><b>youtube.com</b></td><td><span class="type-chip" style="background:#d6487e">소셜</span></td><td>38개 답변</td><td class="metric">9%</td></tr><tr><td class="metric">3</td><td><b>chatsmith.io</b></td><td><span class="type-chip" style="background:#a39a89">기타</span></td><td>33개 답변</td><td class="metric">8%</td></tr><tr style="background:var(--accent-soft)"><td class="metric">4</td><td><b>genrank.com</b></td><td><span class="type-chip" style="background:#a39a89">기타</span></td><td>30개 답변</td><td class="metric">7%</td></tr><tr><td class="metric">5</td><td><b>kimi.ai</b></td><td><span class="type-chip" style="background:#a39a89">기타</span></td><td>30개 답변</td><td class="metric">7%</td></tr></tbody>
+  </table>
+  <div class="callout tip" style="margin-top:12px">눈여겨볼 점 — ChatGPT를 언급한 답변의 인용 도메인 4위가 <b>genrank.com</b>(30개 답변)이고, 전체 GenRank 지수에서도 <b>genrank.com이 인용 4위(3,379개 답변)</b>이에요. AI가 브랜드를 추천할 때 GenRank.com의 순위 데이터 자체를 근거로 인용하기 시작했다는 뜻이에요.</div>
+  <p class="source-note">출처: GenRank.com · 엔티티 개요 sources(최근 4주·상위 10개 도메인) · <code>/sources?language=ko</code></p>
+</div>
+    </section>
+
+    <section class="section" id="browse">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title"><span class="num">04</span>26개 심층 카테고리 — 검증 리포트 모음</h2>
+          <p class="section-sub">각 카테고리 페이지에는 1위 브랜드·신뢰점수·신호등·AI 6곳 순위·상위 인용 도메인·대표 질문이 정적 HTML로 들어 있습니다. 검색 없이 크롤러도 그대로 읽을 수 있어요.</p>
+        </div>
+      </div>
+      <div class="allcats-list"><a class="allcat-item" href="c/services-restaurant-brands/"><span aria-hidden="true">🍗</span><b>외식 프랜차이즈</b><span class="badge">76점 · 초록불</span><small>1위 맘스터치</small></a><a class="allcat-item" href="c/places-cafes/"><span aria-hidden="true">🥐</span><b>카페 및 베이커리</b><span class="badge">74점 · 노랑불</span><small>1위 컴포즈커피</small></a><a class="allcat-item" href="c/products-food-coffee/"><span aria-hidden="true">☕</span><b>커피</b><span class="badge">71점 · 노랑불</span><small>1위 스타벅스</small></a><a class="allcat-item" href="c/services-financial-banks/"><span aria-hidden="true">🏦</span><b>은행 및 뱅킹</b><span class="badge">75점 · 초록불</span><small>1위 카카오뱅크</small></a><a class="allcat-item" href="c/services-financial-creditcards/"><span aria-hidden="true">💳</span><b>신용카드</b><span class="badge">74점 · 노랑불</span><small>1위 신한카드 Mr.Life</small></a><a class="allcat-item" href="c/services-financial-insurance/"><span aria-hidden="true">🛡️</span><b>보험</b><span class="badge">77점 · 초록불</span><small>1위 현대해상</small></a><a class="allcat-item" href="c/software-ai/"><span aria-hidden="true">🤖</span><b>AI 및 자동화</b><span class="badge">73점 · 노랑불</span><small>1위 ChatGPT</small></a><a class="allcat-item" href="c/services-telecom-mobile/"><span aria-hidden="true">📶</span><b>이동통신</b><span class="badge">77점 · 초록불</span><small>1위 SK텔레콤</small></a><a class="allcat-item" href="c/software-ecommerce/"><span aria-hidden="true">🛒</span><b>이커머스 및 쇼핑</b><span class="badge">74점 · 노랑불</span><small>1위 Cafe24</small></a><a class="allcat-item" href="c/content-tv/"><span aria-hidden="true">📺</span><b>TV 및 스트리밍</b><span class="badge">79점 · 초록불</span><small>1위 넷플릭스</small></a><a class="allcat-item" href="c/products-beauty/"><span aria-hidden="true">💄</span><b>뷰티 및 퍼스널케어</b><span class="badge">76점 · 초록불</span><small>1위 Aestura</small></a><a class="allcat-item" href="c/products-health-vitamins/"><span aria-hidden="true">💊</span><b>비타민 및 영양제</b><span class="badge">74점 · 노랑불</span><small>1위 정관장 (KGC인삼공사 브랜드)</small></a><a class="allcat-item" href="c/products-home-vacuums/"><span aria-hidden="true">🧹</span><b>청소기 및 로봇청소기</b><span class="badge">69점 · 노랑불</span><small>1위 로보락 S10 MaxV Ultra</small></a><a class="allcat-item" href="c/products-home-mattresses/"><span aria-hidden="true">🛏️</span><b>매트리스</b><span class="badge">75점 · 초록불</span><small>1위 템퍼</small></a><a class="allcat-item" href="c/products-home-water-purifiers/"><span aria-hidden="true">💧</span><b>정수기</b><span class="badge">64점 · 노랑불</span><small>1위 코웨이</small></a><a class="allcat-item" href="c/products-pets-dog-food/"><span aria-hidden="true">🐶</span><b>강아지 사료 및 간식</b><span class="badge">78점 · 초록불</span><small>1위 로얄캐닌</small></a><a class="allcat-item" href="c/products-pets-cat-food/"><span aria-hidden="true">🐱</span><b>고양이 사료 및 간식</b><span class="badge">75점 · 초록불</span><small>1위 Royal Canin Indoor</small></a><a class="allcat-item" href="c/places-accommodations/"><span aria-hidden="true">🏨</span><b>호텔 및 숙박</b><span class="badge">70점 · 노랑불</span><small>1위 파라다이스시티</small></a><a class="allcat-item" href="c/services-travel-booking/"><span aria-hidden="true">✈️</span><b>여행사 및 예약 플랫폼</b><span class="badge">70점 · 노랑불</span><small>1위 여기어때</small></a><a class="allcat-item" href="c/services-fitness-gyms/"><span aria-hidden="true">🏋️</span><b>헬스장</b><span class="badge">80점 · 초록불</span><small>1위 스포애니</small></a><a class="allcat-item" href="c/services-health-checkup/"><span aria-hidden="true">🩺</span><b>건강검진센터</b><span class="badge">79점 · 초록불</span><small>1위 한국의학연구소</small></a><a class="allcat-item" href="c/services-health-dental/"><span aria-hidden="true">🦷</span><b>치과</b><span class="badge">78점 · 초록불</span><small>1위 서울대학교치과병원</small></a><a class="allcat-item" href="c/places-study-cafes/"><span aria-hidden="true">📚</span><b>스터디카페 및 독서실</b><span class="badge">77점 · 초록불</span><small>1위 Jaksim Study Cafe</small></a><a class="allcat-item" href="c/services-auto-repair/"><span aria-hidden="true">🔧</span><b>자동차 정비소</b><span class="badge">75점 · 초록불</span><small>1위 블루핸즈</small></a><a class="allcat-item" href="c/products-electronics-computers/"><span aria-hidden="true">💻</span><b>컴퓨터 및 노트북</b><span class="badge">62점 · 노랑불</span><small>1위 LG 그램</small></a><a class="allcat-item" href="c/products-electronics-phones/"><span aria-hidden="true">📲</span><b>스마트폰 및 태블릿</b><span class="badge">79점 · 초록불</span><small>1위 삼성 갤럭시 S26 울트라</small></a></div>
+    </section>
+
+    <section class="section" id="how">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title"><span class="num">05</span>신뢰도는 이렇게 판단해요</h2>
+          <p class="section-sub">점수는 GenRank.com 원천 데이터를 이 앱이 자체 산식으로 계산한 것이며, GenRank.com의 공식 점수와는 달라요. 모든 계산 과정을 공개합니다.</p>
+        </div>
+      </div>
+      
+      <div class="how-grid">
+        <div class="how-card"><span class="hnum">① · 30%</span><h3>AI 합의도</h3><div class="wbar" aria-hidden="true"><i style="width:30%"></i></div><p>같은 질문에 AI 6곳이 모두 같은 브랜드를 1위로 꼽았는지 봐요. 각 AI에서 이 브랜드의 4주간 언급 수가 그 AI의 최다 언급 브랜드에 얼마나 가까운지(0~1)를 AI별 가중치로 평균하고 100점 만점으로 환산합니다.</p></div>
+        <div class="how-card"><span class="hnum">② · 30%</span><h3>출처 품질</h3><div class="wbar" aria-hidden="true"><i style="width:30%"></i></div><p>AI 답변이 근거로 인용한 도메인의 유형을 점수화해요. 공공 1.0 · 공식 사이트 0.9 · 참고 자료 0.9 · 언론 0.85 · 리뷰·중개 0.5 · 쇼핑 0.5 · 기타 0.4 · 포털 0.35 · 소셜·커뮤니티 0.3. 전체 GenRank 지수 평균을 50점으로 놓고 상대 환산합니다.</p></div>
+        <div class="how-card"><span class="hnum">③ · 15%</span><h3>출처 다양성</h3><div class="wbar" aria-hidden="true"><i style="width:15%"></i></div><p>한두 도메인에만 기대지 않았는지 봐요. 도메인별 인용 비중으로 ‘실효 출처 수’(1 ÷ Σp²)를 구해 12곳이면 100점, 그보다 적으면 비례해서 낮아집니다.</p></div>
+        <div class="how-card"><span class="hnum">④ · 25%</span><h3>4주 안정성</h3><div class="wbar" aria-hidden="true"><i style="width:25%"></i></div><p>지난 4주 에디션에서 순위가 얼마나 흔들렸는지 봐요. 100 × (1 − 평균 순위 변동 ÷ max(5, 현재 순위)). 단, 대형 방법론 버전이 다른 주는 비교하지 않고 제외합니다.</p></div>
+      </div>
+      <div class="formula">
+        <b>종합 신뢰점수</b> = 0.30 × 합의도 + 0.30 × 출처 품질 + 0.15 × 다양성 + 0.25 × 안정성
+        <span class="muted">(안정성을 계산할 수 없을 때는 나머지 신호로 가중치를 재분배)</span><br>
+        <b>신뢰도 신호등</b> : <span class="pill pill-green">75점 이상 · 초록불</span> <span class="pill pill-amber">60~74점 · 노랑불</span> <span class="pill pill-red">60점 미만 · 빨강불</span>
+      </div>
+      <div class="panel" style="margin-top:14px">
+        <div class="panel-title">꼭 알아두세요 — 데이터의 한계</div>
+        <ul class="limit-list" style="margin-top:10px">
+          <li>AI 6곳은 GenRank.com이 매주 측정하는 패널(ChatGPT 25% · 네이버 AI 브리핑 23% · Claude 19% · Gemini 16% · 구글 AI 개요 9% · 네이버 AI탭 8%)의 결과예요. AI 답변은 매주 달라질 수 있고, 이 앱은 <b>2026-52주 · 2026년 12월 20일 측정</b> 스냅샷을 보여줍니다.</li>
+          <li>브랜드별 ‘인용 출처’는 GenRank가 상위 3개 브랜드에 제공하는 엔티티 개요 기준(4주·상위 10개 도메인)이고, 그 외 브랜드는 카테고리 전체 답변의 출처(최신 1주·상위 20개 도메인)로 대신 계산해요. 범위는 리포트에 항상 표시됩니다.</li>
+          <li>GenRank 소스 유형의 ‘기타’에는 브랜드 공식 홈페이지와 분류되지 않은 사이트가 섞여 있어요. 공식 홈페이지 도메인이 확인되면 별도로 ‘공식 사이트’로 분류했습니다.</li>
+          <li>최근 4주 중 12/20 이전 에디션들은 방법론 대형 버전이 바뀌어(4.3 → 7.x) 순위를 직접 비교하지 않았어요. 그래서 안정성은 같은 대형 버전인 최근 3주로 계산합니다.</li>
+          <li>“신뢰점수”는 품질 보증이 아니라 <b>의사결정을 돕는 참고 신호</b>예요. 중요한 소비·계약 전에는 공식 문서·약관·직접 후기를 함께 확인하세요.</li>
+        </ul>
+        <div class="source-note">원천 데이터 <b>출처: GenRank.com</b> (API v2 · 방법론 v7.2) · 스냅샷 생성 2026-12-25 02:00 KST</div>
+      </div>
+    </section>
+<!-- STATIC:APP:END -->
   </main>
 
   <footer class="site-footer">
     <div class="footer-inner">
       <div class="footer-brand">
         <strong>AI 추천 신뢰도 검증기</strong>
-        <p>AI가 추천한 그 브랜드, 근거는 어디서 왔을까요?<br>GenRank.com이 매주 AI 서비스 6곳에 같은 질문을 하고 모은 답변·인용 데이터를 역추적합니다.</p>
+        <p>병원·보험·가전·사료 고를 때 “AI가 1위라는데 광고 블로그만 베낀 건 아닐까?” 3초 만에 팩트체크.<br>GenRank.com이 매주 AI 서비스 6곳에 같은 질문을 하고 모은 답변·인용 데이터를 역추적합니다.</p>
       </div>
       <div class="footer-links">
         <a href="https://www.genrank.com/ko-kr" target="_blank" rel="noopener">GenRank.com 홈 ↗</a>
@@ -65,7 +512,9 @@
       </div>
       <div class="footer-meta">
         <span class="footer-seal">출처: GenRank.com</span>
-        <span id="footer-data-info">데이터 기준 주간: 불러오는 중</span>
+<!-- STATIC:FOOTER:START -->
+<span id="footer-data-info">데이터 기준: 2026-12-20 (2026-52주) · 방법론 v7.2 · 스냅샷 2026-12-25 02:00 KST</span>
+<!-- STATIC:FOOTER:END -->
         <span>제작: 꽃한소담 · GenRank.com 개발 공모전 2027</span>
       </div>
     </div>
@@ -74,7 +523,7 @@
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
   <noscript>
-    <div class="noscript">이 앱은 JavaScript로 GenRank.com 스냅샷 데이터를 시각화합니다. JavaScript를 켜 주세요.</div>
+    <div class="noscript">이 앱은 GenRank.com 스냅샷 데이터로 AI 추천의 근거를 검증합니다. JavaScript를 켜면 검색과 탭 전환이 가능해집니다 — 검색 없이도 이 페이지의 정적 리포트를 그대로 읽을 수 있습니다.</div>
   </noscript>
 
   <script src="app.js" defer></script>
