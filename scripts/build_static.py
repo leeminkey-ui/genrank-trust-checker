@@ -162,7 +162,7 @@ def genrank_question(slug: str) -> str:
 def group_name(db, gid: str) -> str:
     for g in db.get("groups", []):
         if g["id"] == gid:
-            return f"{g['emoji']} {g['name']}"
+            return g["name"]
     return gid
 
 
@@ -504,6 +504,456 @@ def model_tops(cat):
     return out
 
 
+# ── v3: 보관함·비교 · 횡단 인사이트 · Action Next · 공식 확인처 ───────────────
+FACT_LINKS = {
+    "consumer24": ("소비자24 · 한국소비자원", "https://www.consumer.go.kr"),
+    "foodsafe": ("식품안전나라 · 식약처", "https://www.foodsafetykorea.go.kr"),
+    "fine": ("금융소비자 정보포털 파인", "https://fine.fss.or.kr/fine/main/main.do"),
+    "ftc": ("공정거래위원회", "https://www.ftc.go.kr"),
+    "hira": ("건강보험심사평가원 병원평가", "https://www.hira.or.kr"),
+    "kca": ("한국소비자원", "https://www.kca.go.kr"),
+    "visitkr": ("한국관광공사 대한민국 구석구석", "https://www.visitkorea.or.kr"),
+    "car365": ("자동차365 통합이력조회", "https://www.car365.go.kr"),
+    "energy": ("에너지효율등급 · 한국에너지공단", "https://eep.energy.or.kr"),
+}
+CAT_FACTCHECK = {
+    "services-restaurant-brands": ["foodsafe", "consumer24"],
+    "places-cafes": ["foodsafe", "consumer24"],
+    "products-food-coffee": ["foodsafe", "consumer24"],
+    "services-financial-banks": ["fine", "consumer24"],
+    "services-financial-creditcards": ["fine", "consumer24"],
+    "services-financial-insurance": ["fine", "consumer24"],
+    "software-ai": ["consumer24", "ftc"],
+    "services-telecom-mobile": ["consumer24", "ftc"],
+    "software-ecommerce": ["consumer24", "ftc"],
+    "content-tv": ["consumer24", "ftc"],
+    "products-beauty": ["foodsafe", "consumer24"],
+    "products-health-vitamins": ["foodsafe", "consumer24"],
+    "products-home-vacuums": ["consumer24", "energy"],
+    "products-home-mattresses": ["consumer24", "kca"],
+    "products-home-water-purifiers": ["consumer24", "energy"],
+    "products-pets-dog-food": ["foodsafe", "consumer24"],
+    "products-pets-cat-food": ["foodsafe", "consumer24"],
+    "places-accommodations": ["consumer24", "visitkr"],
+    "services-travel-booking": ["consumer24", "visitkr"],
+    "services-fitness-gyms": ["consumer24", "ftc"],
+    "services-health-checkup": ["hira", "consumer24"],
+    "services-health-dental": ["hira", "consumer24"],
+    "places-study-cafes": ["consumer24", "ftc"],
+    "services-auto-repair": ["car365", "consumer24"],
+    "products-electronics-computers": ["consumer24", "energy"],
+    "products-electronics-phones": ["consumer24", "kca"],
+}
+GROUP_FACTCHECK = {
+    "food": ["foodsafe", "consumer24"], "money": ["fine", "consumer24"], "tech": ["consumer24", "ftc"],
+    "life": ["consumer24", "kca"], "pets": ["foodsafe", "consumer24"], "travel": ["consumer24", "visitkr"],
+    "daily": ["consumer24", "kca"], "devices": ["consumer24", "energy"],
+}
+EXAMPLE_COMPARE = [("software-ai", "chatgpt-2"), ("services-telecom-mobile", "sk텔레콤"), ("products-food-coffee", "스타벅스")]
+
+
+def fact_links_for(cat):
+    ids = CAT_FACTCHECK.get(cat["key"]) or GROUP_FACTCHECK.get(cat.get("group")) or ["consumer24", "kca"]
+    return [FACT_LINKS[i] for i in ids if i in FACT_LINKS]
+
+
+def action_steps(cat, ctx):
+    pv = ctx["provenance"]
+    links = fact_links_for(cat)
+    grade = ctx["level"]
+    if grade == "green":
+        return [
+            "공식몰·공식 문서에서 가격·약관·성분·구성품을 직접 확인하세요.",
+            f"AI가 가장 많이 인용한 도메인 {pv['topDomain']}({pct(pv['top1'])})이 공식·공신력 출처인지 ‘출처 추적’ 탭에서 확인하세요.",
+            "GenRank.com 최신 주차에서 이번 주 순위가 유지되는지 다시 확인하세요.",
+        ]
+    if grade == "yellow":
+        return [
+            f"인용 1위 도메인 {pv['topDomain']}({pct(pv['top1'])})이 블로그·광고성 글인지 먼저 열어 보세요. 공신력 출처는 {pct(pv['authShare'])}예요.",
+            f"{links[0][0]}에서 공식 스펙·인증·피해구제 절차를 교차 확인하세요.",
+            "다른 AI나 공식 자료로 한 번 더 확인한 뒤 결정하세요.",
+        ]
+    return [
+        "결제·계약 전 공식 약관과 환불·해지 조건을 먼저 읽어 보세요.",
+        f"공신력 출처가 {pct(pv['authShare'])}뿐이에요. {links[0][0]}에서 상담·피해구제 절차를 확인하세요.",
+        f"AI 6곳 합의는 {ctx['firstModels']}곳 1위·{ctx['top3Models']}곳 상위 3위예요. 다른 후보와 나란히 비교하고 결정하세요.",
+    ]
+
+
+def action_next_panel(db, cat, ctx):
+    links = fact_links_for(cat)
+    steps = action_steps(cat, ctx)
+    key = cat["key"]
+    slug = ctx["slug"]
+    lv = LEVELS[ctx["level"]]
+    link_html = "".join(ext_link(u, esc(label), "link-chip") for label, u in links)
+    return f'''<section class="action-next level-{ctx["level"]}" aria-label="검증 뒤 바로 할 행동">
+      <div class="action-head">
+        <span class="kicker">Action Next · 검증 뒤 바로 할 행동</span>
+        <h3>{esc(ctx["name"])}, 지금 신호등은 <b>{lv["lamp"]}·{lv["label"]}</b> — 이렇게 확인하세요</h3>
+      </div>
+      <ol class="action-steps">
+        {"".join(f"<li>{esc(t)}</li>" for t in steps)}
+      </ol>
+      <div class="action-links">
+        <span class="al-label">공식 확인처</span>
+        {link_html}
+        {ext_link(genrank_cat(key), "GenRank.com 최신 주차 보기", "link-chip")}
+      </div>
+      <div class="action-btns">
+        <button type="button" class="btn btn-primary" data-copy="summary" data-copy-cat="{esc(key)}" data-copy-slug="{esc(slug)}">한 줄 요약 복사</button>
+        <a class="btn btn-ghost" href="{esc(genrank_cat(key))}" target="_blank" rel="noopener noreferrer">GenRank 원문 최신 주차 ↗</a>
+        <a class="btn btn-ghost" href="../../#/compare">보관함에서 나란히 비교 →</a>
+        <button type="button" class="btn btn-ghost tray-toggle" data-tray-toggle="{esc(key)}:{esc(slug)}" aria-pressed="false">보관함에 담기</button>
+      </div>
+    </section>'''
+
+
+def compute_insights(db, baseline):
+    cats = list(db["categories"].values())
+    all_ctx = []
+    for cat in cats:
+        for r in cat["matrix"]:
+            c = compute_score(db, cat, r["slug"], baseline)
+            if c:
+                all_ctx.append(c)
+    unanimous = sorted([c for c in all_ctx if c["firstModels"] == 6], key=lambda c: c["provenance"]["authShare"])
+    weak_all = [c for c in all_ctx if c["top3Models"] == 6 and c["provenance"]["authShare"] < 0.10]
+    weak_all.sort(key=lambda c: (c["provenance"]["authShare"], -c["firstModels"], -c["consensus"]))
+    weak = weak_all[:10]
+
+    churn = []
+    for cat in cats:
+        h = cat.get("history") or {}
+        versions = h.get("versions") or []
+        if not h.get("weeks") or not versions:
+            continue
+        latest_major = major_ver(versions[-1])
+        comp = [i for i, v in enumerate(versions) if major_ver(v) == latest_major]
+        if len(comp) < 2:
+            continue
+        slugs = [r["slug"] for r in sorted_matrix(cat)[:12]]
+        total = 0.0
+        n = 0
+        mover = None
+        for slug in slugs:
+            ranks = (h.get("ranks") or {}).get(slug) or []
+            seq = []
+            for i in comp:
+                r = ranks[i] if i < len(ranks) else None
+                seq.append({"week": h["weeks"][i], "rank": r, "est": r if r is not None else h.get("top", 20) + 1})
+            if len(seq) < 2:
+                continue
+            ch = sum(abs(seq[k]["est"] - seq[k - 1]["est"]) for k in range(1, len(seq))) / (len(seq) - 1)
+            total += ch
+            n += 1
+            if mover is None or ch > mover["ch"]:
+                nm = next((r["name"] for r in cat["matrix"] if r["slug"] == slug), slug)
+                mover = {"slug": slug, "name": nm, "ch": ch, "seq": seq}
+        if not n:
+            continue
+        stabs = [compute_score(db, cat, s, baseline)["stability"] for s in slugs]
+        stabs = [v for v in stabs if v is not None]
+        churn.append({
+            "cat": cat, "avgChange": total / n, "mover": mover, "weeks": len(comp),
+            "avgStability": (sum(stabs) / len(stabs)) if stabs else None,
+        })
+    churn.sort(key=lambda x: -x["avgChange"])
+
+    order = [m["model_id"] for m in db["models"]]
+    agg = {mid: {"total": 0, "types": {}} for mid in order}
+    for cat in cats:
+        cit = cat.get("citations") or {}
+        types = cit.get("types") or {}
+        mo = cit.get("model_order") or order
+        for t, v in types.items():
+            arr = v.get("responses") or []
+            for idx, mid in enumerate(mo):
+                a = agg.get(mid)
+                if not a:
+                    continue
+                val = arr[idx] if idx < len(arr) else 0
+                a["total"] += val
+                a["types"][t] = a["types"].get(t, 0) + val
+    names = {m["model_id"]: m.get("name_ko") or m["model_id"] for m in db["models"]}
+    ai_bias = []
+    for mid in order:
+        a = agg[mid]
+        tot = a["total"]
+        if not tot:
+            continue
+        ty = a["types"]
+        g = lambda t: ty.get(t, 0)  # noqa: E731
+        auth = sum(g(t) for t in ("public", "media", "reference", "official"))
+        ai_bias.append({
+            "mid": mid, "name": names.get(mid, mid), "total": tot, "types": ty,
+            "typeShares": {t: v / tot for t, v in ty.items() if v > 0},
+            "authShare": auth / tot, "portalShare": g("portal") / tot, "socialShare": g("social") / tot,
+            "communityShare": g("community") / tot, "shoppingShare": g("shopping") / tot,
+            "directoryShare": g("directory") / tot, "otherShare": g("other") / tot,
+        })
+    ai_bias.sort(key=lambda x: -x["authShare"])
+    return {"allCount": len(all_ctx), "unanimous": unanimous, "weak": weak, "weakCount": len(weak_all),
+            "churn": churn, "aiBias": ai_bias}
+
+
+def stack_bar_html(type_shares, extra=""):
+    entries = sorted([(t, v) for t, v in type_shares.items() if v > 0], key=lambda x: -x[1])
+    if not entries:
+        return ""
+    segs = "".join(
+        f'<span class="seg" style="width:{v * 100:.1f}%;background:{type_meta(t)["color"]}" '
+        f'title="{esc(type_meta(t)["label"])} {pct(v)}"></span>' for t, v in entries
+    )
+    return f'<div class="stack-bar {extra}" role="img" aria-label="출처 유형별 비중">{segs}</div>'
+
+
+def compare_table_html(db, ctxs, example=True):
+    if not ctxs:
+        return ""
+    brand_head = "".join(
+        f'<th scope="col" class="cmp-brand"><a class="cmp-name" href="c/{esc(c["cat"]["key"])}/">{esc(c["name"])}</a>'
+        f'<span class="cmp-cat">{esc(c["cat"]["name"])} · GenRank {c["rank"]}위</span>'
+        + ("" if example else f'<button type="button" class="cmp-remove" data-tray-remove="{esc(c["cat"]["key"])}:{esc(c["slug"])}">빼기</button>')
+        + '</th>'
+        for c in ctxs
+    )
+    def row(label, fn):
+        cells = "".join(f"<td>{fn(c)}</td>" for c in ctxs)
+        return f'<tr><th scope="row" class="cmp-label">{label}</th>{cells}</tr>'
+    def low(pv):
+        ts = pv["typeShares"]
+        return ts.get("portal", 0) + ts.get("social", 0) + ts.get("community", 0)
+    def rest(pv):
+        ts = pv["typeShares"]
+        return ts.get("shopping", 0) + ts.get("directory", 0) + ts.get("other", 0)
+    def score_cell(c):
+        lv = LEVELS[c["level"]]
+        return (f'<div class="cmp-score"><b style="color:{LEVEL_COLOR[c["level"]]}">{c["total"]}</b>'
+                f'<small>/ 100</small></div>{light_pill(c["level"])}')
+    def consensus_cell(c):
+        return (f'<div class="cmp-num"><b>{js_round(c["consensus"])}</b>'
+                f'<span class="signal-bar sm"><i style="width:{clamp(c["consensus"], 0, 100):.1f}%"></i></span></div>'
+                f'<span class="cmp-note">{c["firstModels"]}/6곳 1위 · {c["top3Models"]}/6곳 상위 3위 · {c["presentModels"]}/6곳 언급</span>')
+    def first_ai_cell(c):
+        names = [esc(m["name"]) for m in c["perModel"] if m["isFirst"]]
+        return f'<span class="cmp-ai-list">{" · ".join(names)}</span>' if names else f'<span class="muted">없음 (상위 3위 {c["top3Models"]}곳)</span>'
+    def quality_cell(c):
+        pv = c["provenance"]
+        return (f'<div class="cmp-num"><b>{js_round(c["quality"])}</b>'
+                f'<span class="signal-bar sm"><i style="width:{clamp(c["quality"], 0, 100):.1f}%"></i></span></div>'
+                f'<span class="cmp-note">공신력 출처 <b>{pct(pv["authShare"])}</b> · 전체 지수 평균의 {pv["ratio"]:.2f}배</span>')
+    def structure_cell(c):
+        pv = c["provenance"]
+        return (f'{stack_bar_html(pv["typeShares"], "sm")}'
+                f'<span class="cmp-note">공신력 <b>{pct(pv["authShare"])}</b> · 블로그·SNS·커뮤니티 {pct(low(pv))} · 쇼핑·중개·기타 {pct(rest(pv))}</span>')
+    def domain_cell(c):
+        pv = c["provenance"]
+        return (f'<b class="cmp-domain">{esc(pv["topDomain"])}</b> '
+                f'<span class="cmp-note">{pct(pv["top1"])} · 실효 출처 {pv["neff"]:.1f}곳 (다양성 {js_round(c["diversity"])})</span>')
+    def stability_cell(c):
+        si = c["stabilityInfo"]
+        if c["stability"] is None or si["meanChange"] is None:
+            return '<span class="muted">비교 가능한 주 부족</span>'
+        streak = f' · <b>{si["streak"]}주 연속 1위</b>' if si["streak"] >= 2 else ""
+        return (f'<div class="cmp-num"><b>{js_round(c["stability"])}</b>'
+                f'<span class="signal-bar sm"><i style="width:{clamp(c["stability"], 0, 100):.1f}%"></i></span></div>'
+                f'<span class="cmp-note">{si["comparableWeeks"]}주 비교 · 평균 변동 {si["meanChange"]:.1f}계단{streak}</span>')
+    def scope_cell(c):
+        pv = c["provenance"]
+        txt = "브랜드 언급 답변 (4주 · 상위 10개 도메인)" if pv["scope"] == "brand" else "카테고리 전체 답변 (최신 1주 · 상위 20개 도메인)"
+        return f'<span class="cmp-note">{txt}</span>'
+    def action_cell(c):
+        cat = c["cat"]
+        links = fact_links_for(cat)[:1]
+        ext = "".join(f'<a class="cmp-ext" href="{esc(u)}" target="_blank" rel="noopener noreferrer">{esc(label)} ↗</a>' for label, u in links)
+        return (f'<div class="cmp-actions"><a class="link-chip" href="c/{esc(cat["key"])}/">리포트 열기 →</a>'
+                f'<button type="button" class="link-chip copy-btn" data-copy="summary" data-copy-cat="{esc(cat["key"])}" data-copy-slug="{esc(c["slug"])}">한 줄 요약 복사</button></div>{ext}')
+    return f'''<table class="compare-table cmp-table">
+      <thead><tr><th scope="col" class="cmp-label">비교 항목</th>{brand_head}</tr></thead>
+      <tbody>
+        {row("종합 신뢰점수", score_cell)}
+        {row("AI 합의도", consensus_cell)}
+        {row("1위로 꼽은 AI", first_ai_cell)}
+        {row("출처 품질", quality_cell)}
+        {row("출처 구조", structure_cell)}
+        {row("최다 인용 도메인", domain_cell)}
+        {row("4주 안정성", stability_cell)}
+        {row("출처 데이터 범위", scope_cell)}
+        {row("다음 행동", action_cell)}
+      </tbody>
+    </table>'''
+
+
+def finding_cards_html(db, ins):
+    u = ins["unanimous"]
+    top = ins["churn"][0]
+    by_portal = sorted(ins["aiBias"], key=lambda x: -x["portalShare"])[0]
+    by_shop = sorted(ins["aiBias"], key=lambda x: -x["shoppingShare"])[0]
+    by_auth = ins["aiBias"][0]
+    def path(m):
+        return " → ".join((f"{p['rank']}위" if p["rank"] is not None else f"{p['est']}위 밖") for p in m["seq"])
+    u_txt = " · ".join(f'<b>{esc(c["name"])}</b>({esc(c["cat"]["name"])}) 공신력 출처 <b>{pct(c["provenance"]["authShare"])}</b>' for c in u)
+    return f'''<div class="finding-grid">
+        <a class="finding-card" href="insights/">
+          <span class="fno">① 만장일치의 역설</span>
+          <h3>AI 6곳 만장일치 1위는<br>312개 브랜드 중 단 <b>{len(u)}개</b></h3>
+          <p>{u_txt}. 6곳 모두 상위 3위 안에 꼽혔지만 공신력 출처가 10% 미만인 브랜드는 <b>{ins["weakCount"]}개</b>였어요.</p>
+          <span class="fmore">근거가 약한 만장일치 브랜드 보기 →</span>
+        </a>
+        <a class="finding-card" href="insights/">
+          <span class="fno">② 4주 순위 변동</span>
+          <h3>가장 흔들린 카테고리는<br><b>{esc(top["cat"]["name"])}</b></h3>
+          <p>상위 12개 브랜드 평균 순위 변동 <b>{top["avgChange"]:.1f}계단</b> (비교 가능 {top["weeks"]}주). 최대 변동 브랜드 <b>{esc(top["mover"]["name"])}</b> {path(top["mover"])}.</p>
+          <span class="fmore">변동폭 큰 카테고리 순위 보기 →</span>
+        </a>
+        <a class="finding-card" href="insights/">
+          <span class="fno">③ AI별 출처 편향</span>
+          <h3>같은 질문에도 AI마다<br>인용하는 출처가 다르다</h3>
+          <p><b>{esc(by_portal["name"])}</b> 인용의 <b>{pct(by_portal["portalShare"])}</b>가 포털·블로그, <b>{esc(by_shop["name"])}</b>은 <b>{pct(by_shop["shoppingShare"])}</b>가 쇼핑 페이지. 공신력 출처 비중이 가장 높은 AI는 <b>{esc(by_auth["name"])}({pct(by_auth["authShare"])})</b>.</p>
+          <span class="fmore">AI별 출처 편향 자세히 보기 →</span>
+        </a>
+      </div>'''
+
+
+def grade_guide_cards():
+    return [
+        ("green", "초록불 · 근거 탄탄", ["공식몰·공식 문서에서 가격·약관·성분·구성품을 직접 확인", "AI가 가장 많이 인용한 도메인이 공식·공신력 출처인지 확인", "GenRank.com 최신 주차에서 순위가 유지되는지 재확인"], "예: 공식 판매 페이지 · 제품 보증서 · GenRank 최신 에디션"),
+        ("yellow", "노랑불 · 교차 확인 필요", ["인용 1위 도메인이 블로그·광고성 글인지 먼저 열어 보기", "공식 스펙·인증·환불 조건을 공식몰·소비자24에서 교차 확인", "다른 AI나 공식 자료로 한 번 더 확인 후 결정"], "예: 소비자24 · 식품안전나라 · 금융소비자 정보포털 파인"),
+        ("red", "빨강불 · 근거 취약", ["결제·계약 전 공식 약관·환불·해지 조건 먼저 읽기", "소비자24(1372 상담)에서 피해구제 절차 확인", "AI 6곳 합의가 얼마나 갈리는지 보고 다른 후보와 나란히 비교"], "예: 한국소비자원 · 공정거래위원회 · 자동차365"),
+    ]
+
+
+def grade_guide_html():
+    out = []
+    for level, title, steps, ex in grade_guide_cards():
+        lis = "".join(f"<li>{esc(s)}</li>" for s in steps)
+        out.append(
+            f'<div class="grade-card level-{level}"><div class="grade-head">{light_pill(level)}</div>'
+            f'<h3>{esc(title)}</h3><ol class="grade-steps">{lis}</ol><p class="grade-ex">{esc(ex)}</p>'
+            f'<div class="grade-extra"><a href="#/compare">나란히 비교하기 →</a> <span aria-hidden="true">·</span> '
+            f'<a href="{SITE}/sources" target="_blank" rel="noopener noreferrer">GenRank.com 출처 페이지 <span aria-hidden="true">↗</span></a></div></div>'
+        )
+    return "".join(out)
+
+
+def insights_blocks_html(db, ins, root=""):
+    """The three cross-cutting insight blocks, shared by the home section and the /insights/ page."""
+    u = ins["unanimous"]
+    weak = ins["weak"]
+    churn = ins["churn"]
+    bias = ins["aiBias"]
+    by_portal = sorted(bias, key=lambda x: -x["portalShare"])[0]
+    by_social = sorted(bias, key=lambda x: -x["socialShare"])[0]
+    by_shop = sorted(bias, key=lambda x: -x["shoppingShare"])[0]
+    by_auth = bias[0]
+    def path(m):
+        return " → ".join((f"{p['rank']}위" if p["rank"] is not None else f"{p['est']}위 밖") for p in m["seq"])
+    u_rows = "".join(
+        f'<tr><td><a href="{root}c/{esc(c["cat"]["key"])}/"><b>{esc(c["name"])}</b></a>'
+        f'<small class="cell-sub">{esc(c["cat"]["name"])}</small></td>'
+        f'<td class="num"><b>{c["total"]}</b> {light_pill(c["level"])}</td>'
+        f'<td class="num"><b>6 / 6</b></td>'
+        f'<td class="num"><b class="warn-num">{pct(c["provenance"]["authShare"])}</b></td>'
+        f'<td class="num">{js_round(c["quality"])}</td>'
+        f'<td><b>{esc(c["provenance"]["topDomain"])}</b> <span class="muted small">{pct(c["provenance"]["top1"])}</span></td>'
+        f'<td class="num">{c["provenance"]["neff"]:.1f}곳</td></tr>' for c in u
+    )
+    w_rows = "".join(
+        f'<tr><td><a href="{root}c/{esc(c["cat"]["key"])}/"><b>{esc(c["name"])}</b></a>'
+        f'<small class="cell-sub">{esc(c["cat"]["name"])} · GenRank {c["rank"]}위</small></td>'
+        f'<td class="num"><b>{c["total"]}</b> {light_pill(c["level"])}</td>'
+        f'<td class="num">{c["firstModels"]} / 6</td>'
+        f'<td class="num"><b class="warn-num">{pct(c["provenance"]["authShare"])}</b></td>'
+        f'<td class="num">{js_round(c["quality"])}</td>'
+        f'<td><b>{esc(c["provenance"]["topDomain"])}</b> <span class="muted small">{pct(c["provenance"]["top1"])}</span></td></tr>' for c in weak
+    )
+    c_rows = "".join(
+        f'<tr><td class="metric">{i + 1}</td>'
+        f'<td><a href="{root}c/{esc(x["cat"]["key"])}/"><b>{esc(x["cat"]["name"])}</b></a></td>'
+        f'<td class="num"><b>{x["avgChange"]:.1f}계단</b></td>'
+        f'<td class="num">{x["weeks"]}주</td>'
+        f'<td><b>{esc(x["mover"]["name"])}</b><small class="cell-sub">{path(x["mover"])}</small></td>'
+        f'<td class="num">{"–" if x["avgStability"] is None else js_round(x["avgStability"])}</td></tr>'
+        for i, x in enumerate(churn[:8])
+    )
+    b_rows = "".join(
+        f'<tr><th scope="row">{esc(b["name"])}</th>'
+        f'<td class="num"><b>{pct(b["authShare"])}</b></td><td class="num">{pct(b["portalShare"])}</td>'
+        f'<td class="num">{pct(b["socialShare"] + b["communityShare"])}</td>'
+        f'<td class="num">{pct(b["shoppingShare"])}</td><td class="num">{pct(b["directoryShare"])}</td>'
+        f'<td class="num">{pct(b["otherShare"])}</td><td class="num">{fmt_int(b["total"])}</td></tr>' for b in bias
+    )
+    b_bars = "".join(
+        f'<div class="bias-row"><span class="mname">{esc(b["name"])}</span>'
+        f'<div class="bias-track">{stack_bar_html(b["typeShares"], "inline")}</div>'
+        f'<span class="mval">{fmt_int(b["total"])}건</span></div>' for b in bias
+    )
+    start_week = esc(short_date(db["meta"]["week_start"]))
+    return f'''<section class="section" id="paradox-unanimous">
+      <div class="section-head"><div>
+        <h2 class="section-title"><span class="num">①</span>만장일치의 역설 — 6곳이 모두 꼽았는데 근거가 약하다</h2>
+        <p class="section-sub">312개 브랜드 중 AI 6곳 모두가 1위로 꼽은 브랜드는 단 {len(u)}개. 그런데 두 브랜드 모두 공신력 출처(공공·언론·백과·공식) 비중이 낮습니다.</p>
+      </div><span class="source-seal">출처: GenRank.com</span></div>
+      <div class="panel">
+        <div class="panel-title">AI 6곳 만장일치 1위 — 단 {len(u)}개 브랜드</div>
+        <div class="heat-wrap" style="margin-top:10px">
+          <table class="compare-table insight-table">
+            <thead><tr><th>브랜드</th><th>신뢰점수</th><th>1위 지목</th><th>공신력 출처</th><th>출처 품질</th><th>최다 인용 도메인</th><th>실효 출처</th></tr></thead>
+            <tbody>{u_rows}</tbody>
+          </table>
+        </div>
+        <p class="source-note">공신력 출처 = 공공 + 언론 + 참고 자료 + 공식 사이트 비중. 출처: GenRank.com · 엔티티 개요 sources (4주 · 상위 10개 도메인)</p>
+      </div>
+      <div class="panel">
+        <div class="panel-title">6곳 모두 상위 3위 안에 꼽았지만 공신력 출처 10% 미만 — {ins["weakCount"]}개 중 상위 10</div>
+        <p class="panel-sub">‘AI가 여러 곳에서 추천했다’는 이유만으로 안심하기 어렵다는 걸 보여주는 브랜드들이에요. 카테고리 1위가 아닌 브랜드는 카테고리 전체 인용 출처로 계산했어요.</p>
+        <div class="heat-wrap" style="margin-top:10px">
+          <table class="compare-table insight-table">
+            <thead><tr><th>브랜드 (카테고리)</th><th>신뢰점수</th><th>1위 지목</th><th>공신력 출처</th><th>출처 품질</th><th>최다 인용 도메인</th></tr></thead>
+            <tbody>{w_rows}</tbody>
+          </table>
+        </div>
+        <p class="source-note">상위 3개 브랜드는 브랜드 언급 답변 기준(4주), 그 외는 카테고리 전체 답변 기준(최신 1주)이에요. 출처: GenRank.com</p>
+      </div>
+      <div class="callout tip"><strong>읽는 법</strong> — AI 6곳이 같은 말을 해도, 그 근거가 블로그·포털에 몰려 있으면 합의는 품질을 보장하지 않아요. ‘만장일치’ 대신 리포트의 <b>출처 추적</b> 탭에서 인용 도메인을 확인하세요.</div>
+    </section>
+
+    <section class="section" id="paradox-churn">
+      <div class="section-head"><div>
+        <h2 class="section-title"><span class="num">②</span>4주 사이 가장 흔들린 카테고리</h2>
+        <p class="section-sub">같은 대형 방법론 버전으로 비교 가능한 최근 {churn[0]["weeks"]}주 동안, 카테고리 상위 12개 브랜드의 주간 순위가 평균 몇 계단 움직였을까요. 변동폭이 클수록 ‘이번 주 1위’가 다음 주에도 유지될지 불확실해요.</p>
+      </div></div>
+      <div class="panel">
+        <div class="heat-wrap">
+          <table class="compare-table insight-table">
+            <thead><tr><th>#</th><th>카테고리</th><th>평균 순위 변동</th><th>비교 주</th><th>가장 많이 움직인 브랜드</th><th>평균 안정성 점수</th></tr></thead>
+            <tbody>{c_rows}</tbody>
+          </table>
+        </div>
+        <p class="source-note">평균 순위 변동 = 상위 12개 브랜드의 비교 가능 주간 순위 변화 절댓값 평균. 대형 방법론 버전이 다른 주는 제외. 출처: GenRank.com · <code>/categories/{{key}}/history</code></p>
+      </div>
+    </section>
+
+    <section class="section" id="paradox-bias">
+      <div class="section-head"><div>
+        <h2 class="section-title"><span class="num">③</span>AI별 출처 편향 — 같은 질문에도 AI마다 인용하는 곳이 다르다</h2>
+        <p class="section-sub">26개 카테고리 전체 답변에서 AI별로 인용한 출처 유형의 구성이에요 (최신 주 {start_week}). 가중치·유형 분류는 GenRank.com 기준입니다.</p>
+      </div><span class="source-seal">출처: GenRank.com</span></div>
+      <div class="panel">
+        <div class="bias-bars">{b_bars}</div>
+        <div class="heat-wrap" style="margin-top:14px">
+          <table class="compare-table insight-table bias-table">
+            <thead><tr><th>AI</th><th>공신력<br><small>공공·언론·백과·공식</small></th><th>포털·블로그</th><th>소셜·커뮤니티</th><th>쇼핑</th><th>리뷰·중개</th><th>기타</th><th>인용 응답</th></tr></thead>
+            <tbody>{b_rows}</tbody>
+          </table>
+        </div>
+        <div class="callout tip" style="margin-top:12px"><strong>눈여겨볼 점</strong> — 공신력 출처 비중이 가장 높은 AI는 <b>{esc(by_auth["name"])}({pct(by_auth["authShare"])})</b>예요. 반면 <b>{esc(by_portal["name"])}</b>은 인용의 <b>{pct(by_portal["portalShare"])}</b>가 포털·블로그, <b>{esc(by_social["name"])}</b>은 <b>{pct(by_social["socialShare"])}</b>가 소셜, <b>{esc(by_shop["name"])}</b>은 <b>{pct(by_shop["shoppingShare"])}</b>가 쇼핑 페이지를 인용했어요. 같은 질문에 답해도 AI마다 ‘근거의 취향’이 이렇게 다릅니다.</div>
+        <p class="source-note">한 답변이 여러 유형의 출처를 인용하면 유형별로 각각 집계돼 비중 합계가 100%를 넘을 수 있어요. 출처: GenRank.com · <code>/categories/{{key}}/citations</code> (26개 카테고리 합산 · 최신 주)</p>
+      </div>
+    </section>'''
+
+
 # ── shared head / header / footer ────────────────────────────────────────────
 ICON_SVG = (
     "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E"
@@ -553,6 +1003,8 @@ def head_block(*, title: str, desc: str, canonical: str, css_href: str, jsonld: 
 def topbar(root: str) -> str:
     home = f"{root}" if root else "#/"
     how = f"{root}#how" if root else "#how"
+    insights = f"{root}insights/" if root else "insights/"
+    tray = f"{root}#/compare" if root else "#/compare"
     return f'''  <a class="skip-link" href="#app">본문으로 건너뛰기</a>
 
   <header class="topbar">
@@ -573,6 +1025,8 @@ def topbar(root: str) -> str:
         </span>
       </a>
       <div class="topbar-right">
+        <a class="topbar-link" href="{insights}">인사이트</a>
+        <a class="topbar-link topbar-tray" href="{tray}" aria-label="관심 브랜드 보관함">보관함 <span class="tray-count" id="tray-count" hidden>0</span></a>
         <a class="topbar-link" href="{how}">판단 기준</a>
         <a class="topbar-link" href="https://www.genrank.com/ko-kr/sources" target="_blank" rel="noopener">GenRank 원본 ↗</a>
         <span class="source-seal" aria-label="출처: GenRank.com">출처: GenRank.com</span>
@@ -616,11 +1070,10 @@ def featured_card(db, cat, baseline) -> str:
     ctx = compute_score(db, cat, first["slug"], baseline)
     return f'''<a class="cat-card featured-card" href="c/{esc(cat["key"])}/">
   <div class="cat-card-top">
-    <span class="cat-emoji" aria-hidden="true">{cat.get("emoji", "✿")}</span>
+    <span class="cat-group">{esc(group_name(db, cat.get("group")))}</span>
     {light_pill(ctx["level"])}
   </div>
   <div>
-    <div class="cat-group">{esc(group_name(db, cat.get("group")))}</div>
     <div class="cat-name">{esc(cat["name"])}</div>
   </div>
   <p class="cat-tagline">{esc(cat.get("tagline", ""))}</p>
@@ -652,7 +1105,7 @@ def consensus_summary_table(db, cats, baseline) -> str:
         agree = ('<span class="pill pill-green">6곳 모두 같은 1위</span>' if len(names) == 1
                  else f'<span class="pill pill-amber">1위가 {len(names)}갈래</span>')
         rows_html.append(
-            f'<tr><th scope="row"><a href="c/{esc(cat["key"])}/">{cat.get("emoji", "")} {esc(cat["name"])}</a></th>'
+            f'<tr><th scope="row"><a href="c/{esc(cat["key"])}/">{esc(cat["name"])}</a></th>'
             + "".join(cells)
             + f'<td class="heat-first">{agree}</td></tr>'
         )
@@ -740,12 +1193,66 @@ def all_categories_static(db, cats, baseline, root_prefix: str, exclude_key: str
         ctx = compute_score(db, cat, first["slug"], baseline)
         href = f"{root_prefix}{cat['key']}/"
         items.append(
-            f'<a class="allcat-item" href="{esc(href)}"><span aria-hidden="true">{cat.get("emoji", "✿")}</span>'
+            f'<a class="allcat-item" href="{esc(href)}">'
             f'<b>{esc(cat["name"])}</b>'
             f'<span class="badge">{ctx["total"]}점 · {LEVELS[ctx["level"]]["lamp"]}</span>'
             f'<small>1위 {esc(first["name"])}</small></a>'
         )
     return f'<div class="allcats-list">{"".join(items)}</div>'
+
+
+def home_insights_section(db, baseline) -> str:
+    ins = compute_insights(db, baseline)
+    return f'''<section class="section" id="insights">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title"><span class="num">04</span>데이터의 새로운 발견 — AI별 출처 편향 & 역설 리포트</h2>
+          <p class="section-sub">단순 카테고리 랭킹을 넘어, 26개 심층 카테고리·312개 브랜드를 가로질러 4주 데이터를 교차 분석했습니다. 만장일치의 배신, 흔들리는 순위, AI마다 다른 출처 취향을 한눈에 보세요.</p>
+        </div>
+        <a class="btn btn-primary" href="insights/">전체 인사이트 보기 →</a>
+      </div>
+      {finding_cards_html(db, ins)}
+    </section>'''
+
+
+def home_compare_guide_section(db, baseline) -> str:
+    ctxs = []
+    for k, s in EXAMPLE_COMPARE:
+        cat = db["categories"].get(k)
+        if cat:
+            c = compute_score(db, cat, s, baseline)
+            if c:
+                ctxs.append(c)
+    return f'''<section class="section" id="compare-guide">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title"><span class="num">05</span>내 관심 브랜드 보관함 & 나란히 비교</h2>
+          <p class="section-sub">검색 결과나 리포트에서 브랜드를 최대 3개까지 보관함에 담으면, 신뢰점수·AI 6곳 합의·출처 구조·4주 안정성을 한 표에서 나란히 비교할 수 있어요. 담은 브랜드는 이 브라우저에 저장되고, 주소 하나(?compare=…)로 공유됩니다.</p>
+        </div>
+      </div>
+      <div class="panel compare-guide">
+        <ol class="guide-steps">
+          <li><b>담기</b> — 검색 결과의 ‘+ 보관함’ 또는 리포트의 ‘보관함에 담기’ (최대 3개)</li>
+          <li><b>비교</b> — 신뢰점수 · AI별 1위 · 공신력 vs 블로그·커뮤니티·쇼핑 비중 · 4주 순위 변동을 한 표로</li>
+          <li><b>공유</b> — ‘공유 링크 복사’로 ?compare= 주소를 보내면 같은 비교 표가 열림 · localStorage로 다시 찾아와도 유지</li>
+        </ol>
+        <div class="mini-label">예시 비교 — ChatGPT · SK텔레콤 · 스타벅스</div>
+        <div class="heat-wrap">{compare_table_html(db, ctxs, example=True)}</div>
+        <p class="source-note">모든 수치는 GenRank.com API v2 스냅샷({esc(week_chip(db["meta"]["week_start"]))})을 이 앱의 산식으로 계산한 값이에요. JavaScript를 켜면 보관함에 직접 담아 비교할 수 있어요.</p>
+      </div>
+    </section>'''
+
+
+def home_action_section() -> str:
+    return f'''<section class="section" id="action">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title"><span class="num">07</span>검증 뒤 바로 할 행동 — 신호등별 다음 단계</h2>
+          <p class="section-sub">점수를 보고 끝내지 않도록, 신호등 등급마다 실제로 할 수 있는 다음 행동과 공식 확인처를 안내합니다. 모든 리포트의 <b>Action Next</b> 패널에 이 브랜드의 인용 도메인에 맞춰 자동으로 보여줘요.</p>
+        </div>
+      </div>
+      <div class="grade-grid">{grade_guide_html()}</div>
+    </section>'''
 
 
 def home_app_html(db) -> str:
@@ -772,12 +1279,12 @@ def home_app_html(db) -> str:
       </div>
       <div class="quick-chips">
         <span class="qc-label">바로 검증해보기</span>
-        <a class="chip" href="c/software-ai/">🤖 AI 추천</a>
-        <a class="chip" href="c/services-financial-banks/">🏦 은행 추천</a>
-        <a class="chip" href="c/services-financial-insurance/">🛡️ 보험</a>
-        <a class="chip" href="c/services-health-checkup/">🩺 건강검진</a>
-        <a class="chip" href="c/products-home-water-purifiers/">💧 정수기</a>
-        <a class="chip" href="c/products-pets-dog-food/">🐶 강아지 사료</a>
+        <a class="chip" href="c/software-ai/">AI 추천</a>
+        <a class="chip" href="c/services-financial-banks/">은행 추천</a>
+        <a class="chip" href="c/services-financial-insurance/">보험</a>
+        <a class="chip" href="c/services-health-checkup/">건강검진</a>
+        <a class="chip" href="c/products-home-water-purifiers/">정수기</a>
+        <a class="chip" href="c/products-pets-dog-food/">강아지 사료</a>
       </div>
       <div class="stat-strip">
         <div class="stat"><b>6곳</b><span>AI 서비스가 같은 질문에 답변</span></div>
@@ -821,20 +1328,26 @@ def home_app_html(db) -> str:
       {example_section(db, baseline)}
     </section>
 
+    {home_insights_section(db, baseline)}
+
+    {home_compare_guide_section(db, baseline)}
+
     <section class="section" id="browse">
       <div class="section-head">
         <div>
-          <h2 class="section-title"><span class="num">04</span>26개 심층 카테고리 — 검증 리포트 모음</h2>
+          <h2 class="section-title"><span class="num">06</span>26개 심층 카테고리 — 검증 리포트 모음</h2>
           <p class="section-sub">각 카테고리 페이지에는 1위 브랜드·신뢰점수·신호등·AI 6곳 순위·상위 인용 도메인·대표 질문이 정적 HTML로 들어 있습니다. 검색 없이 크롤러도 그대로 읽을 수 있어요.</p>
         </div>
       </div>
       {all_categories_static(db, cats, baseline, "c/")}
     </section>
 
+    {home_action_section()}
+
     <section class="section" id="how">
       <div class="section-head">
         <div>
-          <h2 class="section-title"><span class="num">05</span>신뢰도는 이렇게 판단해요</h2>
+          <h2 class="section-title"><span class="num">08</span>신뢰도는 이렇게 판단해요</h2>
           <p class="section-sub">점수는 GenRank.com 원천 데이터를 이 앱이 자체 산식으로 계산한 것이며, GenRank.com의 공식 점수와는 달라요. 모든 계산 과정을 공개합니다.</p>
         </div>
       </div>
@@ -1050,8 +1563,8 @@ def category_page(db, cat, baseline) -> str:
 
     <header class="report-head">
       <div class="report-title">
-        <span class="cat-emoji" aria-hidden="true">{cat.get("emoji", "✿")}</span>
         <div>
+          <div class="report-kicker">{esc(group_name(db, cat.get("group")))} · 심층 검증 리포트</div>
           <h1>{esc(cat["name"])} — AI 추천 1위는?</h1>
           <p>{esc(cat.get("tagline", ""))}</p>
         </div>
@@ -1069,7 +1582,7 @@ def category_page(db, cat, baseline) -> str:
       <a class="tab" href="#citations">③ 인용 출처</a>
       <a class="tab" href="#questions">④ 대표 질문</a>
       <a class="tab" href="#stability">⑤ 4주 안정성</a>
-      <a class="tab" href="../../">🔎 홈에서 검색</a>
+      <a class="tab" href="../../">홈에서 검색</a>
     </nav>
 
     <section class="verdict-card level-{ctx["level"]}" aria-label="신뢰도 요약">
@@ -1101,6 +1614,8 @@ def category_page(db, cat, baseline) -> str:
         {signal_tile(ctx, "stability", genrank_cat(key), "GenRank.com 순위")}
       </div>
     </section>
+
+    {action_next_panel(db, cat, ctx)}
 
     <div class="panel" id="ranking" style="margin-top:16px">
       <div class="panel-head">
@@ -1232,6 +1747,86 @@ def category_page(db, cat, baseline) -> str:
 '''
 
 
+# ── /insights/ page: 횡단 인사이트 정적 페이지 ────────────────────────────────
+def insights_page(db) -> str:
+    baseline = baseline_quality(db)
+    ins = compute_insights(db, baseline)
+    u = ins["unanimous"]
+    churn = ins["churn"]
+    bias = ins["aiBias"]
+    by_portal = sorted(bias, key=lambda x: -x["portalShare"])[0]
+    canonical = f"{BASE_URL}insights/"
+    title = "데이터의 새로운 발견 — AI별 출처 편향 & 역설 리포트 | AI 추천 신뢰도 검증기"
+    desc = (
+        f"26개 심층 카테고리·312개 브랜드 횡단 분석. AI 6곳 만장일치 1위는 {len(u)}개뿐, "
+        f"6곳 모두 상위 3위인데 공신력 출처 10% 미만 {ins['weakCount']}개, 가장 흔들린 카테고리 {churn[0]['cat']['name']}(평균 {churn[0]['avgChange']:.1f}계단), "
+        f"{by_portal['name']} 인용의 {pct(by_portal['portalShare'])}가 포털·블로그. 출처: GenRank.com"
+    )
+    jsonld = {
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "WebPage", "name": title, "url": canonical, "description": desc, "inLanguage": "ko",
+                "isPartOf": {"@type": "WebSite", "name": SITE_NAME, "url": BASE_URL},
+                "primaryImageOfPage": {"@type": "ImageObject", "url": OG_IMAGE, "width": 1200, "height": 630},
+            },
+            {
+                "@type": "BreadcrumbList",
+                "itemListElement": [
+                    {"@type": "ListItem", "position": 1, "name": "홈", "item": BASE_URL},
+                    {"@type": "ListItem", "position": 2, "name": "인사이트", "item": canonical},
+                ],
+            },
+        ],
+    }
+    head = head_block(title=title, desc=desc, canonical=canonical, css_href="../styles.css", jsonld=jsonld, og_type="article")
+    app_html = f'''  <main id="app" tabindex="-1" data-static="1" data-page="insights">
+    <nav class="crumbs" aria-label="경로"><a href="../">홈</a><span class="sep">/</span><span class="cur">데이터의 새로운 발견 · 인사이트</span></nav>
+    <header class="page-head insight-head">
+      <span class="eyebrow">데이터의 새로운 발견 · 26개 카테고리 · 312개 브랜드 횡단 분석</span>
+      <h1>AI가 만장일치로 추천해도, <em>근거는 비어 있을 수 있다</em></h1>
+      <p class="lede">단순 카테고리 랭킹을 넘어 26개 심층 카테고리 데이터를 가로질러 교차 분석했습니다. ① 만장일치인데 출처가 약한 브랜드, ② 4주 사이 가장 흔들린 카테고리, ③ AI마다 다른 인용 출처 취향을 한 화면에서 확인하세요.</p>
+      <div class="insight-stats">
+        <div><b>{len(u)}개</b><span>AI 6곳 만장일치 1위 브랜드 (312개 중)</span></div>
+        <div><b>{ins["weakCount"]}개</b><span>6곳 모두 상위 3위인데 공신력 출처 10% 미만</span></div>
+        <div><b>{churn[0]["avgChange"]:.1f}계단</b><span>가장 흔들린 카테고리 평균 순위 변동</span></div>
+        <div><b>{pct(by_portal["portalShare"])}</b><span>{esc(by_portal["name"])}의 포털·블로그 인용 비중</span></div>
+      </div>
+    </header>
+
+    {insights_blocks_html(db, ins, root="../")}
+
+    <section class="section" id="insights-next">
+      <div class="panel insight-next">
+        <div class="panel-title">이 발견을 내 선택에 적용하려면</div>
+        <p class="panel-sub">관심 있는 브랜드를 보관함에 담아 신뢰점수·출처 구조·4주 안정성을 나란히 비교하고, 리포트의 ‘Action Next’에서 공식 확인처로 이어가세요.</p>
+        <div class="compare-toolbar"><a class="btn btn-primary" href="../#/compare">보관함 · 나란히 비교 →</a><a class="btn btn-ghost" href="../">홈에서 카테고리 검색</a><a class="btn btn-ghost" href="../c/software-ai/">ChatGPT 리포트 보기 →</a></div>
+        <p class="source-note">원천 데이터 출처: GenRank.com API v2 · {esc(week_chip(db["meta"]["week_start"]))} · 방법론 v{esc(db["meta"]["methodology_version"])} · 스냅샷 {esc(kst_datetime(db["meta"]["generated_at"]))} · 모든 수치는 이 앱의 자체 산식으로 계산했습니다.</p>
+      </div>
+    </section>
+  </main>'''
+    return f'''<!DOCTYPE html>
+<html lang="ko" data-root="../" data-page="insights">
+<head>
+{head}
+</head>
+<body>
+{topbar("../")}
+
+{app_html}
+
+{footer("../", data_info_text(db))}
+
+  <noscript>
+    <div class="noscript">이 페이지는 GenRank.com 스냅샷을 정적 HTML로 미리 렌더링했습니다. JavaScript를 켜면 검색과 탭 전환이 가능해집니다.</div>
+  </noscript>
+
+  <script src="../app.js" defer></script>
+</body>
+</html>
+'''
+
+
 # ── og-image.png (1200×630) ──────────────────────────────────────────────────
 def build_og_image(db) -> None:
     W, H = 1200, 630
@@ -1324,10 +1919,10 @@ def build_og_image(db) -> None:
 # ── sitemap / robots ─────────────────────────────────────────────────────────
 def build_sitemap(db) -> None:
     lastmod = db["meta"]["week_start"]
-    urls = [BASE_URL] + [f"{BASE_URL}c/{k}/" for k in db["categories"]]
+    urls = [BASE_URL, f"{BASE_URL}insights/"] + [f"{BASE_URL}c/{k}/" for k in db["categories"]]
     items = "\n".join(
         f"  <url><loc>{u}</loc><lastmod>{lastmod}</lastmod><changefreq>weekly</changefreq>"
-        f"<priority>{'1.0' if u == BASE_URL else '0.8'}</priority></url>"
+        f"<priority>{'1.0' if u == BASE_URL else '0.9' if u.endswith('insights/') else '0.8'}</priority></url>"
         for u in urls
     )
     (ROOT / "sitemap.xml").write_text(
@@ -1414,6 +2009,11 @@ def main() -> None:
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(category_page(db, cat, baseline), encoding="utf-8")
     print(f"✓ c/{{key}}/index.html × {len(db['categories'])}")
+
+    insights_out = ROOT / "insights" / "index.html"
+    insights_out.parent.mkdir(parents=True, exist_ok=True)
+    insights_out.write_text(insights_page(db), encoding="utf-8")
+    print(f"✓ insights/index.html ({insights_out.stat().st_size:,} chars)")
 
     build_sitemap(db)
     build_og_image(db)
