@@ -4,8 +4,14 @@
 Usage:
     GENRANK_API_KEY=... python3 scripts/fetch_data.py            # uses cached responses when present
     GENRANK_API_KEY=... python3 scripts/fetch_data.py --refresh  # ignore cache (weekly refresh)
+    GENRANK_API_KEY=... python3 scripts/fetch_data.py --check-new-week   # /runs와 비교해 새 에디션 여부만 확인
     GENRANK_API_KEY=... python3 scripts/fetch_data.py --max-seconds 250   # stop politely, resume later
     GENRANK_API_KEY=... python3 scripts/fetch_data.py --categories services-financial-banks
+
+--check-new-week exit codes:
+    0  a newer completed edition exists on GenRank.com (snapshot is behind)
+    1  snapshot is up to date with the latest completed edition
+    2  could not check (missing key / snapshot / API error)
 
 The API key is read from os.environ["GENRANK_API_KEY"] only. It is never
 printed, logged, or written to any file. Raw API responses are cached under
@@ -406,13 +412,59 @@ def build_category_index(cats_resp):
     return out
 
 
+def check_new_week() -> int:
+    """Compare the snapshot's edition week with GenRank.com /runs (latest completed edition).
+
+    Returns 0 when a newer completed edition is available, 1 when up to date, 2 on error.
+    """
+    if not OUT_FILE.exists():
+        print("✗ snapshot not found — run scripts/fetch_data.py first", file=sys.stderr)
+        return 2
+    try:
+        snap = json.loads(OUT_FILE.read_text(encoding="utf-8"))
+    except Exception as err:  # noqa: BLE001
+        print(f"✗ cannot read snapshot: {type(err).__name__}: {err}", file=sys.stderr)
+        return 2
+    snap_week = (snap.get("meta") or {}).get("week_start")
+    if not snap_week:
+        print("✗ snapshot meta.week_start is missing", file=sys.stderr)
+        return 2
+    try:
+        runs = api_get("/runs", refresh=True, weeks=6)
+    except SystemExit as err:  # GENRANK_API_KEY missing
+        print(f"✗ {err}", file=sys.stderr)
+        return 2
+    except Exception as err:  # noqa: BLE001
+        print(f"✗ /runs request failed: {type(err).__name__}: {err}", file=sys.stderr)
+        return 2
+    run_list = (runs or {}).get("runs") or []
+    completed = [r.get("week_start") for r in run_list if r.get("status") == "completed" and r.get("week_start")]
+    running = [r for r in run_list if r.get("status") == "running"]
+    if not completed:
+        print("✗ /runs returned no completed edition", file=sys.stderr)
+        return 2
+    latest = max(completed)
+    for r in running:
+        print(f"  · running: {r.get('week_start')} ({r.get('questions_completed')}/{r.get('questions_total')})")
+    if latest > snap_week:
+        print(f"NEW_WEEK latest_completed={latest} snapshot={snap_week}")
+        return 0
+    print(f"UP_TO_DATE snapshot={snap_week} latest_completed={latest}")
+    return 1
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--refresh", action="store_true", help="ignore the on-disk cache and re-fetch")
+    ap.add_argument("--check-new-week", action="store_true",
+                    help="compare snapshot week with /runs and exit 0 if a newer completed edition exists, 1 if up to date, 2 on error")
     ap.add_argument("--max-seconds", type=float, default=0, help="stop starting new API calls after N seconds (0 = no limit)")
     ap.add_argument("--categories", default="", help="comma-separated category keys to include (default: all curated)")
     ap.add_argument("--only-base", action="store_true", help="fetch only index-level endpoints and exit")
     args = ap.parse_args()
+
+    if args.check_new_week:
+        sys.exit(check_new_week())
 
     started = time.time()
 
@@ -518,6 +570,14 @@ def main():
                                     or runs_resp["meta"].get("methodology_version"),
             "methodology_next": (meth_resp or {}).get("next"),
             "categories_included": len(categories_out),
+            "schedule": {
+                "cadence": "weekly",
+                "week_start": "sunday_00:00_kst",
+                "edition_ready_days": 2,
+                "check_command": "python3 scripts/fetch_data.py --check-new-week",
+                "update_command": "scripts/weekly_update.sh",
+                "note": "GenRank.com Korean index: a week starts Sunday 00:00 KST; the edition completes a day or two after. This snapshot is refreshed by scripts/weekly_update.sh (local cron or manual); no GitHub Actions workflow is configured.",
+            },
             "categories_total": cats_resp.get("total"),
             "questions_total": sum((s.get("asked") or 0) for s in (sources_resp or {}).get("surfaces", [])[:1])
                                or None,

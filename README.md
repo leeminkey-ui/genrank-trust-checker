@@ -1,20 +1,119 @@
-# 🔍 AI 추천 신뢰도 검증기 — 추천 근거 출처 역추적
+# 🔍 AI가 1위라는데 살까 말까? — 구매·방문 전 30초 광고 편향 팩트체크
 
-> “AI가 1위라고 추천한 그 브랜드, 근거는 어디서 왔을까요?”
-> **GenRank.com 개발 공모전 2027 · 개발 트랙 · 팀 꽃한소담**
+> **AI 추천 신뢰도 검증기** · GenRank.com 개발 공모전 2027 · 개발 트랙 · 팀 꽃한소담
+> 배포: <https://leeminkey-ui.github.io/genrank-trust-checker/> (GitHub Pages, 정적 파일 · API 키·로그인·설치 없음)
 
-ChatGPT·네이버 AI 브리핑·Claude·Gemini·구글 AI 개요·네이버 AI탭, **AI 서비스 6곳이 같은 질문에 남긴 실제 답변 기록**을 역추적해, 그 추천이 *6곳의 합의*인지 *어떤 출처에 기댄 추천인지* 신뢰도 신호등과 근거 리포트로 보여주는 정적 웹 앱입니다.
+## 1. 서비스 소개
 
-**이럴 때 쓰세요** — 병원·보험·가전·사료 고를 때 “AI가 1위라는데 광고 블로그만 베낀 건 아닐까?” 검색 한 번으로 **3초 만에 팩트체크**.
+“AI가 1위라고 추천한 그 브랜드, 정말 사도 될까요?”
+ChatGPT·네이버 AI 브리핑·Claude·Gemini·구글 AI 개요·네이버 AI탭 — **AI 6곳이 같은 질문에 남긴 실제 답변과 인용 출처**를 역추적해, 그 추천이 *6곳의 합의*인지 *어떤 출처에 기댄 추천인지* **신뢰도 신호등**으로 보여주고, 구매·방문 직전에 할 일을 **3단계 팩트체크**로 이어 주는 도구입니다.
 
-- 배포 주소: `https://leeminkey-ui.github.io/genrank-trust-checker/` (GitHub Pages, 서버·API 키·런타임 빌드 없음)
-- **정적 프리렌더링(SSG)**: `scripts/build_static.py`가 첫 HTML(`index.html`의 `#app`)에 이번 주 주목 리포트 6개 카드·AI 6곳 합의 요약·ChatGPT 73점 노란불 예시·**횡단 인사이트 3가지·보관함 비교 예시 표·신호등별 행동 가이드**·26개 카테고리 링크를 미리 베이크합니다. JavaScript 없이 `curl`로 읽어도 완전한 리포트가 보이고, JS가 로드되면 같은 화면에서 검색·비교·인사이트 SPA로 이어집니다.
-- **횡단 인사이트 페이지** `insights/index.html` — 26개 카테고리·312개 브랜드를 가로지른 「데이터의 새로운 발견 — AI별 출처 편향 & 역설 리포트」 전용 정적 페이지(고유 title·description·og:image·JSON-LD).
-- **카테고리별 정적 페이지** `c/{key}/index.html` ×26 — 각 페이지에 1위 브랜드·신뢰점수·AI 6곳 순위·상위 인용 도메인·대표 질문·**Action Next 행동 가이드**·`출처: GenRank.com` 씰·GenRank 원본 링크, 그리고 고유 `<title>`·`<meta name="description">`·`og:*`+`og:image`·JSON-LD(BreadcrumbList·ItemList)가 들어갑니다.
-- **SEO 산출물**: `sitemap.xml`(28 URL: 홈 + 인사이트 + 카테고리 26) · `robots.txt` · `og-image.png`(1200×630).
-- **화면 곳곳에 `출처: GenRank.com` 표기** (헤더 씰, 데이터 카드, 푸터)
-- **GenRank.com 원문 연결**: 카테고리 `/ko-kr/c/{key}`, 브랜드 `/ko-kr/e/{slug}`, 질문 `/ko-kr/q/{slug}`, 출처 `/ko-kr/sources`, 방법론 페이지
-- 방문자는 API 키 입력·로그인·설치 없이 **검색 한 번으로 바로** 검증 리포트를 볼 수 있습니다.
+- **누구를 위해**: 병원·보험·가전·사료·은행·카페처럼 돈을 쓰기 직전 “AI가 1등이라는데 광고 블로그만 베낀 건 아닐까?” 싶은 순간의 소비자.
+- **무엇을 하나**: 첫 화면에서 바로 검색 → 신뢰점수·신호등·4개 신호(합의도 30% · 출처 품질 30% · 다양성 15% · 4주 안정성 25%) → ① 공공데이터·공식 확인처 딥링크로 교차확인 ② 체크리스트(localStorage)로 진행률·최종 판단 ③ 다음 주 재확인 일정(.ics)·검증 요약 공유. 관심 브랜드 최대 3개를 저장해 주간 순위 변동을 추적하고 나란히 비교합니다.
+- **데이터**: **출처: GenRank.com** — GenRank.com API v2 (한국어 지수, 2026-52주 · 2026-12-20 측정 · 방법론 v7.2 · 심층 26개 카테고리 · 312개 브랜드 · 전체 카테고리 622개). 이 앱의 “신뢰점수”는 GenRank.com 공식 점수가 아닌 자체 산식이며, 산식·한계는 화면에 항상 공개합니다.
+
+## 2. 로컬 실행 방법
+
+```bash
+cd projects/genrank-trust-checker
+
+# ① 정적 서버로 열기 (file:// 은 JSON fetch가 막힘)
+python3 -m http.server 8000        # → http://localhost:8000
+
+# ② 스냅샷으로 정적 HTML 전체 재생성 (index.html · c/{key}/ ×26 · insights/index.html · sitemap.xml · og-image.png)
+python3 scripts/build_static.py
+
+# ③ GenRank.com API v2 로 스냅샷(data/genrank_snapshot.json) 갱신 — API 키는 환경변수로만
+GENRANK_API_KEY="<발급 키>" python3 scripts/fetch_data.py            # 캐시 사용
+GENRANK_API_KEY="<발급 키>" python3 scripts/fetch_data.py --refresh  # 강제 재수집 (주간 갱신)
+GENRANK_API_KEY="<발급 키>" python3 scripts/fetch_data.py --check-new-week  # 새 주차 확인만 (exit 0 새 주차 / 1 최신 / 2 오류)
+
+# ④ 검증
+python3 scripts/verify_data.py     # 스냅샷 무결성 + API 키(grk_…) 유출 0 검사
+```
+
+> API 키는 `GENRANK_API_KEY` 환경변수에서만 읽고, 저장소·배포물·브라우저 번들 어디에도 넣지 않습니다. `.gitignore`가 `.env*`·`*.key`·`.cache/`를 제외합니다.
+
+## 3. 사용한 GenRank.com API v2 경로 목록
+
+Base: `https://www.genrank.com/api/v2` · 모든 요청에 `language=ko` · `Authorization: Bearer $GENRANK_API_KEY` (서버 스크립트에서만).
+
+| # | 경로 (정확한 API v2 경로) | 이 앱에서 쓰는 곳 |
+| --- | --- | --- |
+| 1 | `GET /categories?language=ko&limit=1000` | 전체 카테고리 622개 인덱스(이름·질문 수·브랜드 수·상위 3 브랜드) → “전체 카테고리 찾기”·`#/ext/{key}` 미리보기 |
+| 2 | `GET /models?language=ko` | AI 6곳 패널(가중치 25/23/19/16/9/8%) |
+| 3 | `GET /runs?language=ko&weeks=4` | 에디션 목록·방법론 버전·`--check-new-week` 새 주차 판정 |
+| 4 | `GET /sources?language=ko&limit=20` | 전체 GenRank 지수 인용 유형·도메인(genrank.com 전체 인용 4위 콜아웃) |
+| 5 | `GET /methodology?language=ko` | 현재·다음 방법론 버전 (`methodology_next`) |
+| 6 | `GET /categories/{key}/rankings?language=ko&limit=15` | 카테고리 순위 15개 브랜드(순위·점수·지난주 순위) |
+| 7 | `GET /categories/{key}/matrix?language=ko&limit=12` | 상위 12개 브랜드 × AI 6곳 × 4주 언급/측정 → AI 합의도(30%)·히트맵 |
+| 8 | `GET /categories/{key}/citations?language=ko&limit=20&urls=3` | 카테고리 인용 도메인·유형·인용 페이지 URL → 출처 품질(30%)·다양성(15%)·AI별 출처 편향 |
+| 9 | `GET /categories/{key}/history?language=ko&weeks=4&top=20` | 4개 에디션 순위·점수·방법론 버전 → 4주 안정성(25%)·순위 흐름 |
+| 10 | `GET /categories/{key}/questions?language=ko&limit=12` | 카테고리 실제 질문 목록 |
+| 11 | `GET /questions/{slug}/results?language=ko` | 대표 질문에 대한 AI 6곳의 실제 답변 발췌·등장 브랜드·인용 출처 |
+| 12 | `GET /entities/{id}/overview?language=ko` | 상위 3개 브랜드의 엔티티 개요(설명·공식 사이트·브랜드 언급 답변의 인용 출처·함께 언급되는 브랜드·주간 추이) |
+
+- API는 26개 심층 카테고리에 대해 첫 구축 시 약 239회 호출합니다(응답은 `.cache/api/`에 캐시, 호출 간격 2.1초). GenRank.com 안내대로 **CORS 헤더가 없어 브라우저에서 직접 호출하지 않습니다**.
+
+---
+
+## v4에서 새로 고친 것 (v3 재심사 38.9/80 → 반영)
+
+### ① GenRank.com 개별 원문 링크를 데이터가 보이는 모든 곳에
+- **홈 주목 리포트 카드**(`#featured`)·**26개 카테고리 카드**·**홈 검색 결과**·**AI 6곳 합의 요약 표**·**실제 검증 예시**·**횡단 인사이트 표**·**비교 표**(`#/compare`·예시 비교)·**리포트 각 탭**(합의·출처·질문·안정성)·**정적 `c/{key}/index.html`**·**`insights/index.html`**에 그 데이터에 맞는 **카테고리 `/ko-kr/c/{key}` · 브랜드 `/ko-kr/e/{slug}` · 질문 `/ko-kr/q/{slug}`** 링크를 직접 붙였습니다. (예: 카드마다 “1위 ChatGPT GenRank ↗ · AI 및 자동화 카테고리 ↗ · 질문: … ↗”, 비교 표에는 ‘GenRank 원문’ 행과 열 머리 링크, 인용 도메인은 실제 인용 원문 URL로 연결)
+- 스냅샷의 실제 `slug`/`key`/질문 slug로 링크를 생성하며, 링크가 없는 데이터에는 링크를 만들지 않습니다.
+
+### ② 새 주차 측정 자동 갱신 절차 (로컬 cron — GitHub Actions 아님)
+- **`scripts/fetch_data.py --check-new-week`** — `/runs?language=ko`를 불러와 스냅샷 `meta.week_start`와 최신 `completed` 에디션을 비교. exit 0(새 주차 있음) / 1(최신) / 2(확인 실패). 오늘(2026-12-26) 실행 결과 `UP_TO_DATE snapshot=2026-12-20 latest_completed=2026-12-20` (exit 1).
+- **`scripts/weekly_update.sh`** — 새 주차가 있을 때만 `fetch_data.py --refresh` → `verify_data.py` → `build_static.py` → `git commit` → `git push origin main`. 새 주차가 없으면 `/runs` 1회 호출 후 종료.
+  ```bash
+  # cron 예시: 매일 04:00 KST 실행 (새 주차가 없으면 바로 종료)
+  0 4 * * * cd /path/to/genrank-trust-checker && GENRANK_API_KEY=... ./scripts/weekly_update.sh >> .cache/weekly_update.log 2>&1
+  ```
+- **프론트엔드 ‘최신 주차 확인’** (`app.js` `runEditionCheck` / `editionCheckHTML`) — 페이지 로드 시와 버튼 클릭 시 ① 스냅샷 JSON을 `no-store`로 다시 읽어 서버 스냅샷의 `meta.week_start`와 대조하고 ② GenRank 한국 지수 주차 달력(일요일 00:00 KST 시작, 에디션은 +2일 완료)으로 지금 기준 최신 주차를 계산해 스냅샷 주차와 비교합니다. 최신이면 “최신 주차예요”, 앞서면 “새 주차 데이터가 나왔을 수 있어요 — `scripts/weekly_update.sh`로 갱신” 안내를 `#edition-status`에 표시합니다.
+- **정직하게**: GitHub Actions 워크플로는 토큰의 `workflows` 권한 제약으로 추가하지 않았고, 자동으로 돈다고 주장하지 않습니다. 브라우저는 API 키 없이·CORS 없이 GenRank API를 부를 수 없어서 **주차 달력 + 스냅샷 메타데이터 대조**만 합니다(화면에도 그렇게 적혀 있음).
+
+### ③ 구매 전 3단계 팩트체크 워크플로우 (정적 HTML + 동적 리포트 모두)
+`index.html`의 `#example`, 각 `c/{key}/index.html`, 동적 리포트(요약 바로 아래)에 같은 `[data-factcheck]` 패널이 들어갑니다.
+1. **공공데이터·공식 확인처 딥링크** — 선택한 브랜드명이 자동 쿼리로 들어간 실제 클릭 버튼:
+   - 소비자24 리콜·피해구제 `https://www.consumer.go.kr/user/ftc/consumer/totsearch/441/selectTotSearch.do?q={브랜드}`
+   - 식품안전나라 회수·판매중지 `https://www.foodsafetykorea.go.kr/portal/search/searchSelect.do?query={브랜드}`
+   - 금감원 파인(FSS 통합검색) `https://www.fss.or.kr/fss/search/search/list.do?query={브랜드}&siteIdKey=fine%40`
+   - 심평원 병원평가·통합검색 `https://www.hira.or.kr/co/search.do?query={브랜드}`
+   - 다나와 최저가 `https://search.danawa.com/dsearch.php?query={브랜드}` · 네이버 쇼핑 최저가 `https://search.shopping.naver.com/search/all?query={브랜드}` · 네이버 지도 방문자 리뷰 `https://map.naver.com/p/search/{브랜드}`
+   - 2단계에서는 AI가 인용한 1위 도메인·실제 인용 원문 URL·GenRank.com 인용 출처/질문 페이지로 연결합니다.
+2. **체크리스트 상태 저장(`localStorage` `genrank.checklist.v1`)** — 3단계 체크박스를 누르면 `n / 3` 진행률·막대·최종 판단이 실시간 반영되고 저장됩니다(새로고침 유지). 판단 규칙: 0개 → 노랑·빨강은 “광고 편향 주의”, 초록은 “교차확인 필요” / 1~2개 → “교차확인 필요” / 3개 → “안심 구매”.
+3. **기기 기능·일정 연동** — **‘다음 주 AI 추천 변동 재확인 일정(.ics) 저장’** 버튼이 iCalendar(VEVENT·VALARM 포함) 파일 `genrank-recheck-{slug}-{날짜}.ics`를 실제로 내려받습니다(다음 주 에디션 예상일 화요일 09:00 KST, 예: 스냅샷 2026-12-20 → 2026-12-29). **‘검증 요약 복사/공유’** 버튼은 `navigator.share`(Web Share)가 있으면 공유 창을, 없으면 클립보드 복사를 사용합니다.
+
+### ④ 첫 화면 즉시 사용성 & 독창성 프레이밍
+- 정체성: **“AI가 1위라는데 살까 말까? — 구매·방문 전 30초 광고 편향 팩트체크 & 교차검증 도구”** (title·h1·og·JSON-LD·첫 화면).
+- 첫 화면 최상단: **검색창**(정적 HTML에도 실제 `<input id="search-input">`), 바로 검증 칩, **`#edition-check` 최신 주차 확인**.
+- 바로 아래 **`#hype` 이번 주 AI 과대포장 주의 브랜드** — AI 6곳 중 3곳 이상이 1위로 꼽았는데 공신력 출처 비중이 10% 미만인 브랜드(312개 중 22개, 상위 6개: ChatGPT·KT·LG유플러스·맘스터치·현대해상·Jaksim Study Cafe). 각 항목에 30초 팩트체크·GenRank 브랜드/카테고리 링크·‘+ 관심 브랜드 저장’.
+- 이어서 **`#track` 관심 브랜드 저장 & 주간 변동 추적** — 저장한 브랜드의 **지난주 → 이번 주 순위 변동**(`▲/▼`, 예: ChatGPT 지난주와 같은 1위)을 보여주고, 보관함 바의 칩에도 변동을 표시합니다.
+- 보관함 비교 표에는 **‘주간 변동 (지난주 → 이번 주)’** 행이 추가됐습니다.
+
+### ⑤ 안정성 UI — 정적 DOM과 코드 양쪽에
+| 상태 | DOM 요소 | 동작 |
+| --- | --- | --- |
+| 검색 0건 | `#empty-state` (홈 `#search-results` 안, `index.html` 정적 HTML에도 존재) | 추천 키워드 칩 7개 + ‘검색어 지우기’ + ‘ChatGPT 검증해 보기’ |
+| 느린 응답 | `#slow-loading-banner` (`index.html`·모든 정적 페이지에 존재, `data-slow-threshold-ms="1200"`) | 스냅샷 응답이 1.2초를 넘기면 표시(경과 초 갱신), 로딩 완료 시 숨김, ‘다시 시도’ 버튼 |
+| 로드 실패·오프라인 | `#error-banner` + `#retry-load` (+ `#error-json-link`) | 실패 이유·오프라인 안내 표시, ‘다시 시도’로 재요청, 정적 리포트는 유지 |
+
+`index.html`, `c/{key}/index.html` ×26, `insights/index.html` 모두 `#app-status`(위 배너 2개)를 정적 HTML에 포함하고 `app.js`가 같은 ID를 제어합니다.
+
+### ⑥ README 보완
+- 이 문서 맨 위에 **서비스 소개 · 로컬 실행 방법 · 정확한 API v2 경로 목록**을 넣었습니다.
+
+---
+
+## 이전 버전(v3) 기능 요약
+
+- **정적 프리렌더링(SSG)** — `scripts/build_static.py`가 `index.html` `#app`에 실제 리포트 HTML을 베이크. 26개 `c/{key}/index.html`, `insights/index.html`, `sitemap.xml`(28 URL), `robots.txt`, `og-image.png`(1200×630). 고유 title·description·canonical·og:image·JSON-LD.
+- **검증 리포트** (카테고리별 상위 12개 브랜드) — 신뢰점수 링·신호등·4개 신호·자동 요약, ① 요약&비교(두 브랜드 비교) ② AI 6곳 합의(히트맵) ③ 출처 추적(도메인·인용 원문 URL·AI별 출처 유형) ④ 실제 질문·답변(대표 질문 AI 6곳 발췌) ⑤ 4주 안정성(순위 흐름·방법론 대형 버전 다른 주 제외).
+- **내 관심 브랜드 보관함 & 나란히 비교** (`#/compare`, `?compare=키:슬러그,…`) — 최대 3개, localStorage `genrank.tray.v1`, 공유 링크.
+- **횡단 인사이트** (`#/insights`, 정적 `insights/index.html`) — 만장일치의 역설(312개 중 2개), 4주 사이 가장 흔들린 카테고리, AI별 출처 편향.
+- **Action Next** — 신호등 등급별 3단계 행동 가이드 + 카테고리별 공식 확인처(브랜드명 쿼리 딥링크) + 한 줄 요약 복사.
+- **신뢰도 산식** — `0.30×합의도 + 0.30×출처품질 + 0.15×다양성 + 0.25×안정성`(계산 불가 신호는 가중치 재분배). 신호등: 75↑ 초록불(근거 탄탄) · 60~74 노랑불(교차 확인 필요) · 60↓ 빨강불(근거 취약). 점수는 GenRank.com 공식 점수가 아닌 자체 산식입니다.
 
 ---
 
@@ -23,95 +122,46 @@ ChatGPT·네이버 AI 브리핑·Claude·Gemini·구글 AI 개요·네이버 AI�
 | | |
 | --- | --- |
 | ![홈](docs/screenshots/home.png) | ![검증 리포트](docs/screenshots/report-summary.png) |
-| 홈 — 검색·주목 리포트·카테고리 26개 | 검증 리포트 — 신뢰점수·4개 신호·브랜드 비교 |
+| 홈 — 검색·과대포장 주의 브랜드·주목 리포트 | 검증 리포트 — 신뢰점수·4개 신호·3단계 팩트체크 |
 | ![AI 6곳 합의](docs/screenshots/consensus.png) | ![실제 질문·답변](docs/screenshots/answers.png) |
 | AI 6곳 합의 — AI별 1위와 히트맵 | 실제 질문·답변 — AI 6곳의 답변 발췌·인용 |
 | ![4주 안정성](docs/screenshots/stability.png) | ![모바일 리포트](docs/screenshots/mobile-report.png) |
 | 4주 안정성 — 순위 흐름·방법론 구분 | 모바일 검증 리포트 (390px) |
 | ![나란히 비교](docs/screenshots/compare.png) | ![횡단 인사이트](docs/screenshots/insights.png) |
-| 보관함 · 나란히 비교 — 신뢰점수·출처 구조·4주 안정성 한 표 | 데이터의 새로운 발견 — 만장일치 역설·4주 변동·AI별 출처 편향 |
-
----
-
-## 무엇을 보여주나요?
-
-| 신호 | 질문 | GenRank.com 데이터 |
-| --- | --- | --- |
-| ① **AI 합의도** (30%) | AI 6곳이 얼마나 고르게 이 브랜드를 1위로 꼽았나 | `/categories/{key}/matrix` (4주, AI별 언급 수·측정 수) |
-| ② **출처 품질** (30%) | 인용된 출처가 공신력 있는 곳인가 | `/entities/{id}/overview`의 `sources` (브랜드 언급 답변의 인용 도메인) · 없으면 `/categories/{key}/citations` |
-| ③ **출처 다양성** (15%) | 한쪽 출처에 쏠리지 않았는가 | 같은 출처 데이터의 도메인 비중(실효 출처 수 = 1 ÷ Σp²) |
-| ④ **4주 안정성** (25%) | 순위가 일시적이지 않은가 | `/categories/{key}/history` (4개 에디션, 방법론 버전 포함) |
-
-- **종합 신뢰점수** = `0.30×합의도 + 0.30×출처품질 + 0.15×다양성 + 0.25×안정성` (계산 불가 신호는 가중치 재분배)
-- **신뢰도 신호등**: 75점↑ 초록불(근거 탄탄) · 60~74점 노랑불(교차 확인 필요) · 60점↓ 빨강불(근거 취약)
-- 점수는 브라우저에서 이 앱의 순수 함수로 계산합니다. **GenRank.com의 공식 점수가 아닌 자체 산식**이며, 산식과 한계는 앱의 “신뢰도는 이렇게 판단해요” 섹션과 리포트 하단에 항상 공개됩니다.
-
-### v3 새 기능 — 독창성·데이터의 새 쓰임 고도화
-
-3. **내 관심 브랜드 보관함 & 나란히 비교** (`#/compare`)
-   - 검색 결과의 ‘+ 보관함’ 또는 리포트의 ‘보관함에 담기’로 **최대 3개 브랜드**를 담고, 신뢰점수·AI 6곳 합의(1위로 꼽은 AI 포함)·출처 구조(공신력 vs 블로그·SNS·커뮤니티 vs 쇼핑·중개·기타)·최다 인용 도메인·4주 안정성·데이터 범위를 **한 표**에서 비교합니다.
-   - 담은 목록은 **localStorage**(`genrank.tray.v1`)에 저장되어 다시 찾아와도 유지되고, **`?compare=카테고리키:브랜드슬러그,...` 링크**로 공유하면 같은 비교 표가 열립니다(`공유 링크 복사` 버튼). 공유 링크로 연 경우 ‘내 보관함에 저장’으로 내 목록에 담을 수 있습니다.
-   - 하단 고정 보관함 바, 빈 보관함 안내(예시 브랜드 3개로 시작하기), 3개 초과 시 안내 토스트, 브랜드별 ‘다음 행동’ 카드.
-4. **데이터의 새로운 발견 — AI별 출처 편향 & 역설 리포트** (`#/insights`, 정적 `insights/index.html`)
-   - **① 만장일치의 역설**: 312개 브랜드 중 AI 6곳 만장일치 1위는 단 2개(ChatGPT·SK텔레콤)이고 둘 다 공신력 출처 비중이 낮음(0%·13%). 6곳 모두 상위 3위 안에 꼽혔지만 공신력 출처 10% 미만인 브랜드 29개 중 상위 10.
-   - **② 4주 사이 가장 흔들린 카테고리**: 상위 12개 브랜드의 평균 주간 순위 변동(비교 가능 3주 기준) — 1위 청소기 및 로봇청소기 3.8계단(한경희 HEVS-D100 66→54→12위) 등 8개 카테고리.
-   - **③ AI별 출처 편향**: 26개 카테고리 인용 유형을 AI별로 합산 — Claude 공신력 20%, ChatGPT 17%, 네이버 AI 브리핑 포털·블로그 49%, 네이버 AI탭 쇼핑 39%, Gemini 소셜 21% 등 AI마다 다른 ‘출처 취향’.
-5. **검증 뒤 바로 할 행동(Action Next)**
-   - 모든 리포트의 신뢰도 요약 바로 아래에 신호등 등급(초록/노랑/빨강)에 맞춘 3단계 행동 가이드. 인용 1위 도메인·공신력 비중을 반영하고, 카테고리별 **공식 확인처**(소비자24·식품안전나라·금융소비자 정보포털 파인·건강보험심사평가원·자동차365·에너지효율등급 등)로 바로 연결합니다.
-   - **‘한 줄 요약 복사’**(클립보드), **‘GenRank 원문 최신 주차’** 링크, 보관함 담기·비교 링크.
-6. **엣지 케이스 UI** — 검색 0건 시 추천 키워드 칩 + ‘검색어 지우기’, 스냅샷 응답이 느릴 때 경과 시간과 ‘다시 시도’를 띄우는 안내(정적 리포트는 그대로 읽기 가능), 로드 실패 배너+재시도, 빈 비교함 안내.
-
-### 화면 구성
-
-1. **홈** — 검색(26개 심층 카테고리 + 상위 브랜드 + 622개 전체 카테고리), 이럴 때 쓰세요 배너, 바로 검증해보기 칩, 이번 주 주목 리포트 6개(AI·은행·보험·건강검진·정수기·강아지 사료), 횡단 인사이트 3장, 보관함 비교 예시 표, 26개 심층 카테고리 링크, 전체 카테고리 찾기, 신호등별 행동 가이드, 산식·한계 설명
-   - 스냅샷 로딩 실패·오프라인 시 정적 리포트를 유지한 채 상단에 오류 안내 + **‘다시 시도’ 버튼**을 표시합니다.
-2. **검증 리포트** (카테고리별 상위 12개 브랜드)
-   - 히어로: 신뢰점수 링 + 신호등 + 4개 신호 타일 + 자동 요약 문장 + 지난주 대비 순위
-   - `① 요약 & 비교`: 브랜드 팩트(4주 언급률, 공식 홈페이지 인용 횟수, 다른 카테고리 순위, 함께 언급되는 브랜드) · **두 브랜드 나란히 비교**
-   - `② AI 6곳 합의`: AI별 1위 브랜드 카드 · **브랜드 × AI 히트맵 매트릭스** (행 클릭으로 브랜드 전환)
-   - `③ 출처 추적`: 출처 유형 지문(스택 바), 공신력 비중·전체 지수 평균 대비·실효 출처 수, 도메인별 인용 페이지 링크, **AI별 인용 유형 비교**, 전체 GenRank 지수 참고
-   - `④ 실제 질문·답변`: 카테고리 질문 목록, 대표 질문에 대한 **AI 6곳의 실제 답변 발췌·등장 브랜드·인용 출처**
-   - `⑤ 4주 안정성`: 순위 흐름 차트(A + 상위 3개 브랜드), **방법론 대형 버전이 다른 주는 비교 제외 표시**, 주간 순위표
-3. **카테고리 미리보기** (`#/ext/{key}`) — 스냅샷에 없는 나머지 GenRank 카테고리는 상위 3개 브랜드와 GenRank.com 원문 링크를 보여줍니다.
-
-URL 해시 라우팅(`#/c/{categoryKey}/{brandSlug}/{tab}`, `#/compare`, `#/insights`)을 지원해 특정 브랜드·탭·비교·인사이트를 공유할 수 있고, `?compare=` 쿼리로 보관함 비교 목록을 바로 열 수 있습니다.
-
-**정적 카테고리 페이지** `/c/{key}/`는 JavaScript 없이도 1위 브랜드·신뢰점수·신호등·AI 6곳 순위·브랜드×AI 히트맵·상위 인용 도메인·대표 질문·4주 안정성 표·Action Next를 보여주는 SEO 진입점입니다. JavaScript가 로드되면 같은 URL에서 해시 라우트(`#/c/{key}/summary`)로 이어져 인터랙티브 리포트가 됩니다.
+| 보관함 · 나란히 비교 — 신뢰점수·출처 구조·주간 변동 | 데이터의 새로운 발견 — 만장일치 역설·4주 변동·AI별 출처 편향 |
 
 ---
 
 ## 데이터 스냅샷
 
-`data/genrank_snapshot.json` (약 1.6MB, gzip 약 450KB)에는 GenRank.com API v2 (한국어 인덱스, `language=ko`)에서 2026-12-24(UTC) 기준으로 내려받은 **제52주(2026-12-20) 에디션** 데이터가 들어 있습니다.
+`data/genrank_snapshot.json` (약 1.6MB) — GenRank.com API v2 (한국어 지수) **제52주(2026-12-20) 에디션**.
 
 | 항목 | 수 |
 | --- | --- |
-| 심층 분석 카테고리 | 26개 (8개 주제군 · 소비 생활 밀착형) |
-| 전체 카테고리 목록 | 622개 (`/categories`, 이름·상위 3개 브랜드 포함) |
+| 심층 분석 카테고리 | 26개 (8개 주제군) |
+| 전체 카테고리 목록 | 622개 |
 | 카테고리별 순위 | 상위 15개 브랜드 × 26 |
 | 매트릭스 | 상위 12개 브랜드 × AI 6곳 × 4주 |
 | 인용 출처 | 카테고리별 상위 20개 도메인 + 인용 페이지(최대 3개) + AI별 유형 구성 |
 | 순위 이력 | 4개 에디션 × 상위 20개 브랜드 (방법론 버전 포함) |
-| 질문 | 카테고리별 질문 목록 + 대표 질문 1개에 대한 AI 6곳의 실제 답변(발췌·브랜드·인용) |
-| 브랜드 개요 | 카테고리 상위 3개 브랜드 × 26 (설명, 공식 사이트, 인용 출처, 함께 언급되는 브랜드, 주간 추이) |
-| 기준 데이터 | AI 서비스 6곳(가중치 25/23/19/16/9/8), 방법론 v7.2, 질문 6,549개 |
-
-### API 호출 절약
-
-`scripts/fetch_data.py`는 첫 구축 시 **약 239회**의 요청만 사용합니다 (인덱스 5회 + 카테고리당 9회 × 26). 개발 트랙 일일 한도 1,000회, 월 10,000회 안에서 충분하며, 응답을 `.cache/api/`에 캐시해 중단 후 재실행해도 이미 받은 요청은 다시 부르지 않습니다. 호출 간격은 기본 2.1초(분당 30회 미만)로 제한합니다.
+| 질문 | 카테고리별 질문 목록 + 대표 질문 1개에 대한 AI 6곳 실제 답변 |
+| 브랜드 개요 | 상위 3개 브랜드 × 26 |
+| 기준 데이터 | AI 6곳(가중치 25/23/19/16/9/8), 방법론 v7.2, 질문 6,549개 |
 
 ### 새 주간 데이터로 갱신하기
 
 ```bash
-# 프로젝트 루트에서
-GENRANK_API_KEY="$GENRANK_API_KEY" python3 scripts/fetch_data.py --refresh
+# 방법 A — 자동 (로컬 cron 권장): 새 주차일 때만 전체 갱신 + 커밋 + 푸시
+GENRANK_API_KEY=... ./scripts/weekly_update.sh
+
+# 방법 B — 수동
+GENRANK_API_KEY=... python3 scripts/fetch_data.py --refresh
 python3 scripts/verify_data.py
-python3 scripts/build_static.py   # 정적 HTML 26개 페이지·index.html·sitemap·robots·og-image 재생성
+python3 scripts/build_static.py
+git add -A && git commit -m "data: GenRank 주간 에디션 갱신" && git push origin main
 ```
 
-- API 키는 **환경변수 `GENRANK_API_KEY`에서만** 읽습니다. 이 저장소에는 키가 없고, 브라우저로 전달되는 번들(HTML/CSS/JS/JSON)에도 절대 넣지 않습니다.
-- 키(문장 `grk_…`)는 비밀 금고에 저장되어 있으며, 셸 명령에서 이름으로 참조(`$GENRANK_API_KEY`)할 때만 주입됩니다. 키를 파일·문서·커밋·화면에 적지 마세요. `.gitignore`가 `.env*`, `*.key`, `.cache/`를 제외합니다.
-- 부분 실행이 필요하면 `--categories key1,key2`, 시간 제한은 `--max-seconds 240`을 쓸 수 있습니다(캐시 덕분에 이어서 재개).
+- 프론트엔드의 ‘최신 주차 확인’은 위 스크립트가 만든 스냅샷과 주차 달력을 대조합니다(브라우저에서 API 직접 호출 없음).
 
 ---
 
@@ -119,80 +169,45 @@ python3 scripts/build_static.py   # 정적 HTML 26개 페이지·index.html·sit
 
 ```
 genrank-trust-checker/
-├── index.html                  # 정적 프리렌더된 홈 (헤더·푸터·출처: GenRank.com 씰·인사이트/비교/행동 가이드 포함)
-├── insights/index.html         # 횡단 인사이트 정적 페이지 (고유 title·og:image·JSON-LD)
-├── c/{key}/index.html          # 26개 카테고리 정적 SEO 페이지 (제목·og:image·JSON-LD·Action Next)
-├── styles.css                  # 한지·단청 주홍 테마의 에디토리얼 반응형 스타일 (+ 비교/인사이트/보관함 바)
-├── app.js                      # 라우터(#/compare·#/insights), 신뢰도 산식, 보관함(localStorage), 횡단 인사이트, Action Next (의존성 0)
+├── index.html                  # 정적 프리렌더 홈 (검색창·과대포장 주의·주간 변동·3단계 팩트체크·상태 배너)
+├── insights/index.html         # 횡단 인사이트 정적 페이지 (개별 GenRank 링크)
+├── c/{key}/index.html          # 26개 카테고리 정적 페이지 (팩트체크·Action Next·개별 링크·JSON-LD)
+├── styles.css                  # 한지·단청 주홍 에디토리얼 반응형 스타일 (+ v4 컴포넌트)
+├── app.js                      # 라우터·신뢰도 산식·보관함·인사이트·3단계 팩트체크·.ics·최신 주차 확인 (의존성 0)
 ├── og-image.png                # 공유 썸네일 1200×630
 ├── sitemap.xml · robots.txt    # 검색 노출용 (28 URL)
 ├── data/
-│   └── genrank_snapshot.json   # GenRank.com API v2 스냅샷 (빌드 산출물)
+│   └── genrank_snapshot.json   # GenRank.com API v2 스냅샷 (meta.schedule 포함)
 ├── scripts/
-│   ├── fetch_data.py           # GENRANK_API_KEY로 스냅샷 생성 (캐시·속도 제한·재개)
+│   ├── fetch_data.py           # 스냅샷 생성 (--refresh, --check-new-week, 캐시·속도 제한·재개)
+│   ├── weekly_update.sh        # 주간 자동 갱신 (새 주차일 때만 refresh→verify→build→commit→push)
 │   ├── build_static.py         # SSG: 홈·인사이트·카테고리 26p·sitemap·robots·og-image 생성
 │   ├── verify_data.py          # 스냅샷 무결성·키 유출 검사
 │   └── explore.py              # 탐색용 축소 캐시 클라이언트 (개발 보조)
 ├── LICENSE (MIT)
-├── .gitignore
 └── README.md
 ```
 
-### 로컬에서 실행
-
-```bash
-cd projects/genrank-trust-checker
-python3 -m http.server 8000
-# 브라우저에서 http://localhost:8000 접속
-```
-
-`file://`로 직접 열면 JSON fetch가 막히므로 꼭 정적 서버로 열어 주세요.
-
-### 배포
-
-- **GitHub Pages**: 저장소 루트 기준 `Projects/genrank-trust-checker`를 그대로 올리거나, 해당 폴더를 `docs/`·별도 저장소로 푸시한 뒤 Pages 설정에서 폴더를 지정합니다. (저장소 전체를 올리면 이 폴더 경로로 접근)
-- **Vercel / Cloudflare Pages**: 빌드 명령 없이 이 폴더를 정적 루트로 지정하면 됩니다.
-- 서버 코드·API 키·외부 CDN 의존(폰트 CDN 제외)이 없어 비용이 들지 않습니다.
-
 ---
 
-## 공모전 요구사항 체크
+## 검증 (v4, 2026-12-26 KST)
 
-- [x] **출처: GenRank.com 표기** — 헤더 씰, 카테고리/리포트 카드, 푸터, 스냅샷 메타(`meta.source_notice`)
-- [x] **GenRank.com API 사용** — GenRank.com API v2 전용 엔드포인트 (`/categories`, `/rankings`, `/matrix`, `/citations`, `/history`, `/questions`, `/questions/{slug}/results`, `/entities/{id}/overview`, `/sources`, `/runs`, `/models`, `/methodology`)
-- [x] **GenRank.com 연결** — 카테고리·브랜드·질문·출처·방법론 페이지로 직접 링크
-- [x] **설명 없이 바로 쓸 수 있음** — 첫 화면에서 검색/예시 칩으로 즉시 리포트 진입, 키 입력 없음
-- [x] **반응형 한국어 UI** — 모바일 1열 ~ 데스크톱 3열, 인쇄 가능한 정적 HTML
-- [x] **키 보안** — `$GENRANK_API_KEY`는 빌드 스크립트의 환경변수로만 존재; `verify_data.py`가 스냅샷과 프로젝트 파일에 `grk_` 문자열이 없는지 검사
-- [x] **AI 코딩 도구 활용 고지** — 아래 참고
-
-### AI 코딩 도구 활용 고지 (공모전 안내에 따른 표기)
-
-이 작품은 공모전이 공식 허용한 AI 코딩 도우미(Pickle)와 함께 기획·개발했습니다. 데이터는 전부 GenRank.com 공개 API v2에서 가져왔고, **신뢰점수 산식·UI·문구는 공개된 규칙(위 README 및 앱 내 ‘신뢰도는 이렇게 판단해요’)에 따라 결정론적으로 동작**합니다. API 키는 코드·배포물 어디에도 포함되지 않았습니다.
-
----
-
-## 검증
-
-- `python3 scripts/verify_data.py` — 스냅샷 구조(26개 카테고리 × 순위·매트릭스·출처·이력·질문·답변·브랜드 개요)와 키 문자열(`grk_…`) 부재 확인 (API 키 0)
-- `python3 scripts/build_static.py` — 홈·인사이트(`insights/index.html`)·26개 카테고리 정적 HTML·sitemap(28 URL)·robots·og-image 생성, `index.html`에 `불러오는 중` 대신 실제 리포트·인사이트·비교 예시·행동 가이드 베이크
-- **Playwright 헤드리스 Chromium v3 검증** (데스크톱 1280px·모바일 390px, 콘솔/페이지 오류 0):
-  - 정적 HTML(JS 끈 상태): 홈의 6개 카드·합의 요약·인사이트 3장·비교 예시 표 9행·행동 가이드 3장·카테고리 26링크, `insights/index.html`의 3개 인사이트 블록, `c/software-ai/`의 Action Next·공식 확인처·canonical·og:image·JSON-LD
-  - 보관함(비교 트레이): 빈 보관함 안내 → 예시/검색으로 3개 담기 → 4번째 담기 시 제한 토스트 → localStorage 저장·새로고침 유지 → `#/compare` 3열 비교 표(9개 항목) → 한 줄 요약·공유 링크 클립보드 복사 → `?compare=` 링크를 새 브라우저에서 열어 같은 비교 표·‘내 보관함에 저장’ → 빼기·비우기
-  - 검색 0건: 추천 키워드 칩·‘검색어 지우기’ 동작 / 느린 응답(3초 지연): 경과 시간·‘다시 시도’ 안내 표시 후 로딩 완료 시 제거 / 로드 실패 배너+재시도 복구
-  - 26개 카테고리 정적 점수 = JS 점수 일치(불일치 0), `insights/` 정적 페이지 JS 인계, 모바일 4개 화면 가로 넘침 없음
-- 헤드리스 Chromium(Playwright, JavaScript 끈 상태 포함) 검증 — 정적 홈의 6개 카드·합의 요약·ChatGPT 73점 노란불 예시·26개 링크, `c/software-ai/` 정적 페이지의 og:image·canonical·JSON-LD, 검색→리포트 이동, 탭 전환, 카테고리 페이지 JS 인계, **26개 카테고리 정적 점수 = JS 점수 일치(불일치 0)**, 로딩 실패 배너+‘다시 시도’ 복구, 콘솔 오류 0
-- jsdom DOM 스모크 테스트 — 홈·검색·필터·전체 카테고리, **26개 카테고리 × 5개 탭 = 130개 뷰** 렌더링, 브랜드 전환·비교 선택·답변 펼치기·외부 카테고리 미리보기 모두 오류 0
-- 헤드리스 Chromium(Playwright) 실제 브라우저 확인 — 데스크톱 1300px / 모바일 390px 스크린샷, 검색→리포트 이동, 탭 전환, 히트맵 행 클릭으로 브랜드 전환, 비교 브랜드 변경, 답변 펼치기, 콘솔 오류 0
+- `python3 scripts/verify_data.py` — ✓ snapshot OK (API 키 0). `python3 scripts/build_static.py` — index.html 86KB · `c/{key}/` ×26 · `insights/index.html` 38KB · sitemap 28 URL.
+- `python3 scripts/fetch_data.py --check-new-week` — 실제 `/runs` 호출: `UP_TO_DATE snapshot=2026-12-20 latest_completed=2026-12-20` (exit 1). 키 없이 실행 시 exit 2.
+- **Playwright 헤드리스 Chromium v4 테스트** (`.cache/test_v4.py` · `.cache/smoke_v4.py`, 데스크톱 1280px·모바일 390px, 콘솔/페이지 오류 0) — **ALL PASS**:
+  - 정적 HTML(JavaScript 끔): 홈의 검색창·`#empty-state`(추천 키워드·초기화)·`#slow-loading-banner`·`#error-banner`(+`#retry-load`) DOM 존재, `#hype` 6개(GenRank 브랜드·카테고리 링크 12+), `#track`, `#featured` 6카드(카테고리·1위 브랜드·질문 GenRank 링크), `#consensus-summary`(엔티티·카테고리 링크), `#example` 3단계 팩트체크(딥링크 7종 브랜드 쿼리 포함·체크박스 3·.ics·공유 버튼), `#browse` 26개(각 GenRank 링크), 비교 예시 표 11행(주간 변동·GenRank 원문 행), `#action` 3카드.
+  - 정적 `c/software-ai/`: 3단계 팩트체크(브랜드 쿼리 딥링크)·상태 배너 DOM·개별 GenRank 링크(엔티티·카테고리·질문 5+)·canonical.
+  - 정적 `insights/`: 만장일치·변동·편향 표 + GenRank 엔티티/카테고리 링크.
+  - JS 동작: 검색 0건 `#empty-state` 표시→‘검색어 지우기’로 해제, 검색 결과의 GenRank 링크, 체크리스트 1/3→‘교차확인 필요’→3/3 ‘안심 구매’→새로고침 유지, `.ics` 다운로드(`genrank-recheck-chatgpt-2-2026-12-29.ics`, `DTSTART:20261229T000000Z`, `SUMMARY`·`VALARM`), 요약 복사, ‘최신 주차 확인’ → “최신 주차예요 — 스냅샷 2026-52주…”, 보관함 저장→`#track` 변동 표시→`#/compare` 11행, 느린 응답(2.6초 지연) 시 `#slow-loading-banner` 표시→로딩 후 숨김, 로드 실패 시 `#error-banner` 표시(정적 리포트 유지)→‘다시 시도’로 복구, 26개 카테고리 정적 점수 = JS 점수(불일치 0), 모바일 390px 4개 화면 가로 넘침 없음.
 
 ## 한계와 다음 단계
 
-- **스냅샷 기반**: AI 답변은 매주 달라지므로 이 앱은 2026-12-20 에디션을 보여줍니다. 새 주간 데이터는 `scripts/fetch_data.py --refresh`로 갱신 후 재배포하세요.
-- **26개 카테고리 심층 분석**: 622개 전체 카테고리 중 소비 생활 밀착형 26개만 스냅샷에 담았습니다. 나머지는 `#/ext/{key}` 미리보기 + GenRank.com 원문 링크로 연결됩니다.
-- **인용 출처의 범위**: 브랜드별 인용 출처는 GenRank API가 상위 3개 브랜드에만 제공합니다(4주·상위 10개 도메인). 그 외 브랜드는 카테고리 전체 최신 1주·상위 20개 도메인 기준으로 대신 계산하며, 어느 범위인지 항상 표시합니다.
-- **방법론 버전**: 최근 4주 중 첫 주는 방법론 v4.3으로 현재 v7.x와 대형 버전이 달라 순위 비교에서 제외했습니다. GenRank 안내(“대형 버전이 다른 순위는 비교 불가”)를 그대로 따릅니다.
-- **출처 유형 ‘기타’**: GenRank 분류상 브랜드 공식 홈페이지와 미분류 사이트가 섞여 있습니다. 확인 가능한 공식 홈페이지 도메인은 ‘공식 사이트’로 따로 가중했습니다.
-- 다음 단계: 새 주간 데이터로 `fetch_data.py --refresh` → `verify_data.py` → `build_static.py` 실행 후 커밋·푸시. (2026-12-25 1차 심사 피드백 반영: SSG·SEO·오류 처리·구체적 사용 순간 강화 / 2차 피드백 반영 v3: 보관함·나란히 비교·공유 링크, 횡단 인사이트(만장일치 역설·4주 변동·AI별 출처 편향), Action Next 행동 가이드, 에디토리얼 디자인 정돈, 빈 결과·느린 응답 안내)
+- **스냅샷 기반**: 이 앱은 2026-12-20 에디션을 보여줍니다. 새 주간 데이터는 위 갱신 절차로 반영합니다.
+- **26개 카테고리 심층 분석**: 622개 전체 카테고리 중 소비 생활 밀착형 26개만 스냅샷에 담았고, 나머지는 `#/ext/{key}` 미리보기 + GenRank.com 원문 링크로 연결합니다.
+- **인용 출처의 범위**: 브랜드별 인용 출처는 GenRank API가 상위 3개 브랜드에만 제공합니다. 그 외 브랜드는 카테고리 전체 최신 1주·상위 20개 도메인 기준이며, 범위를 항상 표시합니다.
+- **방법론 버전**: 최근 4주 중 첫 주는 v4.3으로 대형 버전이 달라 순위 비교에서 제외했습니다.
+- **딥링크는 각 기관의 검색 URL 규격에 의존**: 기관이 검색 URL을 바꾸면 링크가 기본 페이지로 열릴 수 있습니다(버튼은 항상 클릭 가능한 공식 도메인 링크).
+- **자동 배포 없음**: GitHub Actions 워크플로를 추가하지 않았으므로 갱신은 로컬 cron/수동 실행으로 합니다.
 
 ## 라이선스
 

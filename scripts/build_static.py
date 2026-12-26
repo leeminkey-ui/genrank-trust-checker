@@ -22,6 +22,7 @@ import json
 import math
 import re
 import shutil
+import urllib.parse
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -551,15 +552,68 @@ GROUP_FACTCHECK = {
 }
 EXAMPLE_COMPARE = [("software-ai", "chatgpt-2"), ("services-telecom-mobile", "sk텔레콤"), ("products-food-coffee", "스타벅스")]
 
+# 브랜드명이 자동으로 들어가는 공공·공식 확인처 검색 링크 (app.js FACTCHECK_QUERY 와 동일)
+FACTCHECK_QUERY = {
+    "consumer24": lambda q: f"https://www.consumer.go.kr/user/ftc/consumer/totsearch/441/selectTotSearch.do?q={q}",
+    "foodsafe": lambda q: f"https://www.foodsafetykorea.go.kr/portal/search/searchSelect.do?query={q}",
+    "fine": lambda q: f"https://www.fss.or.kr/fss/search/search/list.do?query={q}&siteIdKey=fine%40",
+    "hira": lambda q: f"https://www.hira.or.kr/co/search.do?query={q}",
+}
+FACTCHECK_DEEPLINKS = [
+    ("consumer24", "소비자24 리콜·피해구제", 1, lambda q: f"https://www.consumer.go.kr/user/ftc/consumer/totsearch/441/selectTotSearch.do?q={q}"),
+    ("foodsafe", "식품안전나라 회수·판매중지", 1, lambda q: f"https://www.foodsafetykorea.go.kr/portal/search/searchSelect.do?query={q}"),
+    ("fine", "금감원 파인 (FSS 통합검색)", 1, lambda q: f"https://www.fss.or.kr/fss/search/search/list.do?query={q}&siteIdKey=fine%40"),
+    ("hira", "심평원 병원평가·통합검색", 1, lambda q: f"https://www.hira.or.kr/co/search.do?query={q}"),
+    ("danawa", "다나와 최저가", 3, lambda q: f"https://search.danawa.com/dsearch.php?query={q}"),
+    ("naverShop", "네이버 쇼핑 최저가", 3, lambda q: f"https://search.shopping.naver.com/search/all?query={q}"),
+    ("naverMap", "네이버 지도 방문자 리뷰", 3, lambda q: f"https://map.naver.com/p/search/{q}"),
+]
 
-def fact_links_for(cat):
+
+def factcheck_links_for(brand: str):
+    q = urllib.parse.quote(str(brand), safe="")
+    return [{"id": i, "label": lb, "step": st, "url": mk(q)} for i, lb, st, mk in FACTCHECK_DEEPLINKS]
+
+
+def checklist_verdict(level: str, n: int) -> dict:
+    if n >= 3:
+        return {"key": "safe", "label": "안심 구매", "note": "3단계 교차확인을 모두 마쳤어요. 결제 전 약관·환불 조건만 한 번 더 확인하세요."}
+    if n >= 1:
+        return {"key": "cross", "label": "교차확인 필요", "note": f"{n}/3단계를 확인했어요. 남은 단계까지 마치면 ‘안심 구매’로 바뀝니다."}
+    if level == "green":
+        return {"key": "cross", "label": "교차확인 필요", "note": "신호등은 초록불이지만 아직 교차확인 전이에요. 3단계를 직접 확인해 보세요."}
+    return {"key": "ad", "label": "광고 편향 주의", "note": "신호등이 노랑·빨강이고 아직 교차확인 전이에요. 공식 확인처와 실제 후기를 먼저 확인하세요."}
+
+
+def add_days_iso(iso: str, days: int) -> str:
+    dt = datetime.strptime(str(iso)[:10], "%Y-%m-%d") + timedelta(days=days)
+    return dt.strftime("%Y-%m-%d")
+
+
+def next_week_start(week_iso: str) -> str:
+    return add_days_iso(week_iso, 7)
+
+
+def expected_ready_date(week_iso: str) -> str:
+    return add_days_iso(week_iso, 9)  # 다음 주차 시작(일) + 2일 = 화요일
+
+
+def fact_links_for(cat, brand=None):
     ids = CAT_FACTCHECK.get(cat["key"]) or GROUP_FACTCHECK.get(cat.get("group")) or ["consumer24", "kca"]
-    return [FACT_LINKS[i] for i in ids if i in FACT_LINKS]
+    q = urllib.parse.quote(str(brand), safe="") if brand else ""
+    out = []
+    for i in ids:
+        base = FACT_LINKS.get(i)
+        if not base:
+            continue
+        url = FACTCHECK_QUERY[i](q) if (q and i in FACTCHECK_QUERY) else base[1]
+        out.append((base[0], url))
+    return out
 
 
 def action_steps(cat, ctx):
     pv = ctx["provenance"]
-    links = fact_links_for(cat)
+    links = fact_links_for(cat, ctx.get("name"))
     grade = ctx["level"]
     if grade == "green":
         return [
@@ -581,7 +635,7 @@ def action_steps(cat, ctx):
 
 
 def action_next_panel(db, cat, ctx):
-    links = fact_links_for(cat)
+    links = fact_links_for(cat, ctx.get("name"))
     steps = action_steps(cat, ctx)
     key = cat["key"]
     slug = ctx["slug"]
@@ -604,9 +658,206 @@ def action_next_panel(db, cat, ctx):
         <button type="button" class="btn btn-primary" data-copy="summary" data-copy-cat="{esc(key)}" data-copy-slug="{esc(slug)}">한 줄 요약 복사</button>
         <a class="btn btn-ghost" href="{esc(genrank_cat(key))}" target="_blank" rel="noopener noreferrer">GenRank 원문 최신 주차 ↗</a>
         <a class="btn btn-ghost" href="../../#/compare">보관함에서 나란히 비교 →</a>
-        <button type="button" class="btn btn-ghost tray-toggle" data-tray-toggle="{esc(key)}:{esc(slug)}" aria-pressed="false">보관함에 담기</button>
+        <button type="button" class="btn btn-ghost tray-toggle" data-tray-toggle="{esc(key)}:{esc(slug)}" aria-pressed="false">관심 브랜드 저장</button>
       </div>
     </section>'''
+
+
+def factcheck_panel(db, cat, ctx, local_href=None, note=None):
+    key = f"{cat['key']}:{ctx['slug']}"
+    links = factcheck_links_for(ctx["name"])
+    step1 = [l for l in links if l["step"] == 1]
+    step3 = [l for l in links if l["step"] == 3]
+    pv = ctx["provenance"]
+    top = pv["rows"][0] if pv["rows"] else None
+    cited = (top.get("urls") if top else None) or []
+    v = checklist_verdict(ctx["level"], 0)
+    q0 = (cat.get("questions") or [{}])[0]
+    ready = expected_ready_date(db["meta"]["week_start"])
+    note = note or "AI 추천은 출발점일 뿐이에요. 아래 3단계를 직접 확인하면 ‘광고 편향’에 속지 않을 수 있어요. 체크한 진행률은 이 브라우저(localStorage)에 저장됩니다."
+    step1_html = "".join(
+        f'<a class="fc-link" data-fc-link="{esc(l["id"])}" href="{esc(l["url"])}" target="_blank" rel="noopener noreferrer">{esc(l["label"])} <span aria-hidden="true">↗</span></a>'
+        for l in step1
+    )
+    step3_html = "".join(
+        f'<a class="fc-link" data-fc-link="{esc(l["id"])}" href="{esc(l["url"])}" target="_blank" rel="noopener noreferrer">{esc(l["label"])} <span aria-hidden="true">↗</span></a>'
+        for l in step3
+    )
+    cited_html = "".join(
+        f'<a class="fc-link" data-fc-cited href="{esc(u.get("url", ""))}" target="_blank" rel="noopener noreferrer">인용 원문 {i + 1}: {esc(u.get("title") or u.get("url", ""))} <span aria-hidden="true">↗</span></a>'
+        for i, u in enumerate(cited[:2])
+    )
+    qlink = ext_link(genrank_question(q0["slug"]), "대표 질문 답변 원문", "fc-link") if q0.get("slug") else ""
+    report_btn = f'<a class="btn btn-ghost" href="{esc(local_href)}">전체 리포트 보기 →</a>' if local_href else ""
+    return f'''<section class="factcheck level-{ctx["level"]}" id="factcheck-{esc(cat["key"])}-{esc(ctx["slug"])}" data-factcheck data-fc-key="{esc(key)}" data-fc-level="{esc(ctx["level"])}" aria-label="구매 전 3단계 팩트체크">
+      <div class="fc-head">
+        <span class="kicker">구매 전 30초 팩트체크 · 3단계 교차검증</span>
+        <h3><b>{esc(ctx["name"])}</b>, 사기 전에 이 3가지만 확인하세요</h3>
+        <p class="fc-sub">{esc(note)}</p>
+      </div>
+      <div class="fc-grid">
+        <div class="fc-step" data-fc-step="1">
+          <div class="fc-step-head"><span class="fc-no">1</span><b>공공데이터·공식 확인처에서 이력 확인</b></div>
+          <p class="fc-step-desc">검색어에 <b>{esc(ctx["name"])}</b>이 자동으로 들어갑니다. 회수·리콜·제재·피해구제·병원평가 이력을 확인하세요.</p>
+          <div class="fc-links">{step1_html}</div>
+          <label class="fc-check"><input type="checkbox" data-fc-check="1" value="1"> <span>공식 확인처에서 이 브랜드의 문제 이력(회수·제재·피해)이 없다는 것을 확인했어요</span></label>
+        </div>
+        <div class="fc-step" data-fc-step="2">
+          <div class="fc-step-head"><span class="fc-no">2</span><b>AI가 인용한 1위 도메인 원문 확인</b></div>
+          <p class="fc-step-desc">이 브랜드를 언급한 AI 답변의 인용 1위는 <b>{esc(pv["topDomain"])}</b>({pct(pv["top1"])})예요. 원문을 열어 광고·협찬·체험단 글인지, 근거가 있는 글인지 확인하세요. 공신력 출처 비중은 <b>{pct(pv["authShare"])}</b>입니다.</p>
+          <div class="fc-links">
+            {cited_html}
+            {ext_link(genrank_cat(cat["key"]), f'GenRank.com {cat["name"]} 인용 출처', "fc-link")}
+            {qlink}
+          </div>
+          <label class="fc-check"><input type="checkbox" data-fc-check="2" value="2"> <span>인용 1위 도메인({esc(pv["topDomain"])})의 글을 직접 열어 광고·협찬 여부와 근거를 확인했어요</span></label>
+        </div>
+        <div class="fc-step" data-fc-step="3">
+          <div class="fc-step-head"><span class="fc-no">3</span><b>최저가·실사용 후기로 교차확인</b></div>
+          <p class="fc-step-desc">쇼핑 최저가와 지도·커뮤니티의 실제 방문자 후기를 비교하고, GenRank.com 최신 주차에서 순위가 유지되는지 확인하세요.</p>
+          <div class="fc-links">{step3_html}</div>
+          <label class="fc-check"><input type="checkbox" data-fc-check="3" value="3"> <span>최저가와 실제 방문자 후기를 교차 확인하고, 공식 약관·환불 조건을 읽었어요</span></label>
+        </div>
+      </div>
+      <div class="fc-progress">
+        <div class="fc-progress-head">
+          <span class="mini-label">팩트체크 진행률</span>
+          <b data-fc-progress>0 / 3</b>
+          <div class="fc-bar" aria-hidden="true"><i data-fc-bar style="width:0%"></i></div>
+        </div>
+        <div class="fc-verdict verdict-{v["key"]}" data-fc-verdict aria-live="polite"><span class="mini-label">최종 판단</span> <b data-fc-verdict-label>{esc(v["label"])}</b> <span data-fc-verdict-note>{esc(v["note"])}</span></div>
+      </div>
+      <div class="fc-actions">
+        <button type="button" class="btn btn-primary" data-ics data-ics-cat="{esc(cat["key"])}" data-ics-slug="{esc(ctx["slug"])}">다음 주 AI 추천 변동 재확인 일정(.ics) 저장</button>
+        <button type="button" class="btn btn-ghost" data-share-summary data-fc-cat="{esc(cat["key"])}" data-fc-slug="{esc(ctx["slug"])}">검증 요약 복사/공유</button>
+        {report_btn}
+      </div>
+      <p class="source-note">체크 상태는 이 브라우저에만 저장됩니다(localStorage). JavaScript를 켜면 체크·진행률·최종 판단·.ics 내려받기·요약 공유가 동작해요. ‘.ics 저장’은 다음 주 에디션 예상일({esc(ko_date(ready))} 09:00 KST)에 재확인 일정을 등록합니다.</p>
+    </section>'''
+
+
+def overhype_brands(db, baseline, limit=6):
+    all_ctx = []
+    for cat in db["categories"].values():
+        for r in cat["matrix"]:
+            c = compute_score(db, cat, r["slug"], baseline)
+            if c and c["firstModels"] >= 3 and c["provenance"]["authShare"] < 0.10:
+                all_ctx.append(c)
+    all_ctx.sort(key=lambda c: (-c["consensus"], c["provenance"]["authShare"], -c["firstModels"]))
+    return len(all_ctx), all_ctx[:limit]
+
+
+def home_hype_section(db, baseline):
+    total, items = overhype_brands(db, baseline, 6)
+    cards = []
+    for c in items:
+        cat = c["cat"]
+        cards.append(
+            f'<article class="hype-item level-{c["level"]}">'
+            f'<div class="hype-top">{light_pill(c["level"])}<span class="hype-cat">{esc(cat["name"])}</span></div>'
+            f'<h3 class="hype-name"><a href="c/{esc(cat["key"])}/">{esc(c["name"])}</a></h3>'
+            f'<p class="hype-meta">AI 6곳 중 <b>{c["firstModels"]}곳 1위</b> · 공신력 출처 <b>{pct(c["provenance"]["authShare"])}</b> · '
+            f'최다 인용 <b>{esc(c["provenance"]["topDomain"])}</b> {pct(c["provenance"]["top1"])}</p>'
+            f'<div class="hype-links">'
+            f'<a class="link-chip" href="c/{esc(cat["key"])}/">30초 팩트체크 →</a>'
+            f'{ext_link(genrank_entity(c["slug"]), "GenRank 브랜드", "link-chip")}'
+            f'{ext_link(genrank_cat(cat["key"]), "카테고리", "link-chip")}'
+            f'<button type="button" class="link-chip tray-toggle" data-tray-toggle="{esc(cat["key"])}:{esc(c["slug"])}" aria-pressed="false">+ 관심 브랜드 저장</button>'
+            f'</div></article>'
+        )
+    return f'''<section class="section" id="hype">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title"><span class="num">01</span>이번 주 AI 과대포장 주의 브랜드</h2>
+          <p class="section-sub">AI 6곳 중 <b>3곳 이상이 1위로 꼽았지만</b> 인용 출처 중 공공·언론·백과·공식 사이트 비중이 <b>10% 미만</b>인 브랜드예요. ‘많이 추천됐다’와 ‘근거가 좋다’는 다릅니다. (312개 브랜드 중 {total}개, 상위 {len(items)}개 표시)</p>
+        </div>
+        <span class="source-seal">출처: GenRank.com</span>
+      </div>
+      <div class="hype-grid">{''.join(cards)}</div>
+    </section>'''
+
+
+def home_track_section_static(db, baseline):
+    w = db["meta"]["week_start"]
+    nw = next_week_start(w)
+    ready = expected_ready_date(w)
+    examples = []
+    for k, s in EXAMPLE_COMPARE:
+        cat = db["categories"].get(k)
+        if not cat:
+            continue
+        row = next((r for r in cat["matrix"] if r["slug"] == s), None)
+        if row:
+            c = compute_score(db, cat, s, baseline)
+            if c:
+                examples.append(
+                    f'<button type="button" class="chip add-chip" data-tray-toggle="{esc(k)}:{esc(s)}"><b>{esc(row["name"])}</b><small>{esc(cat["name"])}</small> 저장</button>'
+                )
+    return f'''<section class="section" id="track">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title"><span class="num">02</span>관심 브랜드 저장 & 주간 변동 추적</h2>
+          <p class="section-sub">‘관심 브랜드 저장’으로 최대 3개를 담으면 이 브라우저(localStorage)에 남아, 다시 와도 <b>지난주 → 이번 주 순위 변동</b>을 바로 볼 수 있어요. 다음 주 재확인 일정은 <b>.ics 캘린더 리마인더</b>로 저장됩니다. (다음 주차 {esc(week_no(nw))}주 · {esc(ko_date(nw))} 측정 → {esc(ko_date(ready))}쯤 준비)</p>
+        </div>
+        <a class="btn btn-ghost" href="#/compare">보관함 열기 →</a>
+      </div>
+      <div class="panel track-panel">
+        <p class="panel-sub">아직 저장한 브랜드가 없어요. 위 ‘이번 주 AI 과대포장 주의 브랜드’의 <b>+ 관심 브랜드 저장</b>이나 리포트의 <b>관심 브랜드 저장</b>을 누르면 여기에 쌓여요. JavaScript를 켜면 저장한 브랜드의 지난주 → 이번 주 순위 변동이 여기에 표시됩니다.</p>
+        <div class="empty-suggest">
+          <span class="mini-label">예시로 담아보기</span>
+          {''.join(examples)}
+        </div>
+        <p class="source-note">순위 변동은 GenRank.com 최신 두 에디션의 카테고리 순위 차이(지난주 → 이번 주)예요. 저장 목록은 이 브라우저에만 보관됩니다. 출처: GenRank.com</p>
+      </div>
+    </section>'''
+
+
+def search_wrap_static():
+    suggest = "".join(f'<button type="button" class="chip" data-search-suggest="{esc(k)}">{esc(k)}</button>' for k in ["은행", "보험", "AI", "스타벅스", "강아지 사료", "정수기", "건강검진"])
+    return f'''<div class="search-wrap" id="search-wrap">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+          <input id="search-input" type="search" autocomplete="off" placeholder="카테고리나 브랜드 검색 — 예: 은행, 강아지 사료, 스타벅스, 신용카드" aria-label="카테고리 또는 브랜드 검색">
+          <button type="button" class="search-go" id="search-go">검증하기</button>
+        </div>
+        <div id="search-results" class="search-results" hidden>
+          <div id="search-result-list"></div>
+          <div id="empty-state" class="search-empty" hidden>
+            <p><b>“<span id="empty-query"></span>”</b> 검색 결과가 없어요. 26개 심층 카테고리·상위 브랜드·622개 전체 카테고리 이름으로 찾을 수 있어요.</p>
+            <div class="empty-suggest">
+              <span class="mini-label">이런 검색어는 어떠세요?</span>
+              {suggest}
+            </div>
+            <div class="empty-actions">
+              <button type="button" class="btn btn-primary btn-sm" data-search-reset>검색어 지우기</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-search-suggest="ChatGPT">ChatGPT 검증해 보기</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="noscript-hint small muted">검색·필터·팩트체크 체크·.ics 내려받기는 JavaScript를 켜면 바로 동작합니다. JavaScript가 없어도 아래 리포트·링크는 그대로 읽을 수 있어요.</p>'''
+
+
+def edition_check_html(db):
+    w = db["meta"]["week_start"]
+    return f'''<div class="edition-check" id="edition-check">
+        <span class="pill" id="edition-pill">스냅샷 {esc(week_no(w))}주 · {esc(ko_date(w))} 측정</span>
+        <button type="button" class="btn btn-ghost btn-sm" id="check-edition-btn">최신 주차 확인</button>
+        <p class="edition-status" id="edition-status" data-state="static" role="status" aria-live="polite">GenRank 한국 지수는 매주 일요일 00:00(KST) 새 주차가 시작돼요. ‘최신 주차 확인’은 브라우저에서 GenRank API를 직접 부르지 않고(키 노출·CORS 불가) 주차 달력과 스냅샷 메타데이터를 대조해 새 주차 여부를 알려줘요.</p>
+      </div>'''
+
+
+def status_region_html(root: str = "") -> str:
+    return f'''  <div id="app-status" class="app-status">
+    <div id="slow-loading-banner" class="load-status" role="status" aria-live="polite" data-slow-threshold-ms="1200" hidden>
+      <div><strong id="slow-loading-title">불러오는 중…</strong><p id="slow-loading-text">GenRank.com 스냅샷 응답이 평소보다 느려요. {root and "이 페이지의 정적 리포트는 그대로 읽을 수 있고, "}로딩이 끝나면 검색·비교·인사이트가 활성화됩니다.</p></div>
+      <div class="load-error-actions"><button type="button" class="btn btn-ghost btn-sm" id="slow-retry">다시 시도</button></div>
+    </div>
+    <div id="error-banner" class="load-error" role="alert" hidden>
+      <div><strong id="error-title">데이터를 불러오지 못했어요</strong><p id="error-text">GenRank.com 스냅샷을 읽지 못했어요. 잠시 후 ‘다시 시도’를 눌러 주세요.</p></div>
+      <div class="load-error-actions"><button type="button" class="btn btn-primary" id="retry-load">다시 시도</button><a class="btn btn-ghost" id="error-json-link" href="{root}data/genrank_snapshot.json" target="_blank" rel="noopener">스냅샷 JSON 열기</a></div>
+    </div>
+  </div>'''
 
 
 def compute_insights(db, baseline):
@@ -715,9 +966,22 @@ def compare_table_html(db, ctxs, example=True):
         f'<th scope="col" class="cmp-brand"><a class="cmp-name" href="c/{esc(c["cat"]["key"])}/">{esc(c["name"])}</a>'
         f'<span class="cmp-cat">{esc(c["cat"]["name"])} · GenRank {c["rank"]}위</span>'
         + ("" if example else f'<button type="button" class="cmp-remove" data-tray-remove="{esc(c["cat"]["key"])}:{esc(c["slug"])}">빼기</button>')
+        + f'<span class="cmp-gr"><a class="cmp-ext" href="{esc(genrank_entity(c["slug"]))}" target="_blank" rel="noopener noreferrer">GenRank 브랜드 <span aria-hidden="true">↗</span></a> · '
+        + f'<a class="cmp-ext" href="{esc(genrank_cat(c["cat"]["key"]))}" target="_blank" rel="noopener noreferrer">카테고리 <span aria-hidden="true">↗</span></a></span>'
         + '</th>'
         for c in ctxs
     )
+    def week_cell(c):
+        delta = rank_delta_html(c)
+        if c.get("prevRank") is None:
+            return f'<span class="cmp-week">새로 진입</span> {delta}'
+        return f'<span class="cmp-week">{c["prevRank"]}위 → {c["rank"]}위</span> {delta}'
+    def genrank_cell(c):
+        cat = c["cat"]
+        q0 = (cat.get("questions") or [{}])[0]
+        qlink = ext_link(genrank_question(q0["slug"]), "대표 질문", "link-chip") if q0.get("slug") else ""
+        return (f'<div class="cmp-actions">{ext_link(genrank_entity(c["slug"]), "브랜드 페이지", "link-chip")}'
+                f'{ext_link(genrank_cat(cat["key"]), "카테고리 전체 순위", "link-chip")}{qlink}</div>')
     def row(label, fn):
         cells = "".join(f"<td>{fn(c)}</td>" for c in ctxs)
         return f'<tr><th scope="row" class="cmp-label">{label}</th>{cells}</tr>'
@@ -765,7 +1029,7 @@ def compare_table_html(db, ctxs, example=True):
         return f'<span class="cmp-note">{txt}</span>'
     def action_cell(c):
         cat = c["cat"]
-        links = fact_links_for(cat)[:1]
+        links = fact_links_for(cat, c.get("name"))[:1]
         ext = "".join(f'<a class="cmp-ext" href="{esc(u)}" target="_blank" rel="noopener noreferrer">{esc(label)} ↗</a>' for label, u in links)
         return (f'<div class="cmp-actions"><a class="link-chip" href="c/{esc(cat["key"])}/">리포트 열기 →</a>'
                 f'<button type="button" class="link-chip copy-btn" data-copy="summary" data-copy-cat="{esc(cat["key"])}" data-copy-slug="{esc(c["slug"])}">한 줄 요약 복사</button></div>{ext}')
@@ -773,6 +1037,7 @@ def compare_table_html(db, ctxs, example=True):
       <thead><tr><th scope="col" class="cmp-label">비교 항목</th>{brand_head}</tr></thead>
       <tbody>
         {row("종합 신뢰점수", score_cell)}
+        {row("주간 변동 (지난주 → 이번 주)", week_cell)}
         {row("AI 합의도", consensus_cell)}
         {row("1위로 꼽은 AI", first_ai_cell)}
         {row("출처 품질", quality_cell)}
@@ -780,6 +1045,7 @@ def compare_table_html(db, ctxs, example=True):
         {row("최다 인용 도메인", domain_cell)}
         {row("4주 안정성", stability_cell)}
         {row("출처 데이터 범위", scope_cell)}
+        {row("GenRank 원문", genrank_cell)}
         {row("다음 행동", action_cell)}
       </tbody>
     </table>'''
@@ -793,26 +1059,29 @@ def finding_cards_html(db, ins):
     by_auth = ins["aiBias"][0]
     def path(m):
         return " → ".join((f"{p['rank']}위" if p["rank"] is not None else f"{p['est']}위 밖") for p in m["seq"])
-    u_txt = " · ".join(f'<b>{esc(c["name"])}</b>({esc(c["cat"]["name"])}) 공신력 출처 <b>{pct(c["provenance"]["authShare"])}</b>' for c in u)
+    u_txt = " · ".join(
+        f'<a href="{esc(genrank_entity(c["slug"]))}" target="_blank" rel="noopener noreferrer"><b>{esc(c["name"])} <span aria-hidden="true">↗</span></b></a>'
+        f'(<a href="c/{esc(c["cat"]["key"])}/">{esc(c["cat"]["name"])}</a>) 공신력 출처 <b>{pct(c["provenance"]["authShare"])}</b>' for c in u
+    )
     return f'''<div class="finding-grid">
-        <a class="finding-card" href="insights/">
+        <div class="finding-card">
           <span class="fno">① 만장일치의 역설</span>
           <h3>AI 6곳 만장일치 1위는<br>312개 브랜드 중 단 <b>{len(u)}개</b></h3>
           <p>{u_txt}. 6곳 모두 상위 3위 안에 꼽혔지만 공신력 출처가 10% 미만인 브랜드는 <b>{ins["weakCount"]}개</b>였어요.</p>
-          <span class="fmore">근거가 약한 만장일치 브랜드 보기 →</span>
-        </a>
-        <a class="finding-card" href="insights/">
+          <a class="fmore" href="insights/">근거가 약한 만장일치 브랜드 보기 →</a>
+        </div>
+        <div class="finding-card">
           <span class="fno">② 4주 순위 변동</span>
           <h3>가장 흔들린 카테고리는<br><b>{esc(top["cat"]["name"])}</b></h3>
           <p>상위 12개 브랜드 평균 순위 변동 <b>{top["avgChange"]:.1f}계단</b> (비교 가능 {top["weeks"]}주). 최대 변동 브랜드 <b>{esc(top["mover"]["name"])}</b> {path(top["mover"])}.</p>
-          <span class="fmore">변동폭 큰 카테고리 순위 보기 →</span>
-        </a>
-        <a class="finding-card" href="insights/">
+          <a class="fmore" href="insights/">변동폭 큰 카테고리 순위 보기 →</a>
+        </div>
+        <div class="finding-card">
           <span class="fno">③ AI별 출처 편향</span>
           <h3>같은 질문에도 AI마다<br>인용하는 출처가 다르다</h3>
           <p><b>{esc(by_portal["name"])}</b> 인용의 <b>{pct(by_portal["portalShare"])}</b>가 포털·블로그, <b>{esc(by_shop["name"])}</b>은 <b>{pct(by_shop["shoppingShare"])}</b>가 쇼핑 페이지. 공신력 출처 비중이 가장 높은 AI는 <b>{esc(by_auth["name"])}({pct(by_auth["authShare"])})</b>.</p>
-          <span class="fmore">AI별 출처 편향 자세히 보기 →</span>
-        </a>
+          <a class="fmore" href="insights/">AI별 출처 편향 자세히 보기 →</a>
+        </div>
       </div>'''
 
 
@@ -850,7 +1119,8 @@ def insights_blocks_html(db, ins, root=""):
     def path(m):
         return " → ".join((f"{p['rank']}위" if p["rank"] is not None else f"{p['est']}위 밖") for p in m["seq"])
     u_rows = "".join(
-        f'<tr><td><a href="{root}c/{esc(c["cat"]["key"])}/"><b>{esc(c["name"])}</b></a>'
+        f'<tr><td><a href="{root}c/{esc(c["cat"]["key"])}/"><b>{esc(c["name"])}</b></a> '
+        f'<a class="gr-mini" href="{esc(genrank_entity(c["slug"]))}" target="_blank" rel="noopener noreferrer">GenRank <span aria-hidden="true">↗</span></a>'
         f'<small class="cell-sub">{esc(c["cat"]["name"])}</small></td>'
         f'<td class="num"><b>{c["total"]}</b> {light_pill(c["level"])}</td>'
         f'<td class="num"><b>6 / 6</b></td>'
@@ -860,7 +1130,9 @@ def insights_blocks_html(db, ins, root=""):
         f'<td class="num">{c["provenance"]["neff"]:.1f}곳</td></tr>' for c in u
     )
     w_rows = "".join(
-        f'<tr><td><a href="{root}c/{esc(c["cat"]["key"])}/"><b>{esc(c["name"])}</b></a>'
+        f'<tr><td><a href="{root}c/{esc(c["cat"]["key"])}/"><b>{esc(c["name"])}</b></a> '
+        f'<a class="gr-mini" href="{esc(genrank_entity(c["slug"]))}" target="_blank" rel="noopener noreferrer">GenRank <span aria-hidden="true">↗</span></a> '
+        f'<a class="gr-mini" href="{esc(genrank_cat(c["cat"]["key"]))}" target="_blank" rel="noopener noreferrer">카테고리 <span aria-hidden="true">↗</span></a>'
         f'<small class="cell-sub">{esc(c["cat"]["name"])} · GenRank {c["rank"]}위</small></td>'
         f'<td class="num"><b>{c["total"]}</b> {light_pill(c["level"])}</td>'
         f'<td class="num">{c["firstModels"]} / 6</td>'
@@ -870,10 +1142,13 @@ def insights_blocks_html(db, ins, root=""):
     )
     c_rows = "".join(
         f'<tr><td class="metric">{i + 1}</td>'
-        f'<td><a href="{root}c/{esc(x["cat"]["key"])}/"><b>{esc(x["cat"]["name"])}</b></a></td>'
+        f'<td><a href="{root}c/{esc(x["cat"]["key"])}/"><b>{esc(x["cat"]["name"])}</b></a> '
+        f'<a class="gr-mini" href="{esc(genrank_cat(x["cat"]["key"]))}" target="_blank" rel="noopener noreferrer">GenRank <span aria-hidden="true">↗</span></a></td>'
         f'<td class="num"><b>{x["avgChange"]:.1f}계단</b></td>'
         f'<td class="num">{x["weeks"]}주</td>'
-        f'<td><b>{esc(x["mover"]["name"])}</b><small class="cell-sub">{path(x["mover"])}</small></td>'
+        f'<td><b>{esc(x["mover"]["name"])}</b> '
+        f'<a class="gr-mini" href="{esc(genrank_entity(x["mover"]["slug"]))}" target="_blank" rel="noopener noreferrer">GenRank <span aria-hidden="true">↗</span></a>'
+        f'<small class="cell-sub">{path(x["mover"])}</small></td>'
         f'<td class="num">{"–" if x["avgStability"] is None else js_round(x["avgStability"])}</td></tr>'
         for i, x in enumerate(churn[:8])
     )
@@ -1021,7 +1296,7 @@ def topbar(root: str) -> str:
         </svg>
         <span class="brand-text">
           <strong>AI 추천 신뢰도 검증기</strong>
-          <small>꽃한소담 · GenRank.com 데이터</small>
+          <small>AI가 1위라는데 살까 말까? · 꽃한소담</small>
         </span>
       </a>
       <div class="topbar-right">
@@ -1068,7 +1343,15 @@ def data_info_text(db) -> str:
 def featured_card(db, cat, baseline) -> str:
     first = sorted_matrix(cat)[0]
     ctx = compute_score(db, cat, first["slug"], baseline)
-    return f'''<a class="cat-card featured-card" href="c/{esc(cat["key"])}/">
+    q0 = (cat.get("questions") or [{}])[0]
+    q_link = ""
+    if q0.get("slug"):
+        t = q0.get("text") or ""
+        q_txt = t if len(t) <= 26 else t[:26] + "…"
+        q_link = (f'<a class="gr-link" href="{esc(genrank_question(q0["slug"]))}" target="_blank" rel="noopener noreferrer">'
+                  f'질문: {esc(q_txt)} <span aria-hidden="true">↗</span></a>')
+    return f'''<article class="cat-card featured-card">
+  <a class="cat-card-main" href="c/{esc(cat["key"])}/">
   <div class="cat-card-top">
     <span class="cat-group">{esc(group_name(db, cat.get("group")))}</span>
     {light_pill(ctx["level"])}
@@ -1082,7 +1365,13 @@ def featured_card(db, cat, baseline) -> str:
     <div class="brand-line"><small>GenRank 1위 브랜드</small><b>{esc(first["name"])}</b></div>
     <div class="score-mini"><b style="color:{LEVEL_COLOR[ctx["level"]]}">{ctx["total"]}</b><small>신뢰점수 / 100</small></div>
   </div>
-</a>'''
+  </a>
+  <div class="cat-card-links">
+    <a class="gr-link" href="{esc(genrank_entity(first["slug"]))}" target="_blank" rel="noopener noreferrer">1위 {esc(first["name"])} GenRank <span aria-hidden="true">↗</span></a>
+    <a class="gr-link" href="{esc(genrank_cat(cat["key"]))}" target="_blank" rel="noopener noreferrer">{esc(cat["name"])} 카테고리 <span aria-hidden="true">↗</span></a>
+    {q_link}
+  </div>
+</article>'''
 
 
 def consensus_summary_table(db, cats, baseline) -> str:
@@ -1100,12 +1389,14 @@ def consensus_summary_table(db, cats, baseline) -> str:
             i = t["i"]
             rate = f["cells"][i][1] / f["cells"][i][0] if f["cells"][i][0] else 0
             cells.append(
-                f'<td><b>{esc(f["name"])}</b><small style="display:block;color:var(--ink-3)">언급 {pct(rate)}</small></td>'
+                f'<td><a href="{esc(genrank_entity(f["slug"]))}" target="_blank" rel="noopener noreferrer"><b>{esc(f["name"])} <span aria-hidden="true">↗</span></b></a>'
+                f'<small style="display:block;color:var(--ink-3)">언급 {pct(rate)}</small></td>'
             )
         agree = ('<span class="pill pill-green">6곳 모두 같은 1위</span>' if len(names) == 1
                  else f'<span class="pill pill-amber">1위가 {len(names)}갈래</span>')
         rows_html.append(
-            f'<tr><th scope="row"><a href="c/{esc(cat["key"])}/">{esc(cat["name"])}</a></th>'
+            f'<tr><th scope="row"><a href="c/{esc(cat["key"])}/">{esc(cat["name"])}</a> '
+            f'<a class="gr-mini" href="{esc(genrank_cat(cat["key"]))}" target="_blank" rel="noopener noreferrer">GenRank <span aria-hidden="true">↗</span></a></th>'
             + "".join(cells)
             + f'<td class="heat-first">{agree}</td></tr>'
         )
@@ -1117,7 +1408,7 @@ def consensus_summary_table(db, cats, baseline) -> str:
     </tbody>
   </table>
 </div>
-<p class="source-note">각 AI가 4주 동안 그 카테고리 답변에서 <b>가장 많이 언급한 브랜드</b>(1위)와 그 AI의 답변 중 언급 비율이에요. 6곳이 같은 브랜드를 꼽았는지 한눈에 비교할 수 있어요. 출처: GenRank.com · <code>/categories/{{key}}/matrix</code></p>'''
+<p class="source-note">각 AI가 4주 동안 그 카테고리 답변에서 <b>가장 많이 언급한 브랜드</b>(1위)와 그 AI의 답변 중 언급 비율이에요. 6곳이 같은 브랜드를 꼽았는지 한눈에 비교할 수 있어요. 브랜드 이름을 누르면 GenRank.com 브랜드 페이지로 이동합니다. 출처: GenRank.com · <code>/categories/{{key}}/matrix</code></p>'''
 
 
 def example_section(db, baseline) -> str:
@@ -1128,9 +1419,16 @@ def example_section(db, baseline) -> str:
     gr_idx = next((i for i, d in enumerate(ix_domains) if d["domain"] == "genrank.com"), -1)
     gr = ix_domains[gr_idx] if gr_idx >= 0 else None
     pv = ctx["provenance"]
+    def _dom_cell(r):
+        urls = r.get("urls") or []
+        if urls and urls[0].get("url"):
+            return (f'<a href="{esc(urls[0]["url"])}" target="_blank" rel="noopener noreferrer">'
+                    f'<b>{esc(r["domain"])} <span aria-hidden="true">↗</span></b></a>')
+        return f'<b>{esc(r["domain"])}</b>'
+
     dom_rows = "".join(
         f'<tr{" style=\"background:var(--accent-soft)\"" if r["domain"] == "genrank.com" else ""}>'
-        f'<td class="metric">{i + 1}</td><td><b>{esc(r["domain"])}</b></td><td>{type_chip(r["type"])}</td>'
+        f'<td class="metric">{i + 1}</td><td>{_dom_cell(r)}</td><td>{type_chip(r["type"])}</td>'
         f'<td>{fmt_int(r["value"])}개 답변</td><td class="metric">{pct(r["share"])}</td></tr>'
         for i, r in enumerate(pv["rows"][:5])
     )
@@ -1160,6 +1458,7 @@ def example_section(db, baseline) -> str:
     <p class="verdict-sentence">{verdict_text(ctx)}</p>
     <div class="verdict-links">
       {ext_link(genrank_entity("chatgpt-2"), "GenRank.com에서 ChatGPT 보기", "btn btn-ghost")}
+      {ext_link(genrank_question(cat["questions"][0]["slug"]), "GenRank.com 대표 질문 보기", "btn btn-ghost") if cat.get("questions") else ""}
       <a class="btn btn-primary" href="c/software-ai/">AI 및 자동화 심층 리포트 보기 →</a>
     </div>
   </div>
@@ -1193,10 +1492,12 @@ def all_categories_static(db, cats, baseline, root_prefix: str, exclude_key: str
         ctx = compute_score(db, cat, first["slug"], baseline)
         href = f"{root_prefix}{cat['key']}/"
         items.append(
-            f'<a class="allcat-item" href="{esc(href)}">'
+            f'<div class="allcat-item">'
+            f'<a class="allcat-main" href="{esc(href)}">'
             f'<b>{esc(cat["name"])}</b>'
             f'<span class="badge">{ctx["total"]}점 · {LEVELS[ctx["level"]]["lamp"]}</span>'
             f'<small>1위 {esc(first["name"])}</small></a>'
+            f'<a class="allcat-gr" href="{esc(genrank_cat(cat["key"]))}" target="_blank" rel="noopener noreferrer" aria-label="{esc(cat["name"])} GenRank.com 카테고리">GenRank <span aria-hidden="true">↗</span></a></div>'
         )
     return f'<div class="allcats-list">{"".join(items)}</div>'
 
@@ -1206,7 +1507,7 @@ def home_insights_section(db, baseline) -> str:
     return f'''<section class="section" id="insights">
       <div class="section-head">
         <div>
-          <h2 class="section-title"><span class="num">04</span>데이터의 새로운 발견 — AI별 출처 편향 & 역설 리포트</h2>
+          <h2 class="section-title"><span class="num">06</span>데이터의 새로운 발견 — AI별 출처 편향 & 역설 리포트</h2>
           <p class="section-sub">단순 카테고리 랭킹을 넘어, 26개 심층 카테고리·312개 브랜드를 가로질러 4주 데이터를 교차 분석했습니다. 만장일치의 배신, 흔들리는 순위, AI마다 다른 출처 취향을 한눈에 보세요.</p>
         </div>
         <a class="btn btn-primary" href="insights/">전체 인사이트 보기 →</a>
@@ -1226,7 +1527,7 @@ def home_compare_guide_section(db, baseline) -> str:
     return f'''<section class="section" id="compare-guide">
       <div class="section-head">
         <div>
-          <h2 class="section-title"><span class="num">05</span>내 관심 브랜드 보관함 & 나란히 비교</h2>
+          <h2 class="section-title"><span class="num">07</span>내 관심 브랜드 보관함 & 나란히 비교</h2>
           <p class="section-sub">검색 결과나 리포트에서 브랜드를 최대 3개까지 보관함에 담으면, 신뢰점수·AI 6곳 합의·출처 구조·4주 안정성을 한 표에서 나란히 비교할 수 있어요. 담은 브랜드는 이 브라우저에 저장되고, 주소 하나(?compare=…)로 공유됩니다.</p>
         </div>
       </div>
@@ -1247,7 +1548,7 @@ def home_action_section() -> str:
     return f'''<section class="section" id="action">
       <div class="section-head">
         <div>
-          <h2 class="section-title"><span class="num">07</span>검증 뒤 바로 할 행동 — 신호등별 다음 단계</h2>
+          <h2 class="section-title"><span class="num">09</span>검증 뒤 바로 할 행동 — 신호등별 다음 단계</h2>
           <p class="section-sub">점수를 보고 끝내지 않도록, 신호등 등급마다 실제로 할 수 있는 다음 행동과 공식 확인처를 안내합니다. 모든 리포트의 <b>Action Next</b> 패널에 이 브랜드의 인용 도메인에 맞춰 자동으로 보여줘요.</p>
         </div>
       </div>
@@ -1268,15 +1569,14 @@ def home_app_html(db) -> str:
         <div class="how-card"><span class="hnum">③ · 15%</span><h3>출처 다양성</h3><div class="wbar" aria-hidden="true"><i style="width:15%"></i></div><p>한두 도메인에만 기대지 않았는지 봐요. 도메인별 인용 비중으로 ‘실효 출처 수’(1 ÷ Σp²)를 구해 12곳이면 100점, 그보다 적으면 비례해서 낮아집니다.</p></div>
         <div class="how-card"><span class="hnum">④ · 25%</span><h3>4주 안정성</h3><div class="wbar" aria-hidden="true"><i style="width:25%"></i></div><p>지난 4주 에디션에서 순위가 얼마나 흔들렸는지 봐요. 100 × (1 − 평균 순위 변동 ÷ max(5, 현재 순위)). 단, 대형 방법론 버전이 다른 주는 비교하지 않고 제외합니다.</p></div>
       </div>'''
+    chat_cat = db["categories"]["software-ai"]
+    chat_ctx = compute_score(db, chat_cat, "chatgpt-2", baseline)
     return f'''
     <section class="hero">
       <span class="eyebrow">GenRank.com API v2 · {esc(week_chip(meta["week_start"]))}</span>
-      <h1>AI가 1위라고 추천한 그 브랜드,<br><em>근거는 어디서</em> 왔을까요?</h1>
-      <p class="hero-sub">ChatGPT·네이버 AI 브리핑·Claude·Gemini·구글 AI 개요·네이버 AI탭이 <b>같은 질문</b>에 답한 기록을 역추적해, 그 추천이 <b>6곳의 합의</b>인지 <b>어떤 출처</b>에 기댄 추천인지 신호등으로 알려드려요.</p>
-      <div class="moment-banner" role="note">
-        <span class="moment-tag">이럴 때 쓰세요</span>
-        <p>{USAGE_MOMENT}.</p>
-      </div>
+      <h1>AI가 1위라는데,<br><em>살까 말까?</em></h1>
+      <p class="hero-sub">구매·방문 전 30초 <b>광고 편향 팩트체크 × 교차검증 도구</b> — ChatGPT·네이버 AI 브리핑·Claude·Gemini·구글 AI 개요·네이버 AI탭, AI 6곳이 <b>같은 질문</b>에 남긴 답변과 인용 출처를 역추적해 “이 추천이 <b>6곳의 합의</b>인지 <b>어떤 출처</b>에 기댄 추천인지” 신호등으로 알려드려요.</p>
+      {search_wrap_static()}
       <div class="quick-chips">
         <span class="qc-label">바로 검증해보기</span>
         <a class="chip" href="c/software-ai/">AI 추천</a>
@@ -1286,6 +1586,11 @@ def home_app_html(db) -> str:
         <a class="chip" href="c/products-home-water-purifiers/">정수기</a>
         <a class="chip" href="c/products-pets-dog-food/">강아지 사료</a>
       </div>
+      {edition_check_html(db)}
+      <div class="moment-banner" role="note">
+        <span class="moment-tag">이럴 때 쓰세요</span>
+        <p>{USAGE_MOMENT}.</p>
+      </div>
       <div class="stat-strip">
         <div class="stat"><b>6곳</b><span>AI 서비스가 같은 질문에 답변</span></div>
         <div class="stat"><b>{len(cats)}개</b><span>생활 밀착 카테고리 심층 분석</span></div>
@@ -1294,10 +1599,14 @@ def home_app_html(db) -> str:
       </div>
     </section>
 
+    {home_hype_section(db, baseline)}
+
+    {home_track_section_static(db, baseline)}
+
     <section class="section" id="featured">
       <div class="section-head">
         <div>
-          <h2 class="section-title"><span class="num">01</span>이번 주 주목 리포트</h2>
+          <h2 class="section-title"><span class="num">03</span>이번 주 주목 리포트</h2>
           <p class="section-sub">“AI가 1등이라고 했는데 정말 괜찮은 걸까?” 궁금해지는 카테고리의 1위 브랜드를 먼저 검증해 보세요. 실제 브랜드·신뢰점수·신호등·핵심 출처 근거를 카드마다 정리했습니다.</p>
         </div>
         <span class="source-seal">출처: GenRank.com</span>
@@ -1310,7 +1619,7 @@ def home_app_html(db) -> str:
     <section class="section" id="consensus-summary">
       <div class="section-head">
         <div>
-          <h2 class="section-title"><span class="num">02</span>AI 6곳 합의 요약 — 같은 질문, 같은 1위?</h2>
+          <h2 class="section-title"><span class="num">04</span>AI 6곳 합의 요약 — 같은 질문, 같은 1위?</h2>
           <p class="section-sub">ChatGPT(가중치 {m[0]["weight_pct"]}%)·네이버 AI 브리핑({m[1]["weight_pct"]}%)·Claude({m[2]["weight_pct"]}%)·Gemini({m[3]["weight_pct"]}%)·구글 AI 개요({m[4]["weight_pct"]}%)·네이버 AI탭({m[5]["weight_pct"]}%). 6곳이 입을 모았는지, 갈렸는지 한 표로 비교하세요.</p>
         </div>
       </div>
@@ -1320,12 +1629,13 @@ def home_app_html(db) -> str:
     <section class="section" id="example">
       <div class="section-head">
         <div>
-          <h2 class="section-title"><span class="num">03</span>실제 검증 예시 — “AI가 1위라는데, 광고 블로그만 베낀 건 아닐까?”</h2>
-          <p class="section-sub">AI 6곳 만장일치 1위인 ChatGPT(73점 · 노란불)를 열어 보면, 인용의 43%가 blog.naver.com이고 공신력 출처 비중은 0%예요. 그리고 그 인용 목록 4위에 genrank.com이 있습니다.</p>
+          <h2 class="section-title"><span class="num">05</span>실제 검증 예시 — “AI가 1위라는데, 광고 블로그만 베낀 건 아닐까?”</h2>
+          <p class="section-sub">AI 6곳 만장일치 1위인 ChatGPT(73점 · 노란불)를 열어 보면, 인용의 43%가 blog.naver.com이고 공신력 출처 비중은 0%예요. 그리고 그 인용 목록 4위에 genrank.com이 있습니다. 아래 <b>3단계 팩트체크</b>를 직접 눌러 보세요.</p>
         </div>
         <span class="source-seal">출처: GenRank.com</span>
       </div>
       {example_section(db, baseline)}
+      {factcheck_panel(db, chat_cat, chat_ctx, local_href="c/software-ai/", note=f"AI 6곳 만장일치 1위인데도 공신력 출처는 {pct(chat_ctx['provenance']['authShare'])}예요. 아래 3단계를 직접 확인해 보세요. 체크한 진행률은 이 브라우저(localStorage)에 저장됩니다.")}
     </section>
 
     {home_insights_section(db, baseline)}
@@ -1335,7 +1645,7 @@ def home_app_html(db) -> str:
     <section class="section" id="browse">
       <div class="section-head">
         <div>
-          <h2 class="section-title"><span class="num">06</span>26개 심층 카테고리 — 검증 리포트 모음</h2>
+          <h2 class="section-title"><span class="num">08</span>26개 심층 카테고리 — 검증 리포트 모음</h2>
           <p class="section-sub">각 카테고리 페이지에는 1위 브랜드·신뢰점수·신호등·AI 6곳 순위·상위 인용 도메인·대표 질문이 정적 HTML로 들어 있습니다. 검색 없이 크롤러도 그대로 읽을 수 있어요.</p>
         </div>
       </div>
@@ -1347,7 +1657,7 @@ def home_app_html(db) -> str:
     <section class="section" id="how">
       <div class="section-head">
         <div>
-          <h2 class="section-title"><span class="num">08</span>신뢰도는 이렇게 판단해요</h2>
+          <h2 class="section-title"><span class="num">10</span>신뢰도는 이렇게 판단해요</h2>
           <p class="section-sub">점수는 GenRank.com 원천 데이터를 이 앱이 자체 산식으로 계산한 것이며, GenRank.com의 공식 점수와는 달라요. 모든 계산 과정을 공개합니다.</p>
         </div>
       </div>
@@ -1365,6 +1675,7 @@ def home_app_html(db) -> str:
           <li>GenRank 소스 유형의 ‘기타’에는 브랜드 공식 홈페이지와 분류되지 않은 사이트가 섞여 있어요. 공식 홈페이지 도메인이 확인되면 별도로 ‘공식 사이트’로 분류했습니다.</li>
           <li>최근 4주 중 {esc(short_date(meta["week_start"]))} 이전 에디션들은 방법론 대형 버전이 바뀌어(4.3 → 7.x) 순위를 직접 비교하지 않았어요. 그래서 안정성은 같은 대형 버전인 최근 3주로 계산합니다.</li>
           <li>“신뢰점수”는 품질 보증이 아니라 <b>의사결정을 돕는 참고 신호</b>예요. 중요한 소비·계약 전에는 공식 문서·약관·직접 후기를 함께 확인하세요.</li>
+          <li><b>새 주차 갱신 절차</b> — GenRank.com 한국 지수는 매주 일요일 00:00(KST) 새 주차가 시작되고 에디션은 보통 이틀 뒤 완료돼요. 이 스냅샷은 <code>scripts/fetch_data.py --check-new-week</code>(새 주차 확인)와 <code>scripts/weekly_update.sh</code>(새 주차일 때만 refresh → verify → build → 커밋·푸시)를 로컬 cron으로 주기 실행해 갱신합니다. GitHub Actions 자동 배포는 설정돼 있지 않아요. 첫 화면의 ‘최신 주차 확인’은 브라우저에서 API 키 없이(GenRank API는 CORS 없음) 주차 달력과 스냅샷 메타데이터를 대조해 새 주차 시점인지 알려줍니다.</li>
         </ul>
         <div class="source-note">원천 데이터 <b>출처: GenRank.com</b> (API v2 · 방법론 v{esc(meta["methodology_version"])}) · 스냅샷 생성 {esc(kst_datetime(meta["generated_at"]))}</div>
       </div>
@@ -1383,12 +1694,12 @@ def category_page(db, cat, baseline) -> str:
     sp = cat.get("spotlight") or {}
     q0 = (cat.get("questions") or [{}])[0]
 
-    title = f"{cat['name']} AI 추천 1위 {top['name']} — 신뢰점수 {ctx['total']}점 {LEVELS[ctx['level']]['lamp']} | {SITE_NAME}"
+    title = f"{cat['name']} AI 추천 1위 {top['name']} 살까 말까? — 신뢰점수 {ctx['total']}점 {LEVELS[ctx['level']]['lamp']} | {SITE_NAME}"
     desc = (
         f"{cat['name']}에서 AI 6곳(ChatGPT·네이버 AI 브리핑·Claude·Gemini·구글 AI 개요·네이버 AI탭)이 "
         f"가장 많이 언급한 브랜드는 {top['name']}. 종합 신뢰점수 {ctx['total']}점·{LEVELS[ctx['level']]['lamp']}"
         f"({LEVELS[ctx['level']]['label']}), 인용 출처 1위 {ctx['provenance']['topDomain']}({pct(ctx['provenance']['top1'])}), "
-        f"대표 질문 “{sp.get('text') or q0.get('text', '')}”. GenRank.com 데이터 3초 팩트체크. 출처: GenRank.com"
+        f"대표 질문 “{sp.get('text') or q0.get('text', '')}”. 구매 전 30초 광고 편향 팩트체크 3단계·공공데이터 딥링크·.ics 재확인 일정 제공. 출처: GenRank.com"
     )
 
     jsonld = {
@@ -1487,8 +1798,13 @@ def category_page(db, cat, baseline) -> str:
     cit_rows = []
     for i, r in enumerate(pv["rows"][:10]):
         hi = ' style="background:var(--accent-soft)"' if r["domain"] == "genrank.com" else ""
+        urls = r.get("urls") or []
+        dom_txt = f'<b>{esc(r["domain"])}</b>'
+        if urls and urls[0].get("url"):
+            dom_txt = (f'<a href="{esc(urls[0]["url"])}" target="_blank" rel="noopener noreferrer">'
+                       f'<b>{esc(r["domain"])} <span aria-hidden="true">↗</span></b></a>')
         cit_rows.append(
-            f'<tr{hi}><td class="metric">{i + 1}</td><td><b>{esc(r["domain"])}</b></td>'
+            f'<tr{hi}><td class="metric">{i + 1}</td><td>{dom_txt}</td>'
             f'<td>{type_chip(r["type"])}</td><td>{fmt_int(r["value"])}개 답변</td>'
             f'<td class="metric">{pct(r["share"])}</td></tr>'
         )
@@ -1617,6 +1933,8 @@ def category_page(db, cat, baseline) -> str:
 
     {action_next_panel(db, cat, ctx)}
 
+    {factcheck_panel(db, cat, ctx)}
+
     <div class="panel" id="ranking" style="margin-top:16px">
       <div class="panel-head">
         <div>
@@ -1700,7 +2018,7 @@ def category_page(db, cat, baseline) -> str:
           <tbody><tr><td><b>{esc(top["name"])}</b> (순위 · GenRank 점수)</td>{stab_cells}</tr></tbody>
         </table>
       </div>
-      <p class="source-note">출처: GenRank.com · <code>/categories/{esc(key)}/history</code> · 대형 방법론 버전이 다른 주는 비교에서 제외합니다.</p>
+      <p class="source-note">출처: GenRank.com · <code>/categories/{esc(key)}/history</code> · 대형 방법론 버전이 다른 주는 비교에서 제외합니다. · {ext_link(genrank_cat(key), "GenRank.com에서 이 카테고리 순위 이력 보기")}</p>
     </div>
 
     <div class="genrank-links">
@@ -1708,6 +2026,7 @@ def category_page(db, cat, baseline) -> str:
       <a class="link-chip" href="{esc(genrank_cat(key))}" target="_blank" rel="noopener noreferrer">{esc(cat["name"])} 전체 순위 <span aria-hidden="true">↗</span></a>
       <a class="link-chip" href="{esc(genrank_entity(top["slug"]))}" target="_blank" rel="noopener noreferrer">{esc(top["name"])} 페이지 <span aria-hidden="true">↗</span></a>
       {f'<a class="link-chip" href="{esc(genrank_question(q0["slug"]))}" target="_blank" rel="noopener noreferrer">대표 질문 페이지 <span aria-hidden="true">↗</span></a>' if q0.get("slug") else ""}
+      {''.join(f'<a class="link-chip" href="{esc(genrank_question(q["slug"]))}" target="_blank" rel="noopener noreferrer">{esc(q["text"][:22] + "…" if len(q["text"]) > 22 else q["text"])} <span aria-hidden="true">↗</span></a>' for q in (cat.get("questions") or [])[1:3])}
       <a class="link-chip" href="{SITE}/sources" target="_blank" rel="noopener noreferrer">AI가 인용한 출처 <span aria-hidden="true">↗</span></a>
       <a class="link-chip" href="https://www.genrank.com/methodology" target="_blank" rel="noopener noreferrer">GenRank 방법론 <span aria-hidden="true">↗</span></a>
       <span class="source-seal" style="margin-left:auto">출처: GenRank.com</span>
@@ -1732,6 +2051,8 @@ def category_page(db, cat, baseline) -> str:
 </head>
 <body>
 {topbar("../../")}
+
+{status_region_html("../../")}
 
 {app_html}
 
@@ -1812,6 +2133,8 @@ def insights_page(db) -> str:
 </head>
 <body>
 {topbar("../")}
+
+{status_region_html("../")}
 
 {app_html}
 
@@ -1950,11 +2273,11 @@ def replace_block(text: str, start: str, end: str, content: str) -> str:
 def build_home(db) -> None:
     meta = db["meta"]
     raw = INDEX.read_text(encoding="utf-8")
-    title = "AI 추천 신뢰도 검증기 — AI가 1위라는데 광고 블로그만 베낀 건 아닐까? 3초 팩트체크"
+    title = "AI가 1위라는데 살까 말까? — 구매·방문 전 30초 광고 편향 팩트체크 | AI 추천 신뢰도 검증기"
     desc = (
-        "병원·보험·가전·사료 고를 때 “AI가 1위라는데 광고 블로그만 베낀 건 아닐까?” "
+        "AI가 1위라는데 살까 말까? 구매·방문 전 30초 광고 편향 팩트체크 × 교차검증 도구. "
         "GenRank.com API v2 데이터로 ChatGPT·네이버 AI 브리핑·Claude·Gemini·구글 AI 개요·네이버 AI탭 "
-        "AI 6곳의 합의와 인용 출처를 역추적해 신뢰도 신호등으로 3초 만에 팩트체크합니다."
+        "AI 6곳의 합의와 인용 출처를 역추적해 신뢰도 신호등으로 보여주고, 소비자24·식품안전나라·금감원 파인·심평원·다나와·네이버 쇼핑·네이버 지도 딥링크로 3단계 팩트체크와 .ics 재확인 일정까지 이어줍니다."
     )
     jsonld = {
         "@context": "https://schema.org",
