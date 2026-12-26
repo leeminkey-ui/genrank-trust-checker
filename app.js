@@ -147,6 +147,7 @@
     baseline: null,
     tray: [],
     trayShared: false,
+    quizBank: null,
   };
   const scoreCache = new Map();
   let insightsCache = null;
@@ -1023,10 +1024,477 @@
     return insightsCache;
   }
 
+  /* ── v5: AI 낚시 판별력 퀴즈 게임 ──────────────────────── */
+  const QUIZ_URL = `${DATA_ROOT}data/quiz_bank.json`;
+  const QUIZ_KEY = "genrank.quiz.v1";
+  const QUIZ = {
+    field: "all", phase: "idle", deck: [], i: 0, picks: [],
+    streak: 0, maxStreak: 0, score: 0, shared: null,
+  };
+  const QUIZ_TYPES = ["blog-trap", "blind-top", "ai-bias", "surge"];
+
+  function quizBank() { return S.quizBank; }
+  function quizFieldDef(id) {
+    const fields = quizBank()?.fields || [];
+    return fields.find((f) => f.id === id) || fields[0] || null;
+  }
+  function quizTypeDef(id) {
+    return (quizBank()?.types || {})[id] || { label: id || "퀴즈", short: id || "퀴즈", emoji: "❓", weakness: "", prescription: "", prompt: "" };
+  }
+  function quizQuestionById(id) { return (quizBank()?.questions || []).find((q) => q.id === id) || null; }
+  function quizHash(str) {
+    let h = 2166136261 >>> 0;
+    const s = String(str);
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  function quizRng(seed) {
+    let a = quizHash(seed);
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function quizShuffle(list, rng) {
+    const a = list.slice();
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+  function quizPool(field) { return (quizBank()?.questions || []).filter((q) => (q.fields || []).includes(field)); }
+  function quizStarter(field = QUIZ.field) {
+    const bank = quizBank(); if (!bank) return null;
+    const sid = (bank.starters || {})[field];
+    const q = sid ? quizQuestionById(sid) : null;
+    if (q) return q;
+    const pool = quizPool(field);
+    return pool.find((x) => x.type === "blog-trap") || pool[0] || null;
+  }
+  function quizBuildDeck(field, seed, firstId) {
+    const rng = quizRng(seed);
+    const pool = quizPool(field);
+    const deck = [];
+    const used = new Set();
+    const first = firstId ? quizQuestionById(firstId) : null;
+    if (first) { deck.push(first.id); used.add(first.id); }
+    const need = QUIZ_TYPES.filter((t) => !first || first.type !== t);
+    for (const t of need) {
+      const cand = pool.filter((q) => q.type === t && !used.has(q.id));
+      if (!cand.length) continue;
+      const pick = cand[Math.floor(rng() * cand.length)];
+      deck.push(pick.id); used.add(pick.id);
+    }
+    while (deck.length < 5) {
+      const cand = pool.filter((q) => !used.has(q.id));
+      if (!cand.length) break;
+      const pick = cand[Math.floor(rng() * cand.length)];
+      deck.push(pick.id); used.add(pick.id);
+    }
+    if (deck.length > 1) {
+      const rest = quizShuffle(deck.slice(1), rng);
+      deck.splice(1, rest.length, ...rest);
+    }
+    return deck.slice(0, 5);
+  }
+  function quizGradeFor(correct) {
+    const grades = quizBank()?.grades || [];
+    return grades.find((g) => correct >= g.minCorrect) || grades[grades.length - 1] || null;
+  }
+  function quizWrongByType(picks) {
+    const map = {};
+    for (const p of picks) {
+      const q = p && quizQuestionById(p.qid); if (!q) continue;
+      map[q.type] = map[q.type] || { total: 0, wrong: 0 };
+      map[q.type].total += 1;
+      if (!p.correct) map[q.type].wrong += 1;
+    }
+    return map;
+  }
+  function quizResultModel(picks, score, maxStreak, field) {
+    const correct = picks.filter((p) => p && p.correct).length;
+    const grade = quizGradeFor(correct);
+    const byType = quizWrongByType(picks);
+    let primary = null, maxWrong = 0;
+    for (const t of QUIZ_TYPES) {
+      const w = byType[t]?.wrong || 0;
+      if (w > maxWrong) { maxWrong = w; primary = t; }
+    }
+    if (correct >= 5) primary = null;
+    return { grade, correct, total: 5, score, maxStreak, field, byType, weak: primary, weakWrong: maxWrong };
+  }
+  function quizShareTokens(m) {
+    // "_" delimiter (hyphens appear inside type ids like "ai-bias")
+    return ["v1", m.grade?.id || "D", m.correct, m.total || 5, m.field, m.weak || "none", m.score].join("_");
+  }
+  function quizShareUrl(m) { return `${rootUrl()}?result=${encodeURIComponent(quizShareTokens(m))}#quiz`; }
+  function quizShareText(m, url) {
+    const type = m.weak ? quizTypeDef(m.weak) : null;
+    const f = quizFieldDef(m.field);
+    return [
+      "🎮 이 AI 추천, 광고 몇 %일까? — AI 낚시 판별력 퀴즈",
+      `${m.grade.emoji} ${m.grade.id}등급 ${m.grade.name} · ${f.emoji} ${f.label} · ${m.correct}/${m.total} 정답 · ${fmtInt(m.score)}점`,
+      type ? `약점: ${type.emoji} ${type.label} — ${type.weakness}` : "약점 없음 — 완벽 방어!",
+      `나도 도전하기: ${url}`,
+      "출처: GenRank.com 실제 데이터",
+    ].join("\n");
+  }
+  function quizReadRecord() {
+    try {
+      const j = JSON.parse(localStorage.getItem(QUIZ_KEY) || "null");
+      if (j && typeof j === "object") return { best: j.best || null, plays: j.plays || 0, history: Array.isArray(j.history) ? j.history : [] };
+    } catch { /* ignore */ }
+    return { best: null, plays: 0, history: [] };
+  }
+  function quizWriteRecord(rec) { try { localStorage.setItem(QUIZ_KEY, JSON.stringify(rec)); } catch { /* ignore */ } }
+  function quizSaveRecord(model) {
+    const rec = quizReadRecord();
+    rec.plays = (rec.plays || 0) + 1;
+    const entry = {
+      ts: new Date().toISOString(), field: model.field, correct: model.correct, score: model.score,
+      maxStreak: model.maxStreak, grade: model.grade?.id || "", weak: model.weak || "none",
+    };
+    rec.history = [entry, ...(rec.history || [])].slice(0, 10);
+    const better = !rec.best || model.score > rec.best.score || (model.score === rec.best.score && model.correct > (rec.best.correct || 0));
+    if (better) rec.best = entry;
+    quizWriteRecord(rec);
+    return rec;
+  }
+  function quizShortTs(ts) {
+    const t = Date.parse(ts || "");
+    if (Number.isNaN(t)) return "";
+    const d = new Date(t + 9 * 3600 * 1000);
+    const p = (n) => String(n).padStart(2, "0");
+    return `${d.getUTCMonth() + 1}/${d.getUTCDate()} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
+  }
+  function quizInitFromUrl() {
+    try {
+      const sp = new URLSearchParams(location.search);
+      const f = sp.get("field");
+      if (f && (quizBank()?.fields || []).some((x) => x.id === f)) QUIZ.field = f;
+      const raw = sp.get("result");
+      if (!raw) { QUIZ.shared = null; return; }
+      const parts = raw.split("_");
+      if (parts.length < 7 || parts[0] !== "v1") return;
+      const grade = (quizBank()?.grades || []).find((g) => g.id === parts[1]);
+      const field = (quizBank()?.fields || []).find((x) => x.id === parts[4]);
+      const correct = parseInt(parts[2], 10);
+      const total = parseInt(parts[3], 10);
+      const score = parseInt(parts[6], 10);
+      if (!grade || !field || !Number.isFinite(correct) || correct < 0 || correct > 5) return;
+      QUIZ.shared = {
+        grade, correct, total: Number.isFinite(total) ? total : 5, field,
+        weak: parts[5] && parts[5] !== "none" ? parts[5] : null,
+        score: Number.isFinite(score) ? score : 0,
+      };
+    } catch { /* ignore */ }
+  }
+
+  /* ── 퀴즈 HTML ─────────────────────────────────────────── */
+  function quizEvidenceHTML(ev) {
+    if (!ev || !Array.isArray(ev.rows) && !Array.isArray(ev.candidates)) return "";
+    if (ev.kind === "compare") {
+      return `<div class="quiz-evidence ev-compare">
+        ${ev.caption ? `<div class="ev-caption">${esc(ev.caption)}</div>` : ""}
+        <div class="ev-groups">${(ev.candidates || []).map((c) => `<div class="ev-group">
+          <h4>${esc(c.label)}</h4>
+          ${(c.rows || []).map((r) => `<div class="ev-row${r.highlight ? " hl" : ""}">
+            <span class="ev-label">${esc(r.label)}</span>
+            <span class="ev-track"><i style="width:${Math.max(2, Number(r.value) || 0)}%;background:${esc(r.color || "#c8472b")}"></i></span>
+            <span class="ev-val tabular">${esc(String(r.value ?? 0))}${esc(r.unit || "%")}</span>
+          </div>`).join("")}
+        </div>`).join("")}</div>
+        ${ev.note ? `<p class="ev-note">${esc(ev.note)}</p>` : ""}
+      </div>`;
+    }
+    const isRank = ev.kind === "rank";
+    return `<div class="quiz-evidence ev-bars">
+      ${ev.caption ? `<div class="ev-caption">${esc(ev.caption)}</div>` : ""}
+      ${(ev.rows || []).map((r) => `<div class="ev-row${r.highlight ? " hl" : ""}">
+        <span class="ev-label">${esc(r.label)}${r.sub ? `<small>${esc(r.sub)}</small>` : ""}</span>
+        <span class="ev-track"><i style="width:${Math.max(2, isRank ? (Number(r.barPct) || 0) : (Number(r.value) || 0))}%;background:${esc(r.color || "#c8472b")}"></i></span>
+        <span class="ev-val tabular">${esc(isRank ? (r.text || `${r.value}위`) : `${r.value ?? 0}${r.unit || "%"}`)}</span>
+      </div>`).join("")}
+      ${ev.note ? `<p class="ev-note">${esc(ev.note)}</p>` : ""}
+    </div>`;
+  }
+  function quizRevealHTML(q) {
+    const links = (q.links || []).map((l) => `<a class="link-chip" href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener noreferrer">${esc(l.label)} <span aria-hidden="true">↗</span></a>`).join("");
+    const report = q.cat_key ? `<a class="link-chip" href="#/c/${encodeURIComponent(q.cat_key)}">${esc(q.cat_name)} 브랜드 팩트체크 →</a>` : "";
+    return `<p class="reveal-text">${esc(q.reveal)}</p>
+      ${quizEvidenceHTML(q.evidence)}
+      <div class="reveal-links"><span class="mini-label">GenRank.com 원문</span>${links}${report}</div>`;
+  }
+  function quizBlindBarsHTML(o, revealed) {
+    const bars = (o.blind?.bars || []).filter((b) => Number(b.value) > 0 || b.label === "공신력");
+    return `<span class="blind-bars">${bars.map((b) => `<span class="blind-bar-row">
+      <span class="bbr-label">${esc(b.label)}</span>
+      <span class="bbr-track"><i style="width:${Math.max(0, Number(b.value) || 0)}%;background:${esc(b.color || "#c8472b")}"></i></span>
+      ${revealed ? `<span class="bbr-val tabular">${esc(String(b.value ?? 0))}%</span>` : `<span class="bbr-val" aria-hidden="true">?</span>`}
+    </span>`).join("")}</span>`;
+  }
+  function quizOptionsHTML(q, answered, pickId) {
+    const isBlind = q.type === "blind-top";
+    return `<div class="quiz-options${isBlind ? " quiz-options-blind" : ""}" role="group" aria-label="선택지">
+      ${(q.options || []).map((o) => {
+        const isAns = answered && o.id === q.answer;
+        const isPick = answered && pickId === o.id;
+        const cls = `${answered ? (isAns ? " is-answer" : isPick ? " is-picked-wrong" : " is-dim") : ""}`;
+        if (isBlind) {
+          const b = o.blind || {};
+          return `<button type="button" class="quiz-option quiz-blind-opt${cls}" data-quiz-option="${esc(o.id)}"${answered ? " disabled" : ""}>
+            <span class="qo-blind-head">
+              <span class="qo-id">${esc(o.id.toUpperCase())}</span>
+              <span class="qo-text">${answered ? `후보 ${esc(o.id.toUpperCase())} = ${esc(o.name)}` : `후보 ${esc(o.id.toUpperCase())}`}</span>
+              ${answered ? `<span class="qo-auth-badge">공신력 ${esc(String(o.authPct))}%</span>` : ""}
+            </span>
+            <span class="blind-pop">AI 6곳 중 1위 <b>${esc(String(b.firstModels ?? 0))}곳</b> · 4주 순위 <b>${esc(String(b.rank ?? "–"))}위</b></span>
+            ${quizBlindBarsHTML(o, answered)}
+            ${isAns ? '<span class="qo-mark">정답</span>' : isPick ? '<span class="qo-mark wrong">내 선택</span>' : ""}
+          </button>`;
+        }
+        return `<button type="button" class="quiz-option${cls}" data-quiz-option="${esc(o.id)}"${answered ? " disabled" : ""}>
+          <span class="qo-id">${esc(o.id.toUpperCase())}</span>
+          <span class="qo-text">${esc(o.text)}</span>
+          ${isAns ? '<span class="qo-mark">정답</span>' : isPick ? '<span class="qo-mark wrong">내 선택</span>' : ""}
+        </button>`;
+      }).join("")}
+    </div>`;
+  }
+  function quizGradesHTML() {
+    const grades = quizBank()?.grades || [];
+    return `<div class="quiz-grades" aria-label="등급 체계">
+      <span class="mini-label">🎖 AI 낚시 판별력 등급 체계 (5라운드 정답 수)</span>
+      <div class="quiz-grade-grid">${grades.map((g) => `<div class="quiz-grade-card g-${esc(g.id)}">
+        <span class="qg-badge">${esc(g.emoji)} ${esc(g.id)}</span>
+        <b>${esc(g.name)}</b>
+        <small>${g.minCorrect >= 5 ? "5문제 모두 정답" : g.minCorrect === 0 ? "0~1문제 정답" : `${g.minCorrect}문제 정답`}</small>
+      </div>`).join("")}</div>
+    </div>`;
+  }
+  function quizSharedBannerHTML() {
+    const s = QUIZ.shared; if (!s) return "";
+    const type = s.weak ? quizTypeDef(s.weak) : null;
+    return `<div id="shared-result-banner" class="shared-banner" role="note">
+      <div class="shared-banner-main">
+        <span class="mini-label">친구가 공유한 AI 낚시 판별력 등급</span>
+        <p class="shared-grade"><span class="g-badge g-${esc(s.grade.id)}">${esc(s.grade.emoji)} ${esc(s.grade.id)}등급</span> <b>${esc(s.grade.name)}</b></p>
+        <p class="shared-meta">${esc(s.field.emoji)} ${esc(s.field.label)} 분야 · ${s.correct}/${s.total} 정답 · ${fmtInt(s.score)}점${type ? ` · 약점: ${esc(type.emoji)} ${esc(type.label)}` : " · 약점 없음"}</p>
+        <p class="shared-desc">${esc(type ? type.weakness : s.grade.desc)}</p>
+      </div>
+      <button type="button" class="btn btn-primary" data-quiz-share-start>🎮 나도 도전하기</button>
+    </div>`;
+  }
+  function quizIdleHTML() {
+    const bank = quizBank();
+    if (!bank || !(bank.questions || []).length) {
+      return `<div class="quiz-card quiz-missing"><div class="panel-title">퀴즈 뱅크를 불러오지 못했어요</div><p class="muted">data/quiz_bank.json을 읽지 못했어요. ‘다시 시도’를 누르거나 새로고침해 주세요.</p><button type="button" class="btn btn-primary" id="retry-load">다시 시도</button></div>`;
+    }
+    const q = quizStarter(QUIZ.field);
+    if (!q) return `<div class="quiz-card quiz-missing"><p class="muted">이 분야의 문제를 준비하지 못했어요.</p></div>`;
+    const type = quizTypeDef(q.type);
+    const fdef = quizFieldDef(QUIZ.field);
+    const rec = quizReadRecord();
+    const best = rec.best;
+    return `<div class="quiz-card" data-quiz-card data-quiz-phase="idle" data-question-id="${esc(q.id)}" data-quiz-type="${esc(q.type)}">
+      <div class="quiz-topline">
+        <span class="quiz-round-chip">ROUND <b>1</b> / 5</span>
+        <span class="quiz-type-chip type-${esc(q.type)}">${esc(type.emoji)} ${esc(type.label)}</span>
+        <span class="quiz-cat-chip">${esc(q.cat_emoji || "")} ${esc(q.cat_name)}</span>
+        <span class="quiz-best-chip">${best ? `🏅 내 최고 ${fmtInt(best.score)}점 · ${esc(best.grade)}등급 · 누적 ${rec.plays}판` : "첫 도전이에요"}</span>
+      </div>
+      <div class="quiz-field-row" role="group" aria-label="분야 선택">
+        <span class="quiz-field-label">분야 고르기</span>
+        ${(bank.fields || []).map((f) => `<button type="button" class="chip quiz-field-chip" data-quiz-field="${esc(f.id)}" aria-pressed="${f.id === QUIZ.field}">${esc(f.emoji)} ${esc(f.label)} <small>${f.count}</small></button>`).join("")}
+      </div>
+      <p class="quiz-field-desc">${esc(fdef.emoji)} <b>${esc(fdef.label)}</b> — ${esc(fdef.desc)}</p>
+      <h2 class="quiz-prompt">${esc(q.prompt)}</h2>
+      ${quizOptionsHTML(q, false, null)}
+      <p class="quiz-hint">선택지를 누르면 바로 시작! 정답 공개와 해설이 이어지고, 총 5라운드예요.</p>
+      <div class="quiz-rules" aria-label="게임 규칙">
+        <span class="rule-chip">🎯 5라운드</span>
+        <span class="rule-chip">🔥 콤보 점수 (최대 1,000점)</span>
+        <span class="rule-chip">⚡ 즉시 반전 해설</span>
+        <span class="rule-chip">🔗 GenRank.com 원문 링크</span>
+        <span class="rule-chip">📤 내 등급 카드 공유</span>
+      </div>
+      ${quizGradesHTML()}
+    </div>`;
+  }
+  function quizRoundHTML() {
+    const q = quizQuestionById(QUIZ.deck[QUIZ.i]);
+    if (!q) return quizIdleHTML();
+    const type = quizTypeDef(q.type);
+    const answered = QUIZ.phase === "answered";
+    const cur = answered ? QUIZ.picks[QUIZ.i] : null;
+    return `<div class="quiz-card${answered ? (cur && cur.correct ? " is-correct" : " is-wrong") : ""}" data-quiz-card data-quiz-phase="${esc(QUIZ.phase)}" data-question-id="${esc(q.id)}" data-quiz-type="${esc(q.type)}">
+      <div class="quiz-topline">
+        <span class="quiz-round-chip">ROUND <b>${QUIZ.i + 1}</b> / ${QUIZ.deck.length}</span>
+        <span class="quiz-type-chip type-${esc(q.type)}">${esc(type.emoji)} ${esc(type.label)}</span>
+        <span class="quiz-cat-chip">${esc(q.cat_emoji || "")} ${esc(q.cat_name)}</span>
+        <span class="quiz-score-chip">점수 <b>${fmtInt(QUIZ.score)}</b> · 콤보 <b>×${QUIZ.streak}</b></span>
+      </div>
+      <div class="quiz-progress" aria-hidden="true">${QUIZ.deck.map((_, k) => `<i class="${k < QUIZ.i || (k === QUIZ.i && answered) ? "done" : k === QUIZ.i ? "now" : ""}${QUIZ.picks[k] && !QUIZ.picks[k].correct ? " miss" : ""}"></i>`).join("")}</div>
+      <h2 class="quiz-prompt">${esc(q.prompt)}</h2>
+      ${quizOptionsHTML(q, answered, cur ? cur.optionId : null)}
+      ${answered && cur ? `<div class="quiz-feedback ${cur.correct ? "ok" : "bad"}" role="status">
+        <div class="qf-head">${cur.correct
+          ? `✅ 정답! <span class="qf-combo">🔥 콤보 ×${QUIZ.streak} · +${fmtInt(cur.gain)}점</span>`
+          : `❌ 아쉽! 정답은 <b>${esc(q.correctText)}</b> <span class="qf-combo muted">콤보 끊김</span>`}</div>
+        <div class="quiz-reveal-body">${quizRevealHTML(q)}</div>
+        <div class="qf-next"><button type="button" class="btn btn-primary" data-quiz-next>${QUIZ.i + 1 < QUIZ.deck.length ? "다음 라운드 →" : "🎉 내 판별력 등급 카드 보기"}</button></div>
+      </div>` : ""}
+    </div>`;
+  }
+  function quizResultHTML() {
+    const bank = quizBank();
+    const res = quizResultModel(QUIZ.picks, QUIZ.score, QUIZ.maxStreak, QUIZ.field);
+    const g = res.grade || { id: "D", name: "도전자", emoji: "🐣", tagline: "", desc: "" };
+    const f = quizFieldDef(res.field) || { emoji: "🎲", label: "전체 믹스" };
+    const type = res.weak ? quizTypeDef(res.weak) : null;
+    const perfect = bank?.perfect || { emoji: "🛡️", label: "완벽 방어형", weakness: "", prescription: "", prompt: "" };
+    const rx = type || perfect;
+    const rec = quizReadRecord();
+    const best = rec.best;
+    const review = QUIZ.picks.map((p, k) => {
+      const q = quizQuestionById(p?.qid); if (!q) return "";
+      const t = quizTypeDef(q.type);
+      const pickedOpt = (q.options || []).find((o) => o.id === p.optionId);
+      const ansOpt = (q.options || []).find((o) => o.id === q.answer);
+      const pickedText = q.type === "blind-top" ? `후보 ${String(p.optionId || "").toUpperCase()} = ${pickedOpt?.name || ""}` : (pickedOpt?.text || "");
+      const ansText = q.type === "blind-top" ? `후보 ${String(q.answer).toUpperCase()} = ${ansOpt?.name || ""}` : (ansOpt?.text || q.correctText || "");
+      return `<li class="review-item ${p.correct ? "ok" : "bad"}"><span class="rv-round">R${k + 1}</span> <span class="rv-type">${esc(t.emoji)} ${esc(t.label)}</span>
+        <b>${p.correct ? "정답" : "오답"}</b> — 내 선택: ${esc(pickedText)}${p.correct ? "" : ` / 정답: ${esc(ansText)}`}
+        <div class="rv-q">${esc(q.prompt)}</div>
+        <div class="rv-reveal">${quizRevealHTML(q)}</div></li>`;
+    }).join("");
+    return `<div class="quiz-card quiz-result g-${esc(g.id)}" data-quiz-card data-quiz-phase="done" data-grade="${esc(g.id)}">
+      <div class="result-head">
+        <div class="result-badge g-${esc(g.id)}" aria-hidden="true"><span class="rb-emoji">${esc(g.emoji)}</span><span class="rb-grade">${esc(g.id)}</span><span class="rb-label">등급</span></div>
+        <div class="result-title">
+          <span class="mini-label">내 AI 낚시 판별력 등급 카드</span>
+          <h2>${esc(g.id)}등급 · ${esc(g.name)}</h2>
+          <p class="result-tagline">${esc(g.tagline)}</p>
+          <p class="result-meta">${esc(f.emoji)} ${esc(f.label)} 분야 · <b>${res.correct}/${res.total}</b> 정답 · <b>${fmtInt(res.score)}</b>/1,000점 · 최고 콤보 ×${res.maxStreak}</p>
+        </div>
+      </div>
+      <p class="result-desc">${esc(g.desc)}</p>
+      <div class="result-types" aria-label="유형별 풀이 결과">
+        ${QUIZ_TYPES.filter((t) => res.byType[t]).map((t) => { const td = quizTypeDef(t); const b = res.byType[t]; return `<div class="rt-item${b.wrong ? " has-miss" : ""}">
+          <span class="rt-label">${esc(td.emoji)} ${esc(td.label)}</span>
+          <span class="rt-val tabular">${b.total - b.wrong}/${b.total} 정답</span>
+          <span class="rt-track"><i style="width:${Math.round((b.total - b.wrong) / b.total * 100)}%"></i></span>
+        </div>`; }).join("")}
+      </div>
+      <div class="result-rx">
+        <span class="mini-label">${type ? "🎯 개인 맞춤 약점 처방" : "🛡️ 만점 방어 처방"}</span>
+        <h3>${type ? `${esc(type.emoji)} 가장 많이 속은 함정 — ${esc(type.label)}` : `${esc(perfect.emoji)} ${esc(perfect.label)}`}</h3>
+        <p>${esc(rx.weakness || g.desc)}</p>
+        <p class="rx-advice"><b>처방:</b> ${esc(rx.prescription || "")}</p>
+        <div class="prompt-box">
+          <div class="prompt-head"><span>💬 AI에게 바로 써먹는 역질문 프롬프트</span><button type="button" class="btn btn-primary btn-sm" data-quiz-copy-prompt>프롬프트 복사</button></div>
+          <p class="prompt-text" id="quiz-prompt-text">${esc(rx.prompt || "")}</p>
+        </div>
+      </div>
+      <div class="result-actions">
+        <button type="button" class="btn btn-primary" data-quiz-share-link>🔗 내 등급 카드 링크 복사</button>
+        <button type="button" class="btn" data-quiz-share-native>📤 공유하기</button>
+        <button type="button" class="btn" data-quiz-restart>🔄 다시 풀기</button>
+        <button type="button" class="btn" data-quiz-field="all">🎲 다른 분야 도전</button>
+      </div>
+      <p class="result-record">🏅 내 최고 기록 — ${best ? `${fmtInt(best.score)}점 · ${esc(best.grade)}등급 (${esc(quizFieldDef(best.field)?.label || best.field)}, ${esc(quizShortTs(best.ts))})` : "–"} · 누적 ${rec.plays}판 · 이 브라우저(localStorage)에 저장</p>
+      <details class="result-review"><summary>이번 판 5문제·해설 다시 보기</summary><ol class="review-list">${review}</ol></details>
+      <p class="source-note">문제·선택지·정답·근거는 모두 <b>GenRank.com API v2</b> 스냅샷(${esc(weekChip(S.db.meta.week_start))})에서 자동 생성했어요. 점수·등급은 이 퀴즈 게임의 자체 산식이며 GenRank.com 공식 점수가 아닙니다. 출처: GenRank.com</p>
+    </div>`;
+  }
+  function quizAppHTML() {
+    if (QUIZ.phase === "done") return quizResultHTML();
+    if (QUIZ.phase === "playing" || QUIZ.phase === "answered") return quizRoundHTML();
+    return quizIdleHTML();
+  }
+  function refreshQuiz(opts = {}) {
+    const host = document.getElementById("quiz-app");
+    if (!host) { render(); return; }
+    host.innerHTML = quizAppHTML();
+    if (opts.scroll) {
+      const card = host.querySelector(".quiz-card") || host;
+      card.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }
+  function quizReset(field) {
+    QUIZ.phase = "idle"; QUIZ.deck = []; QUIZ.i = 0; QUIZ.picks = [];
+    QUIZ.streak = 0; QUIZ.maxStreak = 0; QUIZ.score = 0;
+    if (field) QUIZ.field = field;
+  }
+  function quizAnswer(optionId) {
+    if (!quizBank()) return;
+    if (QUIZ.phase === "idle") {
+      const prev = quizStarter(QUIZ.field);
+      if (!prev) return;
+      const deck = quizBuildDeck(QUIZ.field, `${Date.now()}:${Math.random()}:${QUIZ.field}`, prev.id);
+      QUIZ.deck = deck.length ? deck : [prev.id];
+      QUIZ.i = 0; QUIZ.picks = []; QUIZ.score = 0; QUIZ.streak = 0; QUIZ.maxStreak = 0;
+      QUIZ.phase = "playing";
+    }
+    if (QUIZ.phase !== "playing") return;
+    const q = quizQuestionById(QUIZ.deck[QUIZ.i]); if (!q) return;
+    const correct = optionId === q.answer;
+    let gain = 0;
+    if (correct) {
+      QUIZ.streak += 1;
+      QUIZ.maxStreak = Math.max(QUIZ.maxStreak, QUIZ.streak);
+      gain = 100 + Math.min(QUIZ.streak - 1, 4) * 50;
+      QUIZ.score += gain;
+    } else {
+      QUIZ.streak = 0;
+    }
+    QUIZ.picks[QUIZ.i] = { qid: q.id, optionId, correct, gain };
+    QUIZ.phase = "answered";
+    refreshQuiz();
+  }
+  function quizNext() {
+    if (QUIZ.phase !== "answered") return;
+    if (QUIZ.i + 1 < QUIZ.deck.length) {
+      QUIZ.i += 1; QUIZ.phase = "playing";
+      refreshQuiz({ scroll: true });
+      return;
+    }
+    QUIZ.phase = "done";
+    quizSaveRecord(quizResultModel(QUIZ.picks, QUIZ.score, QUIZ.maxStreak, QUIZ.field));
+    refreshQuiz({ scroll: true });
+  }
+  function quizSectionHTML() {
+    const meta = S.db?.meta || {};
+    const bank = quizBank();
+    return `
+    <section class="hero quiz-hero" id="quiz" aria-label="AI 낚시 판별력 퀴즈 게임">
+      <span class="eyebrow">GenRank.com API v2 · ${esc(weekChip(meta.week_start))} · 실제 데이터 퀴즈</span>
+      <h1>이 AI 추천,<br><em>광고 몇 %일까?</em></h1>
+      <p class="hero-sub">AI 6곳이 추천한 그 브랜드, 인용 출처는 <b>공식·언론</b>일까 <b>블로그·쇼핑몰</b>일까요? 5라운드 퀴즈로 AI 추천의 함정을 맞혀 보고, 내 <b>‘AI 낚시 판별력 등급’</b>을 확인해 보세요. 문제·해설·근거는 전부 GenRank.com의 실제 데이터예요.</p>
+      <p class="noscript-hint small muted">퀴즈 풀이·콤보 점수·등급 카드 공유는 JavaScript를 켜면 바로 동작해요. JavaScript가 없어도 첫 문제와 선택지·정답 해설·근거·GenRank.com 원문 링크는 아래에 그대로 있어요.</p>
+      ${quizSharedBannerHTML()}
+      <div id="quiz-app" class="quiz-app">${quizAppHTML()}</div>
+      <div class="stat-strip quiz-stats">
+        <div class="stat"><b>6곳</b><span>AI 서비스가 같은 질문에 답변</span></div>
+        <div class="stat"><b>${esc(String(meta.categories_included || 26))}개</b><span>심층 카테고리 · 312개 브랜드</span></div>
+        <div class="stat"><b>${esc(String(bank?.meta?.total_questions ?? "–"))}문항</b><span>실제 데이터에서 뽑은 퀴즈 뱅크</span></div>
+        <div class="stat"><b>5라운드</b><span>콤보 점수 · 즉시 해설 · 공유 카드</span></div>
+      </div>
+    </section>`;
+  }
+  function quizModeTabsHTML() {
+    return `<nav class="mode-tabs" aria-label="화면 모드 전환">
+      <a class="mode-tab is-active" href="#quiz">🎮 퀴즈 게임</a>
+      <a class="mode-tab" href="#brands">🔍 브랜드 팩트체크</a>
+      <a class="mode-tab" href="#/insights">📊 횡단 인사이트</a>
+      <a class="mode-tab" href="#/compare">⚖️ 비교 보관함</a>
+    </nav>`;
+  }
+
   /* ── 라우팅 ───────────────────────────────────────────── */
   function parseRoute() {
     const raw = location.hash || "#/";
-    if (raw === "#how") return { name: "home", scrollTo: "how" };
+    if (raw === "#how" || raw === "#quiz" || raw === "#brands") return { name: "home", scrollTo: raw.slice(1) };
     if (!raw.startsWith("#/")) return { name: "home" };
     const parts = raw.slice(2).split("/").filter((x) => x.length);
     if (parts[0] === "c" && parts[1]) {
@@ -1067,7 +1535,7 @@
       app.innerHTML = renderInsights();
       window.scrollTo(0, 0);
     } else {
-      document.title = "AI가 1위라는데 살까 말까? — 구매·방문 전 30초 광고 편향 팩트체크 | AI 추천 신뢰도 검증기";
+      document.title = HOME_TITLE;
       app.innerHTML = renderHome();
       if (route.scrollTo) {
         requestAnimationFrame(() => document.getElementById(route.scrollTo)?.scrollIntoView({ behavior: "smooth", block: "start" }));
@@ -1081,6 +1549,7 @@
   }
 
   /* ── 홈 ───────────────────────────────────────────────── */
+  const HOME_TITLE = "이 AI 추천, 광고 몇 %일까? — AI 낚시 판별력 퀴즈 & 팩트체크 게임 | GenRank.com 데이터";
   function renderHome() {
     const db = S.db;
     const meta = db.meta;
@@ -1090,10 +1559,18 @@
     const shown = S.group === "all" ? cats : cats.filter((c) => c.group === S.group);
 
     return `
-    <section class="hero">
-      <span class="eyebrow">GenRank.com API v2 · ${esc(weekChip(meta.week_start))}</span>
-      <h1>AI가 1위라는데,<br><em>살까 말까?</em></h1>
-      <p class="hero-sub">구매·방문 전 30초 <b>광고 편향 팩트체크 × 교차검증 도구</b> — ChatGPT·네이버 AI 브리핑·Claude·Gemini·구글 AI 개요·네이버 AI탭, AI 6곳이 <b>같은 질문</b>에 남긴 답변과 인용 출처를 역추적해 “이 추천이 <b>6곳의 합의</b>인지 <b>어떤 출처</b>에 기댄 추천인지” 신호등으로 알려드려요.</p>
+    ${quizSectionHTML()}
+
+    ${quizModeTabsHTML()}
+
+    <section class="section brands-intro" id="brands">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title"><span class="num">🔍</span>브랜드 팩트체크 — AI 추천 브랜드의 출처를 역추적</h2>
+          <p class="section-sub">퀴즈에서 궁금해진 브랜드를 검색해 30초 팩트체크로 이어 보세요. AI 6곳의 합의·인용 출처·4주 순위 흔들림을 ‘신뢰도 신호등’으로 보여주고, 구매 전 3단계 확인까지 안내해요.</p>
+        </div>
+        <span class="source-seal">출처: GenRank.com</span>
+      </div>
       ${searchWrapHTML()}
       <div class="quick-chips">
         <span class="qc-label">바로 검증해보기</span>
@@ -1103,12 +1580,6 @@
       <div class="moment-banner" role="note">
         <span class="moment-tag">이럴 때 쓰세요</span>
         <p><b>병원·보험·가전·사료 고를 때</b> — “AI가 1위라는데 광고 블로그만 베낀 건 아닐까?” 검색 한 번으로 <b>30초 만에 팩트체크</b>.</p>
-      </div>
-      <div class="stat-strip">
-        <div class="stat"><b>6곳</b><span>AI 서비스가 같은 질문에 답변</span></div>
-        <div class="stat"><b>${cats.length}개</b><span>생활 밀착 카테고리 심층 분석</span></div>
-        <div class="stat"><b>${meta.categories_total}개</b><span>GenRank 전체 카테고리 탐색</span></div>
-        <div class="stat"><b>4주</b><span>순위 흐름·방법론 변화까지 추적</span></div>
       </div>
     </section>
 
@@ -2468,6 +2939,49 @@
 
   function bindGlobalOnce() {
     document.addEventListener("click", (e) => {
+      /* ── v5 퀴즈 게임 ─────────────────────────────── */
+      const quizFieldBtn = e.target.closest("[data-quiz-field]");
+      if (quizFieldBtn) {
+        e.preventDefault();
+        quizReset(quizFieldBtn.dataset.quizField);
+        refreshQuiz({ scroll: true });
+        return;
+      }
+      const quizOpt = e.target.closest("[data-quiz-option]");
+      if (quizOpt && !quizOpt.disabled && !quizOpt.closest("[data-quiz-static]")) { e.preventDefault(); quizAnswer(quizOpt.dataset.quizOption); return; }
+      if (e.target.closest("[data-quiz-next]")) { e.preventDefault(); quizNext(); return; }
+      if (e.target.closest("[data-quiz-restart]")) { e.preventDefault(); quizReset(null); refreshQuiz({ scroll: true }); return; }
+      if (e.target.closest("[data-quiz-copy-prompt]")) {
+        e.preventDefault();
+        const el = document.getElementById("quiz-prompt-text");
+        copyText(el?.textContent || "", "역질문 프롬프트를 복사했어요. AI에게 그대로 붙여넣어 보세요.");
+        return;
+      }
+      if (e.target.closest("[data-quiz-share-link]")) {
+        e.preventDefault();
+        const m = quizResultModel(QUIZ.picks, QUIZ.score, QUIZ.maxStreak, QUIZ.field);
+        copyText(quizShareUrl(m), "내 등급 카드 링크를 복사했어요. 친구에게 보내 보세요.");
+        return;
+      }
+      if (e.target.closest("[data-quiz-share-native]")) {
+        e.preventDefault();
+        const m = quizResultModel(QUIZ.picks, QUIZ.score, QUIZ.maxStreak, QUIZ.field);
+        shareOrCopy(quizShareText(m, quizShareUrl(m)), "공유 링크를 복사했어요.");
+        return;
+      }
+      if (e.target.closest("[data-quiz-share-start]")) {
+        e.preventDefault();
+        const f = QUIZ.shared?.field?.id || "all";
+        quizReset(f);
+        QUIZ.shared = null;
+        try {
+          const cleanSearch = location.search.replace(/([?&])result=[^&]*/g, "$1").replace(/[?&]+$/, "").replace(/^&/, "?");
+          history.replaceState(null, "", location.pathname + cleanSearch + "#quiz");
+        } catch { /* ignore */ }
+        render();
+        requestAnimationFrame(() => document.getElementById("quiz")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+        return;
+      }
       if (e.target.closest("#check-edition-btn")) { e.preventDefault(); runEditionCheck({ manual: true }); return; }
       if (e.target.closest("#retry-load")) { e.preventDefault(); loadData(); return; }
       if (e.target.closest("#slow-retry")) { e.preventDefault(); hideSlowNotice(); loadData(); return; }
@@ -2665,6 +3179,7 @@
       app.innerHTML = `<div class="loading" role="status" aria-live="polite"><div class="loading-flower" aria-hidden="true">✿</div><p>GenRank.com 데이터를 불러오는 중…</p></div>`;
     }
     slowTimer = setTimeout(showSlowNotice, 1200);
+    const bankP = fetch(QUIZ_URL, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
     try {
       const res = await fetch(DATA_URL, { cache: "no-cache" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -2676,6 +3191,8 @@
     }
     hideSlowNotice();
     checkSlowDone();
+    S.quizBank = await bankP;
+    quizInitFromUrl();
     if (!trayReady) {
       trayReady = true;
       const shared = parseCompareParam();
@@ -2689,7 +3206,7 @@
       const target = STATIC_CAT ? `#/c/${encodeURIComponent(STATIC_CAT)}/summary`
         : STATIC_PAGE === "insights" ? "#/insights"
         : (S.trayShared && S.tray.length ? "#/compare" : "#/");
-      history.replaceState(null, "", target);
+      history.replaceState(null, "", location.pathname + location.search + target);
     }
     render();
     runEditionCheck();

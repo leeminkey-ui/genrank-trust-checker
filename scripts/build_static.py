@@ -36,8 +36,8 @@ CAT_DIR = ROOT / "c"
 SITE = "https://www.genrank.com/ko-kr"
 BASE_URL = "https://leeminkey-ui.github.io/genrank-trust-checker/"
 OG_IMAGE = BASE_URL + "og-image.png"
-OG_ALT = "AI 추천 신뢰도 검증기 — AI가 1위라고 추천한 그 브랜드, 근거는 어디서 왔을까요?"
-SITE_NAME = "AI 추천 신뢰도 검증기"
+OG_ALT = "이 AI 추천, 광고 몇 %일까? — AI 낚시 판별력 퀴즈 & 팩트체크 게임"
+SITE_NAME = "AI 낚시 판별력 퀴즈 & 팩트체크"
 TEAM = "꽃한소담"
 KST = timezone(timedelta(hours=9))
 
@@ -1277,6 +1277,8 @@ def head_block(*, title: str, desc: str, canonical: str, css_href: str, jsonld: 
 
 def topbar(root: str) -> str:
     home = f"{root}" if root else "#/"
+    quiz = f"{root}?field=all#quiz" if root else "#quiz"
+    brands = f"{root}#brands" if root else "#brands"
     how = f"{root}#how" if root else "#how"
     insights = f"{root}insights/" if root else "insights/"
     tray = f"{root}#/compare" if root else "#/compare"
@@ -1284,7 +1286,7 @@ def topbar(root: str) -> str:
 
   <header class="topbar">
     <div class="topbar-inner">
-      <a class="brand" href="{home}" aria-label="AI 추천 신뢰도 검증기 홈">
+      <a class="brand" href="{home}" aria-label="이 AI 추천, 광고 몇 %일까? 홈">
         <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
           <rect width="64" height="64" rx="16" fill="#C8472B"></rect>
           <g fill="#FFF6E8">
@@ -1295,11 +1297,13 @@ def topbar(root: str) -> str:
           <circle cx="32" cy="33" r="7" fill="#F2B544"></circle>
         </svg>
         <span class="brand-text">
-          <strong>AI 추천 신뢰도 검증기</strong>
-          <small>AI가 1위라는데 살까 말까? · 꽃한소담</small>
+          <strong>이 AI 추천, 광고 몇 %일까?</strong>
+          <small>AI 낚시 판별력 퀴즈 &amp; 팩트체크 · 꽃한소담</small>
         </span>
       </a>
       <div class="topbar-right">
+        <a class="topbar-link" href="{quiz}">🎮 퀴즈</a>
+        <a class="topbar-link" href="{brands}">🔍 팩트체크</a>
         <a class="topbar-link" href="{insights}">인사이트</a>
         <a class="topbar-link topbar-tray" href="{tray}" aria-label="관심 브랜드 보관함">보관함 <span class="tray-count" id="tray-count" hidden>0</span></a>
         <a class="topbar-link" href="{how}">판단 기준</a>
@@ -1315,8 +1319,8 @@ def footer(root: str, data_info: str) -> str:
     return f'''  <footer class="site-footer">
     <div class="footer-inner">
       <div class="footer-brand">
-        <strong>AI 추천 신뢰도 검증기</strong>
-        <p>병원·보험·가전·사료 고를 때 “AI가 1위라는데 광고 블로그만 베낀 건 아닐까?” 3초 만에 팩트체크.<br>GenRank.com이 매주 AI 서비스 6곳에 같은 질문을 하고 모은 답변·인용 데이터를 역추적합니다.</p>
+        <strong>이 AI 추천, 광고 몇 %일까? — AI 낚시 판별력 퀴즈 &amp; 팩트체크</strong>
+        <p>AI 6곳이 추천한 브랜드의 인용 출처를 5라운드 퀴즈로 맞혀 보고, 브랜드 신뢰도 리포트·3단계 팩트체크로 이어갑니다.<br>GenRank.com이 매주 AI 서비스 6곳에 같은 질문을 하고 모은 답변·인용 데이터를 역추적합니다.</p>
       </div>
       <div class="footer-links">
         <a href="https://www.genrank.com/ko-kr" target="_blank" rel="noopener">GenRank.com 홈 ↗</a>
@@ -1556,7 +1560,217 @@ def home_action_section() -> str:
     </section>'''
 
 
-def home_app_html(db) -> str:
+# ── v5: AI 낚시 판별력 퀴즈 (정적 프리렌더) ──────────────────────────────────
+import quiz_bank as qbank  # noqa: E402  (same directory as this script)
+
+HOME_TITLE = "이 AI 추천, 광고 몇 %일까? — AI 낚시 판별력 퀴즈 & 팩트체크 게임 | GenRank.com 데이터"
+HOME_DESC = (
+    "AI 6곳(ChatGPT·네이버 AI 브리핑·Claude·Gemini·구글 AI 개요·네이버 AI탭)이 추천한 브랜드의 인용 출처는 공식·언론일까 블로그·쇼핑몰일까? "
+    "5라운드 퀴즈로 AI 추천의 함정을 맞혀 보고 내 ‘AI 낚시 판별력 등급 카드’를 공유하세요. "
+    "GenRank.com API v2 26개 카테고리·312개 브랜드 실제 데이터로 문제·해설·근거를 만들고, 브랜드 신뢰도 리포트·구매 전 3단계 팩트체크·.ics 재확인 일정까지 이어집니다."
+)
+CAT_FIELD_MAP = {k: fd["id"] for fd in qbank.FIELD_DEFS if fd["cats"] for k in fd["cats"]}
+
+
+def safe_url(u: str) -> str:
+    u = str(u or "")
+    return u if u.startswith("https://") or u.startswith("http://") else "#"
+
+
+def quiz_type_def(bank, tid: str) -> dict:
+    return (bank.get("types") or {}).get(tid) or {"label": tid, "emoji": "❓", "weakness": "", "prescription": "", "prompt": ""}
+
+
+def quiz_field_def(bank, fid: str) -> dict:
+    fs = bank.get("fields") or []
+    return next((f for f in fs if f["id"] == fid), fs[0] if fs else {"id": "all", "label": "전체 믹스", "emoji": "🎲", "desc": ""})
+
+
+def quiz_q(bank, qid: str):
+    return next((q for q in (bank.get("questions") or []) if q["id"] == qid), None)
+
+
+def quiz_evidence_html(ev: dict) -> str:
+    if not ev or (not isinstance(ev.get("rows"), list) and not isinstance(ev.get("candidates"), list)):
+        return ""
+    if ev.get("kind") == "compare":
+        groups = []
+        for c in ev.get("candidates") or []:
+            rows = []
+            for r in c.get("rows") or []:
+                val = max(2, int(r.get("value") or 0))
+                rows.append(
+                    f'<div class="ev-row{" hl" if r.get("highlight") else ""}">'
+                    f'<span class="ev-label">{esc(r.get("label"))}</span>'
+                    f'<span class="ev-track"><i style="width:{val}%;background:{esc(r.get("color") or "#c8472b")}"></i></span>'
+                    f'<span class="ev-val tabular">{esc(r.get("value", 0))}{esc(r.get("unit") or "%")}</span></div>'
+                )
+            groups.append(f'<div class="ev-group"><h4>{esc(c.get("label"))}</h4>{"".join(rows)}</div>')
+        cap = f'<div class="ev-caption">{esc(ev.get("caption"))}</div>' if ev.get("caption") else ""
+        note = f'<p class="ev-note">{esc(ev.get("note"))}</p>' if ev.get("note") else ""
+        return f'<div class="quiz-evidence ev-compare">{cap}<div class="ev-groups">{"".join(groups)}</div>{note}</div>'
+    is_rank = ev.get("kind") == "rank"
+    rows = []
+    for r in ev.get("rows") or []:
+        val = max(2, int(r.get("barPct") if is_rank else r.get("value")) or 0)
+        sub = f'<small>{esc(r.get("sub"))}</small>' if r.get("sub") else ""
+        txt = r.get("text") or f'{r.get("value")}위' if is_rank else f'{r.get("value", 0)}{r.get("unit") or "%"}'
+        rows.append(
+            f'<div class="ev-row{" hl" if r.get("highlight") else ""}">'
+            f'<span class="ev-label">{esc(r.get("label"))}{sub}</span>'
+            f'<span class="ev-track"><i style="width:{val}%;background:{esc(r.get("color") or "#c8472b")}"></i></span>'
+            f'<span class="ev-val tabular">{esc(txt)}</span></div>'
+        )
+    cap = f'<div class="ev-caption">{esc(ev.get("caption"))}</div>' if ev.get("caption") else ""
+    note = f'<p class="ev-note">{esc(ev.get("note"))}</p>' if ev.get("note") else ""
+    return f'<div class="quiz-evidence ev-bars">{cap}{"".join(rows)}{note}</div>'
+
+
+def quiz_reveal_html(q: dict) -> str:
+    links = "".join(
+        f'<a class="link-chip" href="{esc(safe_url(l.get("url")))}" target="_blank" rel="noopener noreferrer">{esc(l.get("label"))} <span aria-hidden="true">↗</span></a>'
+        for l in (q.get("links") or [])
+    )
+    report = (f'<a class="link-chip" href="#/c/{esc(q.get("cat_key"))}">{esc(q.get("cat_name"))} 브랜드 팩트체크 →</a>'
+              if q.get("cat_key") else "")
+    return (f'<p class="reveal-text">{esc(q.get("reveal"))}</p>'
+            f'{quiz_evidence_html(q.get("evidence") or {})}'
+            f'<div class="reveal-links"><span class="mini-label">GenRank.com 원문</span>{links}{report}</div>')
+
+
+def quiz_blind_bars_html(o: dict, revealed: bool = False) -> str:
+    bars = [b for b in ((o.get("blind") or {}).get("bars") or []) if (b.get("value") or 0) > 0 or b.get("label") == "공신력"]
+    out = []
+    for b in bars:
+        val = max(0, int(b.get("value") or 0))
+        vtxt = f'{esc(b.get("value"))}%' if revealed else "?"
+        out.append(
+            f'<span class="blind-bar-row"><span class="bbr-label">{esc(b.get("label"))}</span>'
+            f'<span class="bbr-track"><i style="width:{val}%;background:{esc(b.get("color") or "#c8472b")}"></i></span>'
+            f'<span class="bbr-val tabular">{vtxt}</span></span>'
+        )
+    return f'<span class="blind-bars">{"".join(out)}</span>'
+
+
+def quiz_options_html(q: dict, answered: bool = False, pick_id: str | None = None) -> str:
+    is_blind = q.get("type") == "blind-top"
+    out = []
+    for o in q.get("options") or []:
+        oid = o.get("id", "")
+        is_ans = answered and oid == q.get("answer")
+        is_pick = answered and pick_id == oid
+        cls = (" is-answer" if is_ans else " is-picked-wrong" if is_pick else " is-dim") if answered else ""
+        dis = " disabled" if answered else ""
+        marks = ('<span class="qo-mark">정답</span>' if is_ans else
+                 '<span class="qo-mark wrong">내 선택</span>' if is_pick else "")
+        if is_blind:
+            b = o.get("blind") or {}
+            head_name = (f'후보 {esc(oid.upper())} = {esc(o.get("name"))}' if answered else f'후보 {esc(oid.upper())}')
+            auth_badge = f'<span class="qo-auth-badge">공신력 {esc(o.get("authPct"))}%</span>' if answered else ""
+            out.append(
+                f'<button type="button" class="quiz-option quiz-blind-opt{cls}" data-quiz-option="{esc(oid)}"{dis}>'
+                f'<span class="qo-blind-head"><span class="qo-id">{esc(oid.upper())}</span>'
+                f'<span class="qo-text">{head_name}</span>{auth_badge}</span>'
+                f'<span class="blind-pop">AI 6곳 중 1위 <b>{esc(b.get("firstModels", 0))}곳</b> · 4주 순위 <b>{esc(b.get("rank", "–"))}위</b></span>'
+                f'{quiz_blind_bars_html(o, answered)}{marks}</button>'
+            )
+        else:
+            out.append(
+                f'<button type="button" class="quiz-option{cls}" data-quiz-option="{esc(oid)}"{dis}>'
+                f'<span class="qo-id">{esc(oid.upper())}</span>'
+                f'<span class="qo-text">{esc(o.get("text"))}</span>{marks}</button>'
+            )
+    return f'<div class="quiz-options{" quiz-options-blind" if is_blind else ""}" role="group" aria-label="선택지">{"".join(out)}</div>'
+
+
+def quiz_grades_html(bank) -> str:
+    cards = []
+    for g in bank.get("grades") or []:
+        mc = g.get("minCorrect", 0)
+        rule = "5문제 모두 정답" if mc >= 5 else "0~1문제 정답" if mc == 0 else f"{mc}문제 정답"
+        cards.append(
+            f'<div class="quiz-grade-card g-{esc(g.get("id"))}">'
+            f'<span class="qg-badge">{esc(g.get("emoji"))} {esc(g.get("id"))}</span>'
+            f'<b>{esc(g.get("name"))}</b><small>{esc(rule)}</small></div>'
+        )
+    return ('<div class="quiz-grades" aria-label="등급 체계">'
+            '<span class="mini-label">🎖 AI 낚시 판별력 등급 체계 (5라운드 정답 수)</span>'
+            f'<div class="quiz-grade-grid">{"".join(cards)}</div></div>')
+
+
+def quiz_idle_static(bank, field: str = "all") -> str:
+    q = quiz_q(bank, (bank.get("starters") or {}).get(field))
+    if not q:
+        return '<div class="quiz-card quiz-missing"><div class="panel-title">퀴즈를 준비하지 못했어요</div></div>'
+    tdef = quiz_type_def(bank, q.get("type"))
+    fdef = quiz_field_def(bank, field)
+    chips = "".join(
+        f'<button type="button" class="chip quiz-field-chip" data-quiz-field="{esc(f.get("id"))}" aria-pressed="{"true" if f.get("id") == field else "false"}">'
+        f'{esc(f.get("emoji"))} {esc(f.get("label"))} <small>{f.get("count", 0)}</small></button>'
+        for f in (bank.get("fields") or [])
+    )
+    return f'''<div class="quiz-card" data-quiz-card data-quiz-phase="idle" data-question-id="{esc(q.get("id"))}" data-quiz-type="{esc(q.get("type"))}">
+      <div class="quiz-topline">
+        <span class="quiz-round-chip">ROUND <b>1</b> / 5</span>
+        <span class="quiz-type-chip type-{esc(q.get("type"))}">{esc(tdef.get("emoji"))} {esc(tdef.get("label"))}</span>
+        <span class="quiz-cat-chip">{esc(q.get("cat_emoji") or "")} {esc(q.get("cat_name"))}</span>
+        <span class="quiz-best-chip">첫 도전이에요</span>
+      </div>
+      <div class="quiz-field-row" role="group" aria-label="분야 선택">
+        <span class="quiz-field-label">분야 고르기</span>
+        {chips}
+      </div>
+      <p class="quiz-field-desc">{esc(fdef.get("emoji"))} <b>{esc(fdef.get("label"))}</b> — {esc(fdef.get("desc"))}</p>
+      <h2 class="quiz-prompt">{esc(q.get("prompt"))}</h2>
+      {quiz_options_html(q, False, None)}
+      <p class="quiz-hint">선택지를 누르면 바로 시작! 정답 공개와 해설이 이어지고, 총 5라운드예요.</p>
+      <div class="quiz-rules" aria-label="게임 규칙">
+        <span class="rule-chip">🎯 5라운드</span>
+        <span class="rule-chip">🔥 콤보 점수 (최대 1,000점)</span>
+        <span class="rule-chip">⚡ 즉시 반전 해설</span>
+        <span class="rule-chip">🔗 GenRank.com 원문 링크</span>
+        <span class="rule-chip">📤 내 등급 카드 공유</span>
+      </div>
+      {quiz_grades_html(bank)}
+      <details class="quiz-static-reveal">
+        <summary>정답·해설 미리보기 (스포일러 주의)</summary>
+        <div class="quiz-reveal-body">{quiz_reveal_html(q)}</div>
+      </details>
+    </div>'''
+
+
+def quiz_section_static(db, bank) -> str:
+    meta = db["meta"]
+    return f'''    <section class="hero quiz-hero" id="quiz" aria-label="AI 낚시 판별력 퀴즈 게임">
+      <span class="eyebrow">GenRank.com API v2 · {esc(week_chip(meta["week_start"]))} · 실제 데이터 퀴즈</span>
+      <h1>이 AI 추천,<br><em>광고 몇 %일까?</em></h1>
+      <p class="hero-sub">AI 6곳이 추천한 그 브랜드, 인용 출처는 <b>공식·언론</b>일까 <b>블로그·쇼핑몰</b>일까요? 5라운드 퀴즈로 AI 추천의 함정을 맞혀 보고, 내 <b>‘AI 낚시 판별력 등급’</b>을 확인해 보세요. 문제·해설·근거는 전부 GenRank.com의 실제 데이터예요.</p>
+      <p class="noscript-hint small muted">퀴즈 풀이·콤보 점수·등급 카드 공유는 JavaScript를 켜면 바로 동작해요. JavaScript가 없어도 첫 문제와 선택지·정답 해설·근거·GenRank.com 원문 링크는 아래에 그대로 있어요.</p>
+      <div id="quiz-app" class="quiz-app">{quiz_idle_static(bank, "all")}</div>
+      <div class="stat-strip quiz-stats">
+        <div class="stat"><b>6곳</b><span>AI 서비스가 같은 질문에 답변</span></div>
+        <div class="stat"><b>{len(db["categories"])}개</b><span>심층 카테고리 · 312개 브랜드</span></div>
+        <div class="stat"><b>{bank["meta"]["total_questions"]}문항</b><span>실제 데이터에서 뽑은 퀴즈 뱅크</span></div>
+        <div class="stat"><b>5라운드</b><span>콤보 점수 · 즉시 해설 · 공유 카드</span></div>
+      </div>
+    </section>'''
+
+
+def quiz_mode_tabs_static() -> str:
+    return '''    <nav class="mode-tabs" aria-label="화면 모드 전환">
+      <a class="mode-tab is-active" href="#quiz">🎮 퀴즈 게임</a>
+      <a class="mode-tab" href="#brands">🔍 브랜드 팩트체크</a>
+      <a class="mode-tab" href="insights/">📊 횡단 인사이트</a>
+      <a class="mode-tab" href="#/compare">⚖️ 비교 보관함</a>
+    </nav>'''
+
+
+def quiz_cta_link(cat_key: str) -> str:
+    fid = CAT_FIELD_MAP.get(cat_key, "all")
+    return f'<a class="btn btn-primary" href="../../?field={esc(fid)}#quiz">🎮 이 분야 퀴즈 풀어보기</a>'
+
+
+def home_app_html(db, bank) -> str:
     meta = db["meta"]
     baseline = baseline_quality(db)
     cats = list(db["categories"].values())
@@ -1572,10 +1786,18 @@ def home_app_html(db) -> str:
     chat_cat = db["categories"]["software-ai"]
     chat_ctx = compute_score(db, chat_cat, "chatgpt-2", baseline)
     return f'''
-    <section class="hero">
-      <span class="eyebrow">GenRank.com API v2 · {esc(week_chip(meta["week_start"]))}</span>
-      <h1>AI가 1위라는데,<br><em>살까 말까?</em></h1>
-      <p class="hero-sub">구매·방문 전 30초 <b>광고 편향 팩트체크 × 교차검증 도구</b> — ChatGPT·네이버 AI 브리핑·Claude·Gemini·구글 AI 개요·네이버 AI탭, AI 6곳이 <b>같은 질문</b>에 남긴 답변과 인용 출처를 역추적해 “이 추천이 <b>6곳의 합의</b>인지 <b>어떤 출처</b>에 기댄 추천인지” 신호등으로 알려드려요.</p>
+    {quiz_section_static(db, bank)}
+
+    {quiz_mode_tabs_static()}
+
+    <section class="section brands-intro" id="brands">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title"><span class="num">🔍</span>브랜드 팩트체크 — AI 추천 브랜드의 출처를 역추적</h2>
+          <p class="section-sub">퀴즈에서 궁금해진 브랜드를 검색해 30초 팩트체크로 이어 보세요. AI 6곳의 합의·인용 출처·4주 순위 흔들림을 ‘신뢰도 신호등’으로 보여주고, 구매 전 3단계 확인까지 안내해요.</p>
+        </div>
+        <span class="source-seal">출처: GenRank.com</span>
+      </div>
       {search_wrap_static()}
       <div class="quick-chips">
         <span class="qc-label">바로 검증해보기</span>
@@ -1590,12 +1812,6 @@ def home_app_html(db) -> str:
       <div class="moment-banner" role="note">
         <span class="moment-tag">이럴 때 쓰세요</span>
         <p>{USAGE_MOMENT}.</p>
-      </div>
-      <div class="stat-strip">
-        <div class="stat"><b>6곳</b><span>AI 서비스가 같은 질문에 답변</span></div>
-        <div class="stat"><b>{len(cats)}개</b><span>생활 밀착 카테고리 심층 분석</span></div>
-        <div class="stat"><b>{meta["categories_total"]}개</b><span>GenRank 전체 카테고리 탐색</span></div>
-        <div class="stat"><b>4주</b><span>순위 흐름·방법론 변화까지 추적</span></div>
       </div>
     </section>
 
@@ -1918,6 +2134,7 @@ def category_page(db, cat, baseline) -> str:
         </div>
         <p class="verdict-sentence">{verdict_text(ctx)}</p>
         <div class="verdict-links">
+          {quiz_cta_link(key)}
           {ext_link(genrank_entity(top["slug"]), "GenRank.com에서 이 브랜드 보기", "btn btn-ghost")}
           {ext_link(genrank_cat(key), "GenRank.com 전체 순위 보기", "btn btn-ghost")}
           <a class="btn btn-ghost" href="../../">홈에서 다른 카테고리 검색</a>
@@ -2189,14 +2406,14 @@ def build_og_image(db) -> None:
     for dx, dy in [(0, -18), (18, -6), (12, 16), (-12, 16), (-18, -6)]:
         d.ellipse([bx + dx - 8, by + dy - 8, bx + dx + 8, by + dy + 8], fill=(255, 246, 232))
     d.ellipse([bx - 8, by - 8, bx + 8, by + 8], fill=gold)
-    d.text((bx + 54, by - 30), "AI 추천 신뢰도 검증기", font=f_brand, fill=ink)
-    d.text((bx + 54, by + 6), "꽃한소담 · GenRank.com 데이터", font=f_small, fill=ink2)
+    d.text((bx + 54, by - 30), "이 AI 추천, 광고 몇 %일까?", font=f_brand, fill=ink)
+    d.text((bx + 54, by + 6), "AI 낚시 판별력 퀴즈 & 팩트체크 · 꽃한소담", font=f_small, fill=ink2)
 
     # headline
-    d.text((94, 168), "AI가 1위라고 추천한 그 브랜드,", font=f_title, fill=ink)
-    d.text((94, 238), "근거는 어디서 왔을까요?", font=f_title2, fill=accent)
-    d.text((96, 314), "병원·보험·가전·사료 고를 때 — “AI가 1위라는데 광고 블로그만 베낀 건 아닐까?”", font=f_sub, fill=ink2)
-    d.text((96, 348), "AI 6곳의 합의와 인용 출처를 3초 만에 팩트체크 · 신뢰도 신호등", font=f_sub, fill=ink2)
+    d.text((94, 168), "이 AI 추천, 광고 몇 %일까?", font=f_title, fill=ink)
+    d.text((94, 238), "AI 낚시 판별력 퀴즈 & 팩트체크", font=f_title2, fill=accent)
+    d.text((96, 314), "AI 6곳이 추천한 브랜드, 인용 출처는 공식·언론일까 블로그·쇼핑몰일까?", font=f_sub, fill=ink2)
+    d.text((96, 348), "5라운드 퀴즈 · 즉시 해설 · 내 판별력 등급 카드 공유 · GenRank.com 실제 데이터", font=f_sub, fill=ink2)
 
     # traffic light (right side)
     lx, ly = 1010, 250
@@ -2208,14 +2425,14 @@ def build_og_image(db) -> None:
         if i == 1:
             d.ellipse([lx - 30, yy - 30, lx + 30, yy + 30], fill=(120, 96, 36))
         d.ellipse([lx - 22, yy - 22, lx + 22, yy + 22], fill=fill)
-    d.text((lx - 48, ly + 108), "노란불 · 교차 확인", font=f_small, fill=ink2)
+    d.text((lx - 48, ly + 108), "신뢰도 신호등", font=f_small, fill=ink2)
 
     # example chips
     chips = [
-        ("ChatGPT 73점 · 노란불", accent),
-        ("blog.naver.com 인용 43%", ink),
-        ("공신력 출처 0%", ink),
-        ("genrank.com 전체 인용 4위", green),
+        ("ROUND 1/5 · 🪤 광고 블로그 함정", accent),
+        ("'ChatGPT' 공신력 출처 0%", ink),
+        ("S등급 인간 팩트체커", green),
+        ("GenRank.com API v2 · 26개 카테고리", ink),
     ]
     x, y = 96, 412
     for label, col in chips:
@@ -2273,28 +2490,44 @@ def replace_block(text: str, start: str, end: str, content: str) -> str:
 def build_home(db) -> None:
     meta = db["meta"]
     raw = INDEX.read_text(encoding="utf-8")
-    title = "AI가 1위라는데 살까 말까? — 구매·방문 전 30초 광고 편향 팩트체크 | AI 추천 신뢰도 검증기"
-    desc = (
-        "AI가 1위라는데 살까 말까? 구매·방문 전 30초 광고 편향 팩트체크 × 교차검증 도구. "
-        "GenRank.com API v2 데이터로 ChatGPT·네이버 AI 브리핑·Claude·Gemini·구글 AI 개요·네이버 AI탭 "
-        "AI 6곳의 합의와 인용 출처를 역추적해 신뢰도 신호등으로 보여주고, 소비자24·식품안전나라·금감원 파인·심평원·다나와·네이버 쇼핑·네이버 지도 딥링크로 3단계 팩트체크와 .ics 재확인 일정까지 이어줍니다."
-    )
+    title = HOME_TITLE
+    desc = HOME_DESC
+    bank = qbank.build_quiz_bank(db, baseline=baseline_quality(db), compute_score_fn=compute_score)
+    starter = quiz_q(bank, (bank.get("starters") or {}).get("all")) or bank["questions"][0]
+    accepted = next((o for o in starter["options"] if o["id"] == starter["answer"]), starter["options"][0])
     jsonld = {
         "@context": "https://schema.org",
         "@graph": [
             {
                 "@type": "WebApplication",
-                "name": SITE_NAME,
+                "name": "이 AI 추천, 광고 몇 %일까? — AI 낚시 판별력 퀴즈",
+                "alternateName": "AI 추천 신뢰도 검증기 · GenRank 신뢰도 팩트체크",
                 "url": BASE_URL,
                 "description": desc,
-                "applicationCategory": "UtilitiesApplication",
+                "applicationCategory": "GameApplication",
                 "operatingSystem": "Web",
                 "inLanguage": "ko",
-                "browserRequirements": "Requires JavaScript for search; static report readable without it",
+                "browserRequirements": "Requires JavaScript for the interactive quiz; first question and static report readable without it",
                 "image": {"@type": "ImageObject", "url": OG_IMAGE, "width": 1200, "height": 630},
                 "offers": {"@type": "Offer", "price": "0", "priceCurrency": "KRW"},
                 "publisher": {"@type": "Organization", "name": TEAM},
                 "isBasedOn": {"@type": "WebSite", "name": "GenRank.com", "url": "https://www.genrank.com/ko-kr"},
+            },
+            {
+                "@type": "Quiz",
+                "name": "AI 낚시 판별력 퀴즈 — 이 AI 추천, 광고 몇 %일까?",
+                "about": {"@type": "Thing", "name": "AI 추천의 인용 출처와 광고 편향"},
+                "educationalUse": "팩트체크 학습 · 미디어 리터러시",
+                "isBasedOn": {"@type": "WebSite", "name": "GenRank.com", "url": "https://www.genrank.com/ko-kr"},
+                "hasPart": [
+                    {
+                        "@type": "Question",
+                        "eduQuestionType": "Multiple choice",
+                        "text": starter["prompt"],
+                        "suggestedAnswer": [{"@type": "Answer", "text": o["text"]} for o in starter["options"]],
+                        "acceptedAnswer": {"@type": "Answer", "text": accepted["text"]},
+                    }
+                ],
             },
             {
                 "@type": "ItemList",
@@ -2312,7 +2545,7 @@ def build_home(db) -> None:
     }
     head = head_block(title=title, desc=desc, canonical=BASE_URL, css_href="styles.css", jsonld=jsonld)
     raw = replace_block(raw, "<!-- STATIC:HEAD:START -->", "<!-- STATIC:HEAD:END -->", head)
-    raw = replace_block(raw, "<!-- STATIC:APP:START -->", "<!-- STATIC:APP:END -->", home_app_html(db))
+    raw = replace_block(raw, "<!-- STATIC:APP:START -->", "<!-- STATIC:APP:END -->", home_app_html(db, bank))
     raw = replace_block(raw, "<!-- STATIC:FOOTER:START -->", "<!-- STATIC:FOOTER:END -->",
                         f'<span id="footer-data-info">{esc(data_info_text(db))}</span>')
     INDEX.write_text(raw, encoding="utf-8")
@@ -2323,6 +2556,8 @@ def main() -> None:
     db = json.loads(SNAP.read_text(encoding="utf-8"))
     baseline = baseline_quality(db)
 
+    bank = qbank.write_quiz_bank(db, baseline=baseline, compute_score_fn=compute_score)
+    print(f"✓ data/quiz_bank.json ({bank['meta']['total_questions']} questions · fields {len(bank['fields'])})")
     build_home(db)
 
     if CAT_DIR.exists():

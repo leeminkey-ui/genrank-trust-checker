@@ -1,16 +1,18 @@
-# 🔍 AI가 1위라는데 살까 말까? — 구매·방문 전 30초 광고 편향 팩트체크
+# 🎮 이 AI 추천, 광고 몇 %일까? — AI 낚시 판별력 퀴즈 & 팩트체크 게임
 
 > **AI 추천 신뢰도 검증기** · GenRank.com 개발 공모전 2027 · 개발 트랙 · 팀 꽃한소담
 > 배포: <https://leeminkey-ui.github.io/genrank-trust-checker/> (GitHub Pages, 정적 파일 · API 키·로그인·설치 없음)
 
 ## 1. 서비스 소개
 
-“AI가 1위라고 추천한 그 브랜드, 정말 사도 될까요?”
-ChatGPT·네이버 AI 브리핑·Claude·Gemini·구글 AI 개요·네이버 AI탭 — **AI 6곳이 같은 질문에 남긴 실제 답변과 인용 출처**를 역추적해, 그 추천이 *6곳의 합의*인지 *어떤 출처에 기댄 추천인지* **신뢰도 신호등**으로 보여주고, 구매·방문 직전에 할 일을 **3단계 팩트체크**로 이어 주는 도구입니다.
+“**이 AI 추천, 광고 몇 %일까?**” — AI 6곳(ChatGPT·네이버 AI 브리핑·Claude·Gemini·구글 AI 개요·네이버 AI탭)이 추천한 브랜드의 **인용 출처를 추적해 만든 실제 데이터 퀴즈 게임**입니다. 첫 화면부터 실제 문제가 나오고, 5라운드를 풀면 내 정답률·틀린 함정 유형에 따라 **사람마다 다른 ‘AI 낚시 판별력 등급 카드’**와 **맞춤 역질문 프롬프트**가 생성됩니다. 공유 링크(`?result=…`)로 친구에게 내 등급을 보여 주고 “나도 도전하기”로 이어집니다.
 
-- **누구를 위해**: 병원·보험·가전·사료·은행·카페처럼 돈을 쓰기 직전 “AI가 1등이라는데 광고 블로그만 베낀 건 아닐까?” 싶은 순간의 소비자.
-- **무엇을 하나**: 첫 화면에서 바로 검색 → 신뢰점수·신호등·4개 신호(합의도 30% · 출처 품질 30% · 다양성 15% · 4주 안정성 25%) → ① 공공데이터·공식 확인처 딥링크로 교차확인 ② 체크리스트(localStorage)로 진행률·최종 판단 ③ 다음 주 재확인 일정(.ics)·검증 요약 공유. 관심 브랜드 최대 3개를 저장해 주간 순위 변동을 추적하고 나란히 비교합니다.
-- **데이터**: **출처: GenRank.com** — GenRank.com API v2 (한국어 지수, 2026-52주 · 2026-12-20 측정 · 방법론 v7.2 · 심층 26개 카테고리 · 312개 브랜드 · 전체 카테고리 622개). 이 앱의 “신뢰점수”는 GenRank.com 공식 점수가 아닌 자체 산식이며, 산식·한계는 화면에 항상 공개합니다.
+퀴즈 아래 **🔍 브랜드 팩트체크**에서는 v4의 검증 도구를 그대로 씁니다: 브랜드/카테고리 검색 → 신뢰도 신호등(합의도 30% · 출처 품질 30% · 다양성 15% · 4주 안정성 25%) → ① 공공데이터·공식 확인처 딥링크 ② 체크리스트(localStorage) ③ 다음 주 재확인 일정(.ics)·요약 공유, 관심 브랜드 저장 & 주간 변동 추적, 나란히 비교, 횡단 인사이트.
+
+- **누구를 위해**: 병원·보험·가전·사료·은행·카페처럼 돈을 쓰기 직전 “AI가 1등이라는데 광고 블로그만 베낀 건 아닌가?” 싶은 소비자. 게임처럼 먼저 함정을 맞혀 보고, 궁금해진 브랜드는 팩트체크 리포트로 이어 봅니다.
+- **무엇을 하나 (퀴즈)**: 첫 화면의 실제 문제 → 선택지를 누르면 즉시 정답/오답·콤보 점수·반전 해설·근거 막대그래프·**개별 GenRank.com 원문 링크**(`/ko-kr/e/{slug}` · `/ko-kr/c/{key}` · `/ko-kr/q/{slug}`) → 5라운드 뒤 개인화 등급 카드(S~D 5등급)·약점 처방·역질문 프롬프트 복사·공유 링크/Web Share·localStorage 최고 기록. 분야는 전체 믹스 / 병원·건강 / 금융·보험 / 가전·쇼핑 / 카페·외식·서비스 중 선택.
+- **문제 유형 (4종)**: ① 광고 블로그 함정 맞히기(브랜드의 공신력 출처 비율 %) ② 블라인드 진짜 1위 고르기(브랜드명을 가린 두 후보의 출처 분포로 더 믿을 만한 쪽) ③ AI 편향 주범 찾기(카테고리별로 블로그·쇼핑몰·SNS·커뮤니티 비중이 가장 높은 AI) ④ 4주 급상승 미스터리(비교 가능한 3주 사이 10계단 이상 급등한 브랜드의 해석).
+- **데이터**: **출처: GenRank.com** — GenRank.com API v2 (한국어 지수, 2026-52주 · 2026-12-20 측정 · 방법론 v7.2 · 심층 26개 카테고리 · 312개 브랜드 · 전체 카테고리 622개). 문제·선택지·정답·해설·근거는 모두 `data/genrank_snapshot.json`에서 `scripts/quiz_bank.py`가 자동 생성한 **64문항** 뱅크(`data/quiz_bank.json`)이며, 유형별 정답과 근거는 화면에서 항상 공개합니다. “신뢰점수”·퀴즈 점수/등급은 GenRank.com 공식 점수가 아닌 자체 산식이며, 산식·한계는 화면에 공개합니다.
 
 ## 2. 로컬 실행 방법
 
@@ -20,15 +22,18 @@ cd projects/genrank-trust-checker
 # ① 정적 서버로 열기 (file:// 은 JSON fetch가 막힘)
 python3 -m http.server 8000        # → http://localhost:8000
 
-# ② 스냅샷으로 정적 HTML 전체 재생성 (index.html · c/{key}/ ×26 · insights/index.html · sitemap.xml · og-image.png)
+# ② 퀴즈 뱅크만 만들기 (선택 — build_static.py가 자동으로 함께 생성)
+python3 scripts/quiz_bank.py         # → data/quiz_bank.json (64문항)
+
+# ③ 스냅샷으로 정적 HTML 전체 재생성 (data/quiz_bank.json · index.html · c/{key}/ ×26 · insights/index.html · sitemap.xml · og-image.png)
 python3 scripts/build_static.py
 
-# ③ GenRank.com API v2 로 스냅샷(data/genrank_snapshot.json) 갱신 — API 키는 환경변수로만
+# ④ GenRank.com API v2 로 스냅샷(data/genrank_snapshot.json) 갱신 — API 키는 환경변수로만
 GENRANK_API_KEY="<발급 키>" python3 scripts/fetch_data.py            # 캐시 사용
 GENRANK_API_KEY="<발급 키>" python3 scripts/fetch_data.py --refresh  # 강제 재수집 (주간 갱신)
 GENRANK_API_KEY="<발급 키>" python3 scripts/fetch_data.py --check-new-week  # 새 주차 확인만 (exit 0 새 주차 / 1 최신 / 2 오류)
 
-# ④ 검증
+# ⑤ 검증
 python3 scripts/verify_data.py     # 스냅샷 무결성 + API 키(grk_…) 유출 0 검사
 ```
 
@@ -54,6 +59,36 @@ Base: `https://www.genrank.com/api/v2` · 모든 요청에 `language=ko` · `Aut
 | 12 | `GET /entities/{id}/overview?language=ko` | 상위 3개 브랜드의 엔티티 개요(설명·공식 사이트·브랜드 언급 답변의 인용 출처·함께 언급되는 브랜드·주간 추이) |
 
 - API는 26개 심층 카테고리에 대해 첫 구축 시 약 239회 호출합니다(응답은 `.cache/api/`에 캐시, 호출 간격 2.1초). GenRank.com 안내대로 **CORS 헤더가 없어 브라우저에서 직접 호출하지 않습니다**.
+
+---
+
+## v5에서 새로 만든 것 — 🎮 "이 AI 추천, 광고 몇 %일까?" 퀴즈형 팩트체크 게임 (독창성 개편)
+
+v3 재심사에서 독창성 0/10점(“브랜드 검색→리포트 형식이 다른 참가작과 겹침 · 누가 들어와도 같은 결과 · 공유할 반전이 없음”)이었던 점을 뒤집기 위해, **첫 화면 자체를 퀴즈 게임으로 바꿨습니다.** v4의 검색·팩트체크·인사이트·보관함은 퀴즈 아래 `#brands` 이하에 그대로 남아 있습니다.
+
+### ① 첫 화면 = 퀴즈 게임 (정적 HTML에도 프리렌더링)
+- `<title>`·`<h1>`: **“이 AI 추천, 광고 몇 %일까? — AI 낚시 판별력 퀴즈 & 팩트체크 게임”**. 히어로 아래 `#quiz-app`에 **첫 번째 실제 문제(‘ChatGPT’ 공신력 출처 비율 %)와 선택지 4개**, 분야 선택 칩 5개, 규칙 5개, 등급 체계 5장, `<details>` 정답·해설 미리보기(근거 막대 + GenRank 원문 링크)가 **정적 HTML에 그대로** 들어 있습니다. JSON-LD에 `Quiz`/`Question` 스키마 추가.
+- **분야 선택 → 5라운드**: `전체 믹스(64문항)` / `병원·건강(15)` / `금융·보험(14)` / `가전·쇼핑(17)` / `카페·외식·서비스(16)`. 분야 칩을 누르면 미리보기 문제가 그 분야 문제로 바뀌고, 선택지를 누르면 바로 시작해 4개 유형을 모두 포함한 5문제 덱을 출제합니다(1라운드 = 미리보기 문제, 2~5라운드 셔플).
+- **문제 유형 4종** (모두 스냅샷 실데이터에서 자동 생성, 정답 위치는 섞음):
+  - 🪤 **광고 블로그 함정형** — 브랜드 엔티티 출처 `sources`(최근 4주·상위 10개 도메인)로 공신력(공공·언론·백과·공식) 비율을 % 선택지 4개로 맞히기. 공식 홈페이지 도메인은 v4와 같은 규칙으로 ‘공식 사이트’로 재분류.
+  - 🕵️ **블라인드 진짜 1위형** — 같은 카테고리 상위 3개 브랜드 중 공신력 비율 차이가 5%p 이상인 두 후보를 A/B로 가려 이름·%를 숨기고, AI 1위 지목 수·출처 분포 막대만 보여 준 뒤 “공신력 출처가 더 두터운 쪽”을 고르게 함.
+  - 🤖 **AI 편향 주범형** — 카테고리 `citations.types`로 AI 6곳 각각의 블로그·쇼핑몰·SNS·커뮤니티(portal+shopping+social+community) 비중을 계산해, 보기 4곳 중 가장 높은 AI를 맞히기(1·2위 차이 3%p 미만 카테고리는 출제 제외).
+  - 📈 **4주 급상승 미스터리형** — `history`에서 **같은 방법론 대버전으로 비교 가능한 최근 3주**(v7.0~7.2) 사이 10계단 이상 급등한 브랜드(예: 한경희 HEVS-D100 66위→12위, 54계단)의 순위 흐름 막대와 4주 안정성 산식(예: 0점)·카테고리 인용 편중을 보여 주고 “반짝 급등인가 진짜 상승인가”를 고르게 함. 4주 전(v4.3) 주는 비교에서 제외했다고 해설에 명시.
+
+### ② 매 라운드 즉시 반전 해설 + 근거 막대 + 개별 GenRank.com 원문 링크
+- 답을 고르면 즉시 ✅/❌, **콤보 점수**(정답 100점 + 연속 정답마다 +50, 최대 1,000점), 정답 위치 표시, 해설 문단, **근거 막대그래프**(출처 유형 비중 / 두 후보 비교 / AI별 비중 / 3주 순위 흐름), **GenRank.com 원문 링크**(브랜드 `/ko-kr/e/{slug}`, 카테고리 `/ko-kr/c/{key}`, 질문 `/ko-kr/q/{slug}`)와 이 앱의 브랜드 팩트체크 링크를 표시합니다.
+- 라운드 진행 막대(정답 초록·오답 빨강), 남은 라운드/점수/콤보 칩, 키보드 접근 가능한 `<button>` 선택지.
+
+### ③ 개인화된 결과 — 사람마다 다른 ‘AI 낚시 판별력 등급 카드’
+- 등급 5종: 🏆 **S 인간 팩트체커**(5/5) · 🔍 **A 깐깐한 의심러**(4/5) · 🤔 **B 블로그 반신반의러**(3/5) · 🙈 **C AI 순수 맹신러**(1~2/5) · 🐣 **D AI 추천 순정파**(0/5).
+- 정답률·점수·최고 콤보·선택 분야 + **유형별 정답률**(광고 블로그 함정형/블라인드 진짜 1위형/AI 편향 주범 찾기형/4주 급상승 미스터리형)을 바 차트로 보여 주고, **가장 많이 틀린 유형**을 기준으로 약점 설명·처방·**그 유형에 맞는 역질문 프롬프트**(복사 버튼)를 생성합니다. 5/5 만점이면 “완벽 방어형” 처방과 방어용 프롬프트를 줍니다.
+- **공유**: `?result=v1_{등급}_{정답수}_5_{분야}_{약점유형|none}_{점수}#quiz` 링크 복사, Web Share(없으면 클립보드), 같은 판 5문제·해설 다시 보기. 공유 링크를 열면 상단에 **등급 요약 배너**(등급·분야·정답 수·점수·약점)와 **“🎮 나도 도전하기”** 버튼이 뜨고, 누르면 그 분야로 새 게임이 시작됩니다.
+- **기록**: `localStorage` `genrank.quiz.v1`에 최고 점수·등급, 누적 판 수, 최근 10판 기록을 저장하고 첫 화면·결과 카드에 “내 최고 기록”으로 표시합니다.
+- **딥링크**: `?field=health#quiz`처럼 분야를 지정해 열 수 있고, 26개 카테고리 정적 페이지의 `🎮 이 분야 퀴즈 풀어보기` 버튼이 해당 분야로 연결합니다.
+
+### ④ v4 기능 유지 + 모드 탭
+- 상단·홈의 모드 탭: `🎮 퀴즈 게임`(#quiz) · `🔍 브랜드 팩트체크`(#brands) · `📊 횡단 인사이트`(#/insights) · `⚖️ 비교 보관함`(#/compare). `#brands` 이하에 v4의 검색창·`#empty-state`·`#slow-loading-banner`·`#error-banner`·`#retry-load`·`#hype`·`#track`·주목 리포트·합의 요약·3단계 팩트체크·인사이트·비교 가이드·26개 카테고리·Action Next·판단 기준이 그대로 있습니다.
+- `scripts/fetch_data.py --check-new-week`, `scripts/weekly_update.sh`, `c/{key}/index.html` 26개, `insights/index.html` 유지.
 
 ---
 
@@ -169,19 +204,21 @@ git add -A && git commit -m "data: GenRank 주간 에디션 갱신" && git push 
 
 ```
 genrank-trust-checker/
-├── index.html                  # 정적 프리렌더 홈 (검색창·과대포장 주의·주간 변동·3단계 팩트체크·상태 배너)
+├── index.html                  # 정적 프리렌더 홈 (첫 퀴즈 문제·선택지·규칙·등급 체계 + 검색·팩트체크·상태 배너)
 ├── insights/index.html         # 횡단 인사이트 정적 페이지 (개별 GenRank 링크)
-├── c/{key}/index.html          # 26개 카테고리 정적 페이지 (팩트체크·Action Next·개별 링크·JSON-LD)
-├── styles.css                  # 한지·단청 주홍 에디토리얼 반응형 스타일 (+ v4 컴포넌트)
-├── app.js                      # 라우터·신뢰도 산식·보관함·인사이트·3단계 팩트체크·.ics·최신 주차 확인 (의존성 0)
+├── c/{key}/index.html          # 26개 카테고리 정적 페이지 (퀴즈 CTA·팩트체크·Action Next·개별 링크·JSON-LD)
+├── styles.css                  # 한지·단청 주홍 에디토리얼 반응형 스타일 (+ v4·v5 퀴즈 컴포넌트)
+├── app.js                      # 라우터·퀴즈 게임·신뢰도 산식·보관함·인사이트·3단계 팩트체크·.ics·최신 주차 확인 (의존성 0)
 ├── og-image.png                # 공유 썸네일 1200×630
 ├── sitemap.xml · robots.txt    # 검색 노출용 (28 URL)
 ├── data/
-│   └── genrank_snapshot.json   # GenRank.com API v2 스냅샷 (meta.schedule 포함)
+│   ├── genrank_snapshot.json   # GenRank.com API v2 스냅샷 (meta.schedule 포함)
+│   └── quiz_bank.json          # 퀴즈 뱅크 64문항 (분야 5 · 유형 4 · 등급 5 · 처방/프롬프트) — 스냅샷에서 자동 생성
 ├── scripts/
 │   ├── fetch_data.py           # 스냅샷 생성 (--refresh, --check-new-week, 캐시·속도 제한·재개)
+│   ├── quiz_bank.py            # 스냅샷 → data/quiz_bank.json 생성 (문제·정답·근거·GenRank 링크)
 │   ├── weekly_update.sh        # 주간 자동 갱신 (새 주차일 때만 refresh→verify→build→commit→push)
-│   ├── build_static.py         # SSG: 홈·인사이트·카테고리 26p·sitemap·robots·og-image 생성
+│   ├── build_static.py         # SSG: quiz_bank.json·홈·인사이트·카테고리 26p·sitemap·robots·og-image 생성
 │   ├── verify_data.py          # 스냅샷 무결성·키 유출 검사
 │   └── explore.py              # 탐색용 축소 캐시 클라이언트 (개발 보조)
 ├── LICENSE (MIT)
@@ -190,15 +227,18 @@ genrank-trust-checker/
 
 ---
 
-## 검증 (v4, 2026-12-26 KST)
+## 검증 (v5, 2026-12-26 KST)
 
-- `python3 scripts/verify_data.py` — ✓ snapshot OK (API 키 0). `python3 scripts/build_static.py` — index.html 86KB · `c/{key}/` ×26 · `insights/index.html` 38KB · sitemap 28 URL.
-- `python3 scripts/fetch_data.py --check-new-week` — 실제 `/runs` 호출: `UP_TO_DATE snapshot=2026-12-20 latest_completed=2026-12-20` (exit 1). 키 없이 실행 시 exit 2.
-- **Playwright 헤드리스 Chromium v4 테스트** (`.cache/test_v4.py` · `.cache/smoke_v4.py`, 데스크톱 1280px·모바일 390px, 콘솔/페이지 오류 0) — **ALL PASS**:
-  - 정적 HTML(JavaScript 끔): 홈의 검색창·`#empty-state`(추천 키워드·초기화)·`#slow-loading-banner`·`#error-banner`(+`#retry-load`) DOM 존재, `#hype` 6개(GenRank 브랜드·카테고리 링크 12+), `#track`, `#featured` 6카드(카테고리·1위 브랜드·질문 GenRank 링크), `#consensus-summary`(엔티티·카테고리 링크), `#example` 3단계 팩트체크(딥링크 7종 브랜드 쿼리 포함·체크박스 3·.ics·공유 버튼), `#browse` 26개(각 GenRank 링크), 비교 예시 표 11행(주간 변동·GenRank 원문 행), `#action` 3카드.
-  - 정적 `c/software-ai/`: 3단계 팩트체크(브랜드 쿼리 딥링크)·상태 배너 DOM·개별 GenRank 링크(엔티티·카테고리·질문 5+)·canonical.
-  - 정적 `insights/`: 만장일치·변동·편향 표 + GenRank 엔티티/카테고리 링크.
-  - JS 동작: 검색 0건 `#empty-state` 표시→‘검색어 지우기’로 해제, 검색 결과의 GenRank 링크, 체크리스트 1/3→‘교차확인 필요’→3/3 ‘안심 구매’→새로고침 유지, `.ics` 다운로드(`genrank-recheck-chatgpt-2-2026-12-29.ics`, `DTSTART:20261229T000000Z`, `SUMMARY`·`VALARM`), 요약 복사, ‘최신 주차 확인’ → “최신 주차예요 — 스냅샷 2026-52주…”, 보관함 저장→`#track` 변동 표시→`#/compare` 11행, 느린 응답(2.6초 지연) 시 `#slow-loading-banner` 표시→로딩 후 숨김, 로드 실패 시 `#error-banner` 표시(정적 리포트 유지)→‘다시 시도’로 복구, 26개 카테고리 정적 점수 = JS 점수(불일치 0), 모바일 390px 4개 화면 가로 넘침 없음.
+- `python3 scripts/quiz_bank.py` — ✓ `data/quiz_bank.json` 64문항 (전체 64 / 병원·건강 15 / 금융·보험 14 / 가전·쇼핑 17 / 카페·외식·서비스 16 · 유형 4종 모두 분야별 1문항 이상 · 경고 0).
+- `python3 scripts/verify_data.py` — ✓ snapshot OK (API 키 0). `python3 scripts/build_static.py` — `data/quiz_bank.json` · index.html 94KB(첫 문제·선택지 4·규칙·등급 5 포함) · `c/{key}/` ×26 · `insights/index.html` 39KB · sitemap 28 URL · og-image.
+- `python3 scripts/fetch_data.py --check-new-week` — 실제 `/runs` 호출 `UP_TO_DATE snapshot=2026-12-20 latest_completed=2026-12-20` (exit 1, v4와 동일).
+- **Playwright 헤드리스 Chromium v5 테스트** (`.cache/test_v5.py`, 257개 체크, 데스크톱 1280px·모바일 390px, 콘솔/페이지 오류 0) — **ALL PASS**:
+  - 정적 HTML(JS 끔): 새 title·h1, `#quiz` 첫 실제 문제(‘ChatGPT’ 공신력 출처 %)·선택지 4·분야 칩 5·규칙 5·등급 5장·`<details>` 정답 해설·근거 막대·GenRank 브랜드/카테고리 링크, 모드 탭 4, JSON-LD `WebApplication`+`Quiz`+`Question`+`ItemList`, v4 섹션 전부 유지(검색창·`#empty-state`·배너 2종·`#hype` 6·`#track`·`#featured` 6·합의 표·3단계 팩트체크 딥링크 7종·체크박스 3·`.ics`·`#insights` 3·비교 표 11행·카테고리 26·`#action` 3·`#how`).
+  - 정적 `c/services-health-checkup/`: `🎮 이 분야 퀴즈 풀어보기` → `?field=health#quiz`; `c/software-ai/` → `?field=all#quiz`; `insights/` 유지.
+  - JS 퀴즈: 분야 칩 선택→미리보기 문제 교체, 5라운드 완주(문제 유형 4종 모두 출제·고유 5문제), 매 라운드 정답/오답 피드백·콤보 점수·근거 막대·GenRank 원문 링크·블라인드 비교 2그룹, S등급(5/5·1,000점·완벽 방어형)·D등급(0/5·약점 처방)·A등급(병원·건강 4/5·AI 편향 주범 찾기형 처방+전용 프롬프트) 3판이 서로 다른 결과 카드와 공유 토큰 생성, 프롬프트 복사·공유 링크 복사(`?result=v1_S_5_5_all_none_1000#quiz`), `localStorage` 최고 기록·누적 판수 유지, 결과 카드 5문제 해설 다시 보기(GenRank 링크 15개).
+  - 공유 링크 `?result=v1_A_4_5_health_ai-bias_750#quiz`: 등급 요약 배너(등급·분야·4/5·750점·약점 유형·설명) + `나도 도전하기` → 배너 제거·URL 파라미터 정리·병원·건강 분야로 새 게임 시작. `?field=money#quiz` 딥링크도 동작.
+  - v4 회귀: 검색·0건 `#empty-state`→초기화, 체크리스트 3/3 ‘안심 구매’ 저장, `.ics` 다운로드(`DTSTART:20261229T000000Z`·`VEVENT`·`VALARM`), 요약 복사, 보관함 저장→`#track`→`#/compare`, 느린 응답 시 `#slow-loading-banner` 표시→숨김, 로드 실패 시 `#error-banner`→`다시 시도` 복구.
+  - 모바일 390px: 퀴즈 첫 화면·결과 카드 가로 넘침 0, 콘솔 오류 0.
 
 ## 한계와 다음 단계
 
@@ -208,6 +248,7 @@ genrank-trust-checker/
 - **방법론 버전**: 최근 4주 중 첫 주는 v4.3으로 대형 버전이 달라 순위 비교에서 제외했습니다.
 - **딥링크는 각 기관의 검색 URL 규격에 의존**: 기관이 검색 URL을 바꾸면 링크가 기본 페이지로 열릴 수 있습니다(버튼은 항상 클릭 가능한 공식 도메인 링크).
 - **자동 배포 없음**: GitHub Actions 워크플로를 추가하지 않았으므로 갱신은 로컬 cron/수동 실행으로 합니다.
+- **퀴즈 뱅크의 범위**: 64문항은 2026-52주 스냅샷의 상위 3개 브랜드 엔티티 출처(브랜드별), 최신 1주 카테고리 인용 유형(AI 편향), 같은 대버전 최근 3주 순위(급등)에서만 생성합니다. 브랜드별 출처가 없는 브랜드는 블라인드·블로그 함정 문제로 출제하지 않습니다. 점수(콤보)·등급은 게임용 자체 산식이며 GenRank.com 공식 점수가 아닙니다.
 
 ## 라이선스
 
