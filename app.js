@@ -1063,6 +1063,10 @@
     return a;
   }
   function quizPool(field) { return (quizBank()?.questions || []).filter((q) => (q.fields || []).includes(field)); }
+  function quizFieldForCat(catKey) {
+    const f = (quizBank()?.fields || []).find((x) => Array.isArray(x.cats) && x.cats.includes(catKey));
+    return f ? f.id : "all";
+  }
   function quizStarter(field = QUIZ.field) {
     const bank = quizBank(); if (!bank) return null;
     const sid = (bank.starters || {})[field];
@@ -2136,6 +2140,7 @@
         </div>
         <p class="verdict-sentence">${verdictText(ctx)}</p>
         <div class="verdict-links">
+          <a class="btn btn-primary" href="#quiz" data-quiz-goto-field="${esc(quizFieldForCat(cat.key))}">🎮 이 분야 퀴즈 풀어보기</a>
           ${extLink(genrankEntity(slug), "GenRank.com에서 이 브랜드 보기", "btn btn-ghost")}
           ${ctx.provenance.scope === "brand" && (cat.brands[slug]?.website)
             ? extLink("https://" + cat.brands[slug].website, "공식 사이트 확인", "btn btn-ghost")
@@ -2940,6 +2945,14 @@
   function bindGlobalOnce() {
     document.addEventListener("click", (e) => {
       /* ── v5 퀴즈 게임 ─────────────────────────────── */
+      const quizGo = e.target.closest("[data-quiz-goto-field]");
+      if (quizGo) {
+        e.preventDefault();
+        quizReset(quizGo.dataset.quizGotoField || "all");
+        if (location.hash === "#quiz") render();
+        else location.hash = "#quiz";
+        return;
+      }
       const quizFieldBtn = e.target.closest("[data-quiz-field]");
       if (quizFieldBtn) {
         e.preventDefault();
