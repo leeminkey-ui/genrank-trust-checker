@@ -159,7 +159,7 @@
     <div class="topbar-inner">
       <a class="brand" href="../../" aria-label="이 AI 추천, 광고 몇 %일까? 홈">
         <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
-          <rect width="64" height="64" rx="16" fill="#C8472B"></rect>
+          <rect width="64" height="64" rx="16" fill="#C2401F"></rect>
           <g fill="#FFF6E8">
             <circle cx="32" cy="18" r="8"></circle><circle cx="45" cy="29" r="8"></circle>
             <circle cx="40" cy="46" r="8"></circle><circle cx="24" cy="46" r="8"></circle>
@@ -169,12 +169,13 @@
         </svg>
         <span class="brand-text">
           <strong>이 AI 추천, 광고 몇 %일까?</strong>
-          <small>AI 낚시 판별력 퀴즈 &amp; 팩트체크 · 꽃한소담</small>
+          <small>주간 AI 블라인드스팟 챌린지 · 30초 자가진단 · 꽃한소담</small>
         </span>
       </a>
       <div class="topbar-right">
-        <a class="topbar-link" href="../../?field=all#quiz">🎮 퀴즈</a>
-        <a class="topbar-link" href="../../#brands">🔍 팩트체크</a>
+        <a class="topbar-link" href="../../?field=all#quiz">주간 챌린지</a>
+        <a class="topbar-link" href="../../#diagnose">30초 진단</a>
+        <a class="topbar-link" href="../../#brands">팩트체크</a>
         <a class="topbar-link" href="../../insights/">인사이트</a>
         <a class="topbar-link topbar-tray" href="../../#/compare" aria-label="관심 브랜드 보관함">보관함 <span class="tray-count" id="tray-count" hidden>0</span></a>
         <a class="topbar-link" href="../../#how">판단 기준</a>
@@ -182,6 +183,14 @@
         <span class="source-seal" aria-label="출처: GenRank.com">출처: GenRank.com</span>
       </div>
     </div>
+    <nav class="topbar-mobile" aria-label="주요 메뉴">
+      <a href="../../?field=all#quiz">주간 챌린지</a>
+      <a href="../../#diagnose">30초 진단</a>
+      <a href="../../#brands">팩트체크</a>
+      <a href="../../insights/">인사이트</a>
+      <a href="../../#/compare">보관함</a>
+      <a href="../../#how">판단 기준</a>
+    </nav>
   </header>
 
   <div id="app-status" class="app-status">
@@ -243,7 +252,7 @@
         </div>
         <p class="verdict-sentence">AI 6곳 중 <b>1곳</b>이 1위로 꼽았고, <b>3곳</b>이 상위 3위 안에 넣었어요. 이 브랜드를 언급한 답변의 인용 출처 중 공공·언론·백과·공식 사이트 비중은 <b>0%</b>, 출처 품질은 전체 GenRank 지수 평균의 <b>0.84배</b>예요. 최다 인용 도메인은 <b>blog.naver.com</b>(<b>30%</b>)이고, 실효 출처는 <b>6.5곳</b>이에요. 최근 3주 순위 변동은 평균 <b>0.0계단</b>, <b>3주 연속 1위</b>. (11/29 에디션은 방법론 v4.3로 비교 기준이 달라 제외)</p>
         <div class="verdict-links">
-          <a class="btn btn-primary" href="../../?field=food#quiz">🎮 이 분야 퀴즈 풀어보기</a>
+          <a class="btn btn-primary" href="../../?field=food#quiz"><svg class="ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/></svg> 이 분야 이번 주 챌린지 풀어보기</a>
           <a class="btn btn-ghost" href="https://www.genrank.com/ko-kr/e/여기어때" target="_blank" rel="noopener noreferrer">GenRank.com에서 이 브랜드 보기 <span aria-hidden="true">↗</span></a>
           <a class="btn btn-ghost" href="https://www.genrank.com/ko-kr/c/services-travel-booking" target="_blank" rel="noopener noreferrer">GenRank.com 전체 순위 보기 <span aria-hidden="true">↗</span></a>
           <a class="btn btn-ghost" href="../../">홈에서 다른 카테고리 검색</a>
@@ -365,12 +374,7 @@
           <p class="panel-sub">최근 4주 · 상위 10개 도메인 기준. 공신력 출처 = 공공 + 언론 + 참고 자료 + 공식 사이트. 상위 3개 브랜드만 브랜드별 개요가 제공되어, 그 외 브랜드는 카테고리 전체 답변의 출처로 대신 계산합니다.</p>
         </div>
       </div>
-      <div class="quality-cards">
-        <div class="qcard"><small>공신력 출처 비중</small><b>0%</b><span>공공·언론·백과·공식</span></div>
-        <div class="qcard"><small>전체 지수 평균 대비</small><b>0.84배</b><span>평균 = 50점 환산</span></div>
-        <div class="qcard"><small>실효 출처 수</small><b>6.5곳</b><span>1 ÷ Σ(비중²)</span></div>
-        <div class="qcard"><small>최다 도메인 집중</small><b>30%</b><span>blog.naver.com</span></div>
-      </div>
+      <p class="qledger"><b>공신력 출처 비중 0%</b> <span>공공·언론·백과·공식</span> · 전체 지수 평균 대비 <b>0.84배</b> <span>(평균 = 50점 환산)</span> · 실효 출처 <b>6.5곳</b> <span>1 ÷ Σ(비중²)</span> · 최다 도메인 집중 <b>30%</b> <span>blog.naver.com</span></p>
       <div class="heat-wrap" style="margin-top:12px">
         <table class="compare-table">
           <thead><tr><th>#</th><th>인용 도메인</th><th>유형</th><th>답변 수</th><th>비중</th></tr></thead>

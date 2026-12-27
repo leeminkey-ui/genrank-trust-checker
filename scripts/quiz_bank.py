@@ -28,22 +28,22 @@ LOW_TYPES = ("portal", "shopping", "social", "community")
 # ── field (분야) definitions ─────────────────────────────────────────────────
 FIELD_DEFS = [
     {
-        "id": "all", "label": "전체 믹스", "emoji": "🎲",
+        "id": "all", "label": "전체 믹스", "icon": "grid",
         "desc": "26개 카테고리 · 312개 브랜드에서 골고루 출제",
         "cats": None,
     },
     {
-        "id": "health", "label": "병원·건강", "emoji": "🩺",
+        "id": "health", "label": "병원·건강", "icon": "pulse",
         "desc": "건강검진센터 · 치과 · 비타민·영양제",
         "cats": ["services-health-checkup", "services-health-dental", "products-health-vitamins"],
     },
     {
-        "id": "money", "label": "금융·보험", "emoji": "💰",
+        "id": "money", "label": "금융·보험", "icon": "card",
         "desc": "은행 · 신용카드 · 보험",
         "cats": ["services-financial-banks", "services-financial-creditcards", "services-financial-insurance"],
     },
     {
-        "id": "devices", "label": "가전·쇼핑", "emoji": "🛒",
+        "id": "devices", "label": "가전·쇼핑", "icon": "bag",
         "desc": "청소기·정수기·매트리스·컴퓨터·스마트폰·이커머스·뷰티",
         "cats": [
             "products-home-vacuums", "products-home-mattresses", "products-home-water-purifiers",
@@ -52,7 +52,7 @@ FIELD_DEFS = [
         ],
     },
     {
-        "id": "food", "label": "카페·외식·서비스", "emoji": "☕",
+        "id": "food", "label": "카페·외식·서비스", "icon": "cup",
         "desc": "외식·카페·커피·호텔·여행·헬스·정비·스터디카페",
         "cats": [
             "services-restaurant-brands", "places-cafes", "products-food-coffee",
@@ -67,28 +67,28 @@ EXTRA_CATS = ["software-ai", "services-telecom-mobile", "content-tv", "products-
 # ── type (문제 유형) definitions ─────────────────────────────────────────────
 TYPE_DEFS = {
     "blog-trap": {
-        "label": "광고 블로그 함정형", "short": "블로그 함정", "emoji": "🪤",
+        "label": "광고 블로그 함정형", "short": "블로그 함정", "icon": "doc",
         "desc": "AI가 추천한 브랜드, 인용 출처의 공신력 비율 맞히기",
         "weakness": "AI가 추천한 브랜드의 출처가 블로그·쇼핑몰에 쏠려 있어도 ‘추천이니 괜찮겠지’ 하고 넘어가기 쉬워요.",
         "prescription": "추천을 받으면 점수보다 ‘이 AI가 인용한 출처가 어디인지’부터 확인하세요. 공공·언론·백과·공식 사이트 같은 공신력 출처가 10% 미만이면 일단 노란불 이상으로 보고, 공식 홈페이지·공공 데이터로 교차확인한 뒤 결정하세요.",
         "prompt": "방금 추천한 브랜드의 근거를 다시 확인해줘. ① 답변에 인용한 출처를 공공·언론·공식 사이트와 블로그·쇼핑몰로 나눠 비중을 보여주고, ② 공신력 출처가 10% 미만이면 먼저 그 사실을 알려줘. 그다음 공식 자료로 교차확인할 항목을 3개만 정리해줘.",
     },
     "blind-top": {
-        "label": "블라인드 진짜 1위형", "short": "블라인드 비교", "emoji": "🕵️",
+        "label": "블라인드 진짜 1위형", "short": "블라인드 비교", "icon": "eye",
         "desc": "브랜드명을 가린 두 후보의 출처 분포로 더 믿을 만한 쪽 고르기",
         "weakness": "AI 6곳이 많이 꼽았다는 인기만 보고 ‘근거도 탄탄하겠지’ 하고 고르기 쉬워요.",
         "prescription": "‘AI가 몇 곳에서 1위로 꼽았나’와 ‘그 답변이 어떤 출처를 인용했나’는 별개예요. 두 후보를 비교할 때는 인기 순위보다 공신력 출처(공공·언론·백과·공식) 비중과 최다 인용 도메인을 먼저 보세요.",
         "prompt": "방금 추천한 1위 브랜드말고, 대안 후보 2~3개를 함께 비교해줘. 각 후보의 ① AI 추천 빈도와 ② 인용 출처 유형(공신력 vs 블로그·쇼핑몰) 비중, ③ 가장 많이 인용된 도메인을 표로 보여주고, 공신력 출처가 가장 두터운 후보를 따로 표시해줘.",
     },
     "ai-bias": {
-        "label": "AI 편향 주범 찾기형", "short": "AI 편향", "emoji": "🤖",
+        "label": "AI 편향 주범 찾기형", "short": "AI 편향", "icon": "cpu",
         "desc": "카테고리별로 블로그·쇼핑몰을 가장 많이 베낀 AI 찾기",
         "weakness": "AI마다 인용하는 출처 취향이 전혀 다른데, ‘AI가 추천하면 다 비슷하겠지’ 하고 넘어가기 쉬워요.",
         "prescription": "같은 질문이라도 AI마다 인용하는 출처가 달라요. 네이버 AI 브리핑·네이버 AI탭·구글 AI 개요는 포털·블로그 비중이 높은 경우가 많으니, 답변을 받으면 어느 AI의 답인지와 그 답변의 인용 출처를 함께 확인하세요.",
         "prompt": "이 카테고리 추천에 대해 각 AI(네이버 AI 브리핑·네이버 AI탭·ChatGPT·Gemini·구글 AI 개요·Claude)가 인용한 출처 유형(포털·블로그 / 쇼핑·커뮤니티 / 공공·언론)을 구분해서 보여주고, 블로그·쇼핑몰 비중이 높은 AI를 먼저 표시해줘. 그 AI의 답변은 신뢰도를 낮게 표시해줘.",
     },
     "surge": {
-        "label": "4주 급상승 미스터리형", "short": "순위 급등 착시", "emoji": "📈",
+        "label": "4주 급상승 미스터리형", "short": "순위 급등 착시", "icon": "trend",
         "desc": "짧은 기간 순위가 급등한 브랜드, 믿을 만한 변화인지 판별",
         "weakness": "단기간 순위가 뛴 브랜드를 ‘요즘 뜨는 제품’이라며 신뢰 상승으로 오해하기 쉬워요.",
         "prescription": "순위 급등은 ‘AI 답변에서 갑자기 자주 언급됐다’는 뜻일 뿐, 근거가 좋아졌다는 뜻은 아니에요. GenRank 4주 안정성(순위 흔들림)과 인용 출처 유형을 함께 보고, 2~3주 이상 순위가 유지되는지 확인한 뒤 판단하세요.",
@@ -97,26 +97,26 @@ TYPE_DEFS = {
 }
 
 PERFECT_DEF = {
-    "label": "완벽 방어형", "emoji": "🛡️",
+    "label": "완벽 방어형", "icon": "shield",
     "weakness": "이번 5라운드에서는 어떤 함정에도 흔들리지 않았어요.",
     "prescription": "지금처럼 ‘추천 = 근거’로 바로 넘기지 말고, 출처 유형과 인기·순위 변동을 나눠서 보는 습관을 유지하세요. 실제 구매 전에는 공식 홈페이지·공공 데이터로 한 번 더 확인하면 완벽해요.",
     "prompt": "추천받은 브랜드들의 인용 출처를 공공·언론·공식 사이트와 블로그·쇼핑몰로 나눠 비중을 보여주고, 공신력 출처가 10% 미만인 후보는 표시해줘. 그다음 공식 홈페이지·소비자24·식품안전나라에서 확인할 항목을 3개만 정리해줘.",
 }
 
 GRADES = [
-    {"id": "S", "name": "인간 팩트체커", "emoji": "🏆", "minCorrect": 5,
+    {"id": "S", "name": "인간 팩트체커", "minCorrect": 5,
      "tagline": "AI 추천의 함정을 5라운드 모두 꿰뚫었어요!",
      "desc": "광고 블로그 함정·인기 맹신·AI 편향·순위 착시를 전부 간파했어요. 이 판별력이면 AI가 1위라고 해도 근거부터 확인할 수 있겠어요."},
-    {"id": "A", "name": "깐깐한 의심러", "emoji": "🔍", "minCorrect": 4,
+    {"id": "A", "name": "깐깐한 의심러", "minCorrect": 4,
      "tagline": "한 끗 차이로 S등급! 거의 모든 함정을 꿰뚫었어요.",
      "desc": "출처와 인기, 순위 변동을 잘 구분하고 있어요. 약점 하나만 보완하면 어떤 추천이 와도 흔들리지 않겠어요."},
-    {"id": "B", "name": "블로그 반신반의러", "emoji": "🤔", "minCorrect": 3,
+    {"id": "B", "name": "블로그 반신반의러", "minCorrect": 3,
      "tagline": "절반 이상은 꿰뚫지만, 아직 블로그 함정에 흔들려요.",
      "desc": "AI 추천을 무비판적으로 믿지는 않지만, 출처가 블로그·쇼핑몰에 쏠린 브랜드의 함정에 자주 속아요."},
-    {"id": "C", "name": "AI 순수 맹신러", "emoji": "🙈", "minCorrect": 1,
+    {"id": "C", "name": "AI 순수 맹신러", "minCorrect": 1,
      "tagline": "AI 추천을 꽤 곧이곧대로 믿는 편이에요.",
      "desc": "‘AI가 1위로 꼽았으니 믿을 만하다’는 말에 쉽게 흔들려요. 출처와 순위 흐름을 함께 보는 습관이 필요해요."},
-    {"id": "D", "name": "AI 추천 순정파", "emoji": "🐣", "minCorrect": 0,
+    {"id": "D", "name": "AI 추천 순정파", "minCorrect": 0,
      "tagline": "이번엔 모두 아쉬웠어요. 이제 함정 보는 법을 배웠어요!",
      "desc": "AI가 추천한 브랜드의 출처가 어디서 왔는지 아직 낯설어요. 맞춤 처방과 역질문 프롬프트로 한 번 더 도전해 보세요."},
 ]
@@ -342,7 +342,7 @@ def q_blog_trap(db_meta, baseline, cat, brand, ctx) -> dict:
     return {
         "id": f"blog-trap:{cat['key']}:{brand['slug']}",
         "type": "blog-trap",
-        "cat_key": cat["key"], "cat_name": cat["name"], "cat_emoji": cat.get("emoji", ""),
+        "cat_key": cat["key"], "cat_name": cat["name"],
         "brand": brand["name"], "brand_slug": brand["slug"],
         "prompt": prompt,
         "options": options,
@@ -429,7 +429,7 @@ def q_blind_top(cat, a, b, ctx_a, ctx_b, flip: bool = False) -> dict:
     return {
         "id": f"blind-top:{cat['key']}:{a['slug']}:{b['slug']}",
         "type": "blind-top",
-        "cat_key": cat["key"], "cat_name": cat["name"], "cat_emoji": cat.get("emoji", ""),
+        "cat_key": cat["key"], "cat_name": cat["name"],
         "brand": correct_brand["name"], "brand_slug": correct_brand["slug"],
         "prompt": prompt,
         "options": options,
@@ -531,7 +531,7 @@ def q_ai_bias(db, cat) -> dict | None:
     return {
         "id": f"ai-bias:{cat['key']}",
         "type": "ai-bias",
-        "cat_key": cat["key"], "cat_name": cat["name"], "cat_emoji": cat.get("emoji", ""),
+        "cat_key": cat["key"], "cat_name": cat["name"],
         "brand": None, "brand_slug": None,
         "prompt": (f"‘{cat['name']}’ 카테고리에서 AI가 인용한 출처 중 블로그·쇼핑몰·SNS·커뮤니티 비중이 "
                    f"가장 높은 AI는 어디일까요?"),
@@ -620,7 +620,7 @@ def q_surge(cat: dict, entity_name: str, slug: str, names: dict) -> dict | None:
     return {
         "id": f"surge:{cat['key']}:{slug}",
         "type": "surge",
-        "cat_key": cat["key"], "cat_name": cat["name"], "cat_emoji": cat.get("emoji", ""),
+        "cat_key": cat["key"], "cat_name": cat["name"],
         "brand": entity_name, "brand_slug": slug,
         "prompt": (f"‘{cat['name']}’의 ‘{entity_name}’. 비교 가능한 최근 {len(seq)}주 사이 "
                    f"{first['est']}위 → {last['est']}위로 {delta}계단 급등했어요. 이 급등을 어떻게 읽는 게 맞을까요?"),
@@ -783,12 +783,26 @@ def build_quiz_bank(db: dict, baseline: float | None = None, compute_score_fn=No
             **{t: sum(1 for q in pool if q["type"] == t) for t in TYPE_DEFS},
         }
 
+    # ── weekly challenge: 같은 주에는 누가 풀어도 같은 5문제의 1라운드 (주차가 바뀌면 새 문제) ──
+    week_start = db["meta"]["week_start"]
+    weekly_starters: dict[str, dict[str, str]] = {week_start: {}}
+    for fd in FIELD_DEFS:
+        fid = fd["id"]
+        pool = [q for q in curated if fid in q["fields"]]
+        bt = sorted([q for q in pool if q["type"] == "blog-trap"], key=lambda q: q["id"])
+        cand = bt or sorted(pool, key=lambda q: q["id"])
+        if not cand:
+            continue
+        idx = h_int(f"weekly:{week_start}:{fid}", len(cand))
+        weekly_starters[week_start][fid] = cand[idx]["id"]
+
     fields_out = []
     for fd in FIELD_DEFS:
         fields_out.append({
-            "id": fd["id"], "label": fd["label"], "emoji": fd["emoji"], "desc": fd["desc"],
+            "id": fd["id"], "label": fd["label"], "icon": fd["icon"], "desc": fd["desc"],
             "cats": fd["cats"], "count": counts[fd["id"]]["total"],
             "starter": starters[fd["id"]],
+            "weekly_starter": weekly_starters[week_start].get(fd["id"]),
         })
 
     type_out = {}
@@ -820,6 +834,7 @@ def build_quiz_bank(db: dict, baseline: float | None = None, compute_score_fn=No
         "perfect": PERFECT_DEF,
         "grades": GRADES,
         "starters": starters,
+        "weekly_starters": weekly_starters,
         "questions": curated,
         "warnings": warnings,
     }

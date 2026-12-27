@@ -69,6 +69,46 @@
   ];
   const SEARCH_SUGGEST = ["은행", "보험", "AI", "스타벅스", "강아지 사료", "정수기", "건강검진"];
 
+  /* ── v6: monochrome line icons (same paths as ICONS in build_static.py) ── */
+  const ICONS = {
+    grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1"/>',
+    pulse: '<path d="M3 12h4l2.5-6 4.5 12 2.5-6H21"/>',
+    card: '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.4"/><path d="M6.5 9.5v5M17.5 9.5v5"/>',
+    bag: '<path d="M5.5 8h13l-1 11h-11l-1-11z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>',
+    cup: '<path d="M5 9h11v4.5a4.5 4.5 0 0 1-4.5 4.5h-2A4.5 4.5 0 0 1 5 13.5V9z"/><path d="M16 10.5h1.6a2.2 2.2 0 0 1 0 4.4H16"/><path d="M8 3.5v3M11.5 3.5v3"/>',
+    doc: '<path d="M6 3.5h8l4 4V20.5H6z"/><path d="M14 3.5v4h4"/><path d="M9 12h6M9 15.5h4"/>',
+    eye: '<path d="M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.6"/>',
+    cpu: '<rect x="7" y="7" width="10" height="10" rx="1.6"/><path d="M9.5 3v4M14.5 3v4M9.5 17v4M14.5 17v4M3 9.5h4M3 14.5h4M17 9.5h4M17 14.5h4"/>',
+    trend: '<path d="M3.5 17.5l5.5-5.5 4 3.5 6.5-7.5"/><path d="M15 8h5v5"/>',
+    shield: '<path d="M12 3.2l7 2.8v5.2c0 4.3-2.8 7.6-7 9.3-4.2-1.7-7-5-7-9.3V6l7-2.8z"/><path d="M8.8 12l2.2 2.2 4.2-4.4"/>',
+    target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.8"/><circle cx="12" cy="12" r="0.9" fill="currentColor" stroke="none"/>',
+    message: '<path d="M4 5.5h16V16H9.5L4 20V5.5z"/><path d="M8 9.5h8M8 12.5h5"/>',
+    share: '<path d="M12 15V4"/><path d="M8 8l4-4 4 4"/><path d="M5 13.5V19h14v-5.5"/>',
+    link: '<path d="M13.5 5H19v5.5"/><path d="M19 5l-8 8"/><path d="M11 6.5H6V19h12.5v-5"/>',
+    refresh: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4v4.5H15"/>',
+    flame: '<path d="M12 3.2c.9 3 4.8 4.4 4.8 8.8a4.8 4.8 0 0 1-9.6 0c0-1.8.8-2.8 1.9-3.9.3 1.2 1 2 1.9 2 0-2.8.5-4.9 1-6.9z"/>',
+    bolt: '<path d="M13.5 3L5 13.5h6l-1 7.5 8.5-11h-6l1-7z"/>',
+    clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.2 2"/>',
+    calendar: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/>',
+    clipboard: '<rect x="5.5" y="5" width="13" height="15.5" rx="2"/><path d="M9 5V3.8h6V5"/><path d="M9 11h6M9 15h4"/>',
+    check: '<path d="M5 12.5l4.3 4.3L19 7"/>',
+    x: '<path d="M6 6l12 12M18 6L6 18"/>',
+    arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+    search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+    chart: '<path d="M4 20V4"/><path d="M4 20h16"/><path d="M7.5 16l4-5 3.5 3 5-7"/>',
+    columns: '<rect x="4" y="5" width="6" height="14" rx="1"/><rect x="14" y="5" width="6" height="14" rx="1"/>',
+    info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 7.8h.01"/>',
+    edit: '<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>',
+    flower: '<circle cx="12" cy="6" r="2.6"/><circle cx="17.2" cy="9.8" r="2.6"/><circle cx="15.2" cy="15.9" r="2.6"/><circle cx="8.8" cy="15.9" r="2.6"/><circle cx="6.8" cy="9.8" r="2.6"/>',
+    user: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.6 3.5-5.5 7-5.5s6.2 1.9 7 5.5"/>',
+  };
+  function icon(name, cls = "") {
+    const body = ICONS[name] || ICONS.info;
+    return `<svg class="ico${cls ? " " + cls : ""}" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+  }
+
+  const plainTitle = (s) => String(s ?? "").replace(/[\u{1F000}-\u{1FAFF}\u2600-\u27BF\u2B00-\u2BFF\uFE0F\u200D\u2300-\u23FF\u2713\u2714]/gu, "").replace(/\s{2,}/g, " ").trim();
+
   /* ── 구매 전 3단계 팩트체크: 브랜드명이 자동으로 들어가는 공공·공식 딥링크 ── */
   const FACTCHECK_QUERY = {
     consumer24: (q) => `https://www.consumer.go.kr/user/ftc/consumer/totsearch/441/selectTotSearch.do?q=${q}`,
@@ -556,7 +596,7 @@
         <button type="button" class="btn btn-primary" data-copy="summary" data-copy-cat="${esc(cat.key)}" data-copy-slug="${esc(ctx.slug)}">한 줄 요약 복사</button>
         <a class="btn btn-ghost" href="${genrankCat(cat.key)}" target="_blank" rel="noopener noreferrer">GenRank 원문 최신 주차 ↗</a>
         ${opts.compareLink === false ? "" : `<a class="btn btn-ghost" href="#/compare">보관함에서 나란히 비교 →</a>`}
-        <button type="button" class="btn btn-ghost tray-toggle${inTrayNow ? " is-in" : ""}" data-tray-toggle="${esc(trayKey(cat.key, ctx.slug))}" aria-pressed="${inTrayNow}">${inTrayNow ? "저장됨 ✓" : "관심 브랜드 저장"}</button>
+        <button type="button" class="btn btn-ghost tray-toggle${inTrayNow ? " is-in" : ""}" data-tray-toggle="${esc(trayKey(cat.key, ctx.slug))}" aria-pressed="${inTrayNow}">${inTrayNow ? `${icon("check")} 저장됨` : "관심 브랜드 저장"}</button>
       </div>
     </section>`;
   }
@@ -709,7 +749,7 @@
           <div class="fc-step-head"><span class="fc-no">2</span><b>AI가 인용한 1위 도메인 원문 확인</b></div>
           <p class="fc-step-desc">이 브랜드를 언급한 AI 답변의 인용 1위는 <b>${esc(pv.topDomain)}</b>(${pct(pv.top1)})예요. 원문을 열어 광고·협찬·체험단 글인지, 근거가 있는 글인지 확인하세요. 공신력 출처 비중은 <b>${pct(pv.authShare)}</b>입니다.</p>
           <div class="fc-links">
-            ${cited.map((u, i) => `<a class="fc-link" data-fc-cited href="${esc(safeUrl(u.url))}" target="_blank" rel="noopener noreferrer">인용 원문 ${i + 1}: ${esc(u.title || u.url)} <span aria-hidden="true">↗</span></a>`).join("")}
+            ${cited.map((u, i) => `<a class="fc-link" data-fc-cited href="${esc(safeUrl(u.url))}" target="_blank" rel="noopener noreferrer">인용 원문 ${i + 1}: ${esc(plainTitle(u.title) || u.url)} <span aria-hidden="true">↗</span></a>`).join("")}
             ${extLink(genrankCat(cat.key), `GenRank.com ${cat.name} 인용 출처`, "fc-link")}
             ${qSlug ? extLink(genrankQuestion(qSlug), "대표 질문 답변 원문", "fc-link") : ""}
           </div>
@@ -801,7 +841,7 @@
               <a class="link-chip" href="#/c/${encodeURIComponent(c.cat.key)}/${encodeURIComponent(c.slug)}/summary">30초 팩트체크 →</a>
               ${extLink(genrankEntity(c.slug), "GenRank 브랜드", "link-chip")}
               ${extLink(genrankCat(c.cat.key), "카테고리", "link-chip")}
-              <button type="button" class="link-chip tray-toggle${inTray ? " is-in" : ""}" data-tray-toggle="${esc(key)}" aria-pressed="${inTray}">${inTray ? "저장됨 ✓" : "+ 관심 브랜드 저장"}</button>
+              <button type="button" class="link-chip tray-toggle${inTray ? " is-in" : ""}" data-tray-toggle="${esc(key)}" aria-pressed="${inTray}">${inTray ? `${icon("check")} 저장됨` : "+ 관심 브랜드 저장"}</button>
             </div>
           </article>`;
         }).join("")}
@@ -826,7 +866,7 @@
         ${ctxs.length ? `<div class="track-list">${ctxs.map((c) => `<div class="track-item">
             <div class="track-main"><b>${esc(c.name)}</b> <span class="muted small">${esc(c.cat.name)}</span> ${levelPill(c.level)}</div>
             <div class="track-delta">${rankDeltaHTML(c)}</div>
-            <div class="track-actions"><a class="link-chip" href="#/c/${encodeURIComponent(c.cat.key)}/${encodeURIComponent(c.slug)}/summary">리포트 →</a><button type="button" class="link-chip tray-toggle is-in" data-tray-toggle="${esc(trayKey(c.cat.key, c.slug))}">저장됨 ✓</button></div>
+            <div class="track-actions"><a class="link-chip" href="#/c/${encodeURIComponent(c.cat.key)}/${encodeURIComponent(c.slug)}/summary">리포트 →</a><button type="button" class="link-chip tray-toggle is-in" data-tray-toggle="${esc(trayKey(c.cat.key, c.slug))}">${icon("check")} 저장됨</button></div>
           </div>`).join("")}</div>` : `<p class="panel-sub">아직 저장한 브랜드가 없어요. 위 ‘이번 주 AI 과대포장 주의 브랜드’의 <b>+ 관심 브랜드 저장</b>이나 리포트의 <b>관심 브랜드 저장</b>을 누르면 여기에 쌓여요.</p>
           <div class="empty-suggest">
             <span class="mini-label">예시로 담아보기</span>
@@ -1024,22 +1064,25 @@
     return insightsCache;
   }
 
-  /* ── v5: AI 낚시 판별력 퀴즈 게임 ──────────────────────── */
+  /* ── v6: 이번 주 AI 블라인드스팟 챌린지 · 30초 복붙 자가진단 · 내 AI 편향 면역 프로필 ── */
   const QUIZ_URL = `${DATA_ROOT}data/quiz_bank.json`;
   const QUIZ_KEY = "genrank.quiz.v1";
   const QUIZ = {
     field: "all", phase: "idle", deck: [], i: 0, picks: [],
-    streak: 0, maxStreak: 0, score: 0, shared: null,
+    streak: 0, maxStreak: 0, score: 0, shared: null, mode: "weekly",
   };
   const QUIZ_TYPES = ["blog-trap", "blind-top", "ai-bias", "surge"];
+  const DIAGNOSE_SAMPLE = "가정용 정수기라면 코웨이 아이콘 정수기 3이 리뷰에서 가장 많이 언급되고, SK매직 초소형 플러스 직수 정수기와 청호나이스, 쿠쿠 인스퓨어 MINI100 정수기, 브리타 정수기도 함께 추천됩니다. 집 구조와 관리 방식에 따라 다르니 공식 홈페이지에서 설치 조건과 필터 교체 비용을 확인해 보세요.";
+  const MYAI_SHORT = { "openai/gpt-6-luna": "gpt", "serpapi/naver-ai-overview": "naverbrief", "anthropic/claude-haiku-5.5": "claude", "google/gemini-3.5-flash-lite": "gemini", "serpapi/google-ai-overview": "googleai", "serpapi/naver-ai-mode": "naverai" };
 
   function quizBank() { return S.quizBank; }
+  function quizWeekStart() { return S.db?.meta?.week_start || quizBank()?.meta?.week_start || ""; }
   function quizFieldDef(id) {
     const fields = quizBank()?.fields || [];
-    return fields.find((f) => f.id === id) || fields[0] || null;
+    return fields.find((f) => f.id === id) || fields[0] || { id: "all", label: "전체 믹스", icon: "grid", desc: "" };
   }
   function quizTypeDef(id) {
-    return (quizBank()?.types || {})[id] || { label: id || "퀴즈", short: id || "퀴즈", emoji: "❓", weakness: "", prescription: "", prompt: "" };
+    return (quizBank()?.types || {})[id] || { label: id || "퀴즈", short: id || "퀴즈", icon: "info", weakness: "", prescription: "", prompt: "" };
   }
   function quizQuestionById(id) { return (quizBank()?.questions || []).find((q) => q.id === id) || null; }
   function quizHash(str) {
@@ -1067,8 +1110,18 @@
     const f = (quizBank()?.fields || []).find((x) => Array.isArray(x.cats) && x.cats.includes(catKey));
     return f ? f.id : "all";
   }
-  function quizStarter(field = QUIZ.field) {
+  function quizWeeklyStarter(field = QUIZ.field) {
     const bank = quizBank(); if (!bank) return null;
+    const ws = quizWeekStart();
+    const sid = ((bank.weekly_starters || {})[ws] || {})[field];
+    return sid ? quizQuestionById(sid) : null;
+  }
+  function quizStarter(field = QUIZ.field, mode = QUIZ.mode) {
+    const bank = quizBank(); if (!bank) return null;
+    if (mode === "weekly") {
+      const wq = quizWeeklyStarter(field);
+      if (wq) return wq;
+    }
     const sid = (bank.starters || {})[field];
     const q = sid ? quizQuestionById(sid) : null;
     if (q) return q;
@@ -1125,20 +1178,41 @@
       if (w > maxWrong) { maxWrong = w; primary = t; }
     }
     if (correct >= 5) primary = null;
-    return { grade, correct, total: 5, score, maxStreak, field, byType, weak: primary, weakWrong: maxWrong };
+    return { grade, correct, total: 5, score, maxStreak, field, byType, weak: primary, weakWrong: maxWrong, mode: QUIZ.mode };
+  }
+  function quizAddDays(iso, days) { return addDaysIso(iso, days); }
+  function quizWeeklyInfo() {
+    const rec = quizReadRecord();
+    const ws = quizWeekStart();
+    const done = (rec.weekly || {})[ws] || null;
+    let cur = ws;
+    if (!done) cur = quizAddDays(ws, -7);
+    let streak = 0;
+    for (let k = 0; k < 80; k++) {
+      if (rec.weekly && rec.weekly[cur]) { streak += 1; cur = quizAddDays(cur, -7); } else break;
+    }
+    const nextStart = quizAddDays(ws, 7);
+    const nextMs = Date.parse(`${nextStart}T00:00:00+09:00`);
+    const daysLeft = Number.isFinite(nextMs) ? Math.max(0, Math.ceil((nextMs - Date.now()) / 86400000)) : 0;
+    return { weekStart: ws, weekLabel: `${weekNo(ws)}주`, done, streak, daysLeft, nextWeekStart: nextStart, doneWeeks: Object.keys(rec.weekly || {}).length };
   }
   function quizShareTokens(m) {
-    // "_" delimiter (hyphens appear inside type ids like "ai-bias")
-    return ["v1", m.grade?.id || "D", m.correct, m.total || 5, m.field, m.weak || "none", m.score].join("_");
+    const rec = quizReadRecord();
+    const mid = MYAI_SHORT[rec.model || ""] || "";
+    return ["v1", m.grade?.id || "D", m.correct, m.total || 5, m.field, m.weak || "none", m.score, mid].join("_");
   }
   function quizShareUrl(m) { return `${rootUrl()}?result=${encodeURIComponent(quizShareTokens(m))}#quiz`; }
   function quizShareText(m, url) {
     const type = m.weak ? quizTypeDef(m.weak) : null;
     const f = quizFieldDef(m.field);
+    const rec = quizReadRecord();
+    const model = (S.db?.models || []).find((x) => x.model_id === rec.model);
+    const wk = quizWeeklyInfo();
     return [
-      "🎮 이 AI 추천, 광고 몇 %일까? — AI 낚시 판별력 퀴즈",
-      `${m.grade.emoji} ${m.grade.id}등급 ${m.grade.name} · ${f.emoji} ${f.label} · ${m.correct}/${m.total} 정답 · ${fmtInt(m.score)}점`,
-      type ? `약점: ${type.emoji} ${type.label} — ${type.weakness}` : "약점 없음 — 완벽 방어!",
+      "이 AI 추천, 광고 몇 %일까? — 이번 주 AI 블라인드스팟 챌린지",
+      `${m.grade.id}등급 ${m.grade.name} · ${f.label} · ${m.correct}/${m.total} 정답 · ${fmtInt(m.score)}점`,
+      (m.mode === "weekly" ? `${wk.weekLabel} 이번 주 챌린지` : "자유 연습") + (model ? ` · 내 AI ${model.name_ko}` : ""),
+      type ? `약점: ${type.label} — ${type.weakness}` : "약점 없음 — 완벽 방어!",
       `나도 도전하기: ${url}`,
       "출처: GenRank.com 실제 데이터",
     ].join("\n");
@@ -1146,21 +1220,44 @@
   function quizReadRecord() {
     try {
       const j = JSON.parse(localStorage.getItem(QUIZ_KEY) || "null");
-      if (j && typeof j === "object") return { best: j.best || null, plays: j.plays || 0, history: Array.isArray(j.history) ? j.history : [] };
+      if (j && typeof j === "object") {
+        return {
+          best: j.best || null,
+          plays: j.plays || 0,
+          history: Array.isArray(j.history) ? j.history : [],
+          weekly: (j.weekly && typeof j.weekly === "object") ? j.weekly : {},
+          types: (j.types && typeof j.types === "object") ? j.types : {},
+          model: typeof j.model === "string" ? j.model : null,
+        };
+      }
     } catch { /* ignore */ }
-    return { best: null, plays: 0, history: [] };
+    return { best: null, plays: 0, history: [], weekly: {}, types: {}, model: null };
   }
   function quizWriteRecord(rec) { try { localStorage.setItem(QUIZ_KEY, JSON.stringify(rec)); } catch { /* ignore */ } }
   function quizSaveRecord(model) {
     const rec = quizReadRecord();
     rec.plays = (rec.plays || 0) + 1;
+    const weekStart = quizWeekStart();
     const entry = {
       ts: new Date().toISOString(), field: model.field, correct: model.correct, score: model.score,
-      maxStreak: model.maxStreak, grade: model.grade?.id || "", weak: model.weak || "none",
+      maxStreak: model.maxStreak, grade: model.grade?.id || "", weak: model.weak || "none", mode: model.mode || "weekly",
     };
-    rec.history = [entry, ...(rec.history || [])].slice(0, 10);
+    rec.history = [entry, ...(rec.history || [])].slice(0, 20);
+    for (const [t, b] of Object.entries(model.byType || {})) {
+      const acc = rec.types[t] || { total: 0, wrong: 0 };
+      acc.total += b.total; acc.wrong += b.wrong; rec.types[t] = acc;
+    }
     const better = !rec.best || model.score > rec.best.score || (model.score === rec.best.score && model.correct > (rec.best.correct || 0));
     if (better) rec.best = entry;
+    if ((model.mode || "weekly") === "weekly") {
+      const prev = rec.weekly[weekStart];
+      rec.weekly[weekStart] = {
+        ts: entry.ts, field: model.field, correct: model.correct, score: model.score,
+        grade: entry.grade, weak: entry.weak, maxStreak: model.maxStreak,
+        bestScore: prev ? Math.max(prev.bestScore ?? prev.score ?? 0, model.score) : model.score,
+        plays: prev ? (prev.plays || 1) + 1 : 1,
+      };
+    }
     quizWriteRecord(rec);
     return rec;
   }
@@ -1186,12 +1283,216 @@
       const total = parseInt(parts[3], 10);
       const score = parseInt(parts[6], 10);
       if (!grade || !field || !Number.isFinite(correct) || correct < 0 || correct > 5) return;
+      const shortCode = parts[7] || "";
+      const modelId = Object.keys(MYAI_SHORT).find((k) => MYAI_SHORT[k] === shortCode) || null;
       QUIZ.shared = {
         grade, correct, total: Number.isFinite(total) ? total : 5, field,
         weak: parts[5] && parts[5] !== "none" ? parts[5] : null,
         score: Number.isFinite(score) ? score : 0,
+        modelId,
       };
     } catch { /* ignore */ }
+  }
+
+  /* ── 내 AI 편향 면역 프로필 ────────────────────────────── */
+  let aiProfCache = null;
+  function aiModelProfiles() {
+    if (aiProfCache) return aiProfCache;
+    const db = S.db; if (!db) return [];
+    const AUTH = ["public", "media", "reference", "official"];
+    const LOW = ["portal", "shopping", "social", "community"];
+    const order = (db.models || []).map((m) => m.model_id);
+    const agg = {};
+    order.forEach((id) => { agg[id] = { total: 0, auth: 0, low: 0, portal: 0, shopping: 0, social: 0, cats: [] }; });
+    for (const cat of curatedCats()) {
+      const cit = cat.citations || {}; const types = cit.types || {};
+      const mo = cit.model_order || order;
+      mo.forEach((mid, idx) => {
+        const acc = agg[mid]; if (!acc) return;
+        let tot = 0, auth = 0, low = 0, portal = 0, shopping = 0, social = 0;
+        for (const [t, v] of Object.entries(types)) {
+          const arr = v.responses || []; const n = arr[idx] || 0; tot += n;
+          if (AUTH.includes(t)) auth += n;
+          if (LOW.includes(t)) low += n;
+          if (t === "portal") portal += n;
+          if (t === "shopping") shopping += n;
+          if (t === "social" || t === "community") social += n;
+        }
+        if (!tot) return;
+        acc.total += tot; acc.auth += auth; acc.low += low; acc.portal += portal; acc.shopping += shopping; acc.social += social;
+        acc.cats.push({ key: cat.key, name: cat.name, total: tot, lowShare: low / tot, authShare: auth / tot });
+      });
+    }
+    const list = (db.models || []).map((m) => {
+      const a = agg[m.model_id] || { total: 1, auth: 0, low: 0, portal: 0, shopping: 0, social: 0, cats: [] };
+      const cats = a.cats.filter((c) => c.total >= 20).sort((x, y) => y.lowShare - x.lowShare);
+      const worst = cats[0] || a.cats.slice().sort((x, y) => y.lowShare - x.lowShare)[0] || null;
+      return {
+        mid: m.model_id, name: m.name_ko, weight: m.weight_pct, total: a.total,
+        authShare: a.auth / a.total, lowShare: a.low / a.total,
+        portalShare: a.portal / a.total, shoppingShare: a.shopping / a.total, socialShare: a.social / a.total,
+        worstCat: worst,
+      };
+    }).filter((p) => p.total > 0);
+    const byAuth = list.slice().sort((a, b) => b.authShare - a.authShare);
+    const byLow = list.slice().sort((a, b) => b.lowShare - a.lowShare);
+    byAuth.forEach((p, i) => { p.authRank = i + 1; });
+    byLow.forEach((p, i) => { p.lowRank = i + 1; });
+    aiProfCache = list;
+    return list;
+  }
+  function myAiProfileHTML(opts = {}) {
+    const models = S.db?.models || [];
+    const rec = quizReadRecord();
+    const prof = aiModelProfiles().find((p) => p.mid === rec.model);
+    if (!prof) {
+      return `<p class="ap-empty">${icon("cpu")} AI를 고르면 이 AI의 <b>공신력 출처 비중</b>·<b>가장 약한 분야</b>·<b>이번 주 내 방어 포인트</b>·<b>가드 프롬프트</b>가 여기에 나타납니다.</p>${opts.context === "result" ? `<div class="myai-picker myai-picker-sm" role="group" aria-label="내가 자주 쓰는 AI 고르기">${models.map((m) => `<button type="button" class="chip myai-chip" data-myai="${esc(m.model_id)}" aria-pressed="false">${icon("cpu")} ${esc(m.name_ko)}</button>`).join("")}</div>` : ""}`;
+    }
+    const worst = prof.worstCat;
+    const myTypes = QUIZ_TYPES.filter((t) => rec.types[t]?.total);
+    const weakType = myTypes.map((t) => ({ t, ...rec.types[t] })).sort((a, b) => (b.wrong / b.total) - (a.wrong / a.total))[0];
+    const guard = `방금 추천한 브랜드의 근거를 다시 확인해줘. 나는 ${prof.name}을(를) 자주 쓰는데, 이 AI가 ${worst ? worst.name : "일부"} 분야에서 인용한 출처의 ${worst ? pct(worst.lowShare) : "-"}가 블로그·쇼핑몰·SNS·커뮤니티였어. ① 답변에 인용한 출처를 공공·언론·공식 사이트와 블로그·쇼핑몰로 나눠 비중을 보여주고, ② 공신력 출처가 10% 미만인 후보는 먼저 표시해줘. 그다음 공식 자료로 교차확인할 항목을 3개만 정리해줘.`;
+    return `<div class="ap-card">
+      <div class="ap-head">
+        <span class="ap-kicker">${opts.context === "result" ? "내 AI 편향 면역 프로필" : "내 AI 편향 면역 프로필"}</span>
+        <h3>${esc(prof.name)} — 공신력 출처 비중 6곳 중 <b>${prof.authRank}위</b> (${pct(prof.authShare)})</h3>
+      </div>
+      <dl class="ap-rows">
+        <div class="ap-row"><dt>인용 출처 중 블로그·쇼핑몰·SNS·커뮤니티</dt><dd><b>${pct(prof.lowShare)}</b> <span>6곳 중 ${prof.lowRank}위(의존도 높은 순) · 포털·블로그 ${pct(prof.portalShare)} · 쇼핑 ${pct(prof.shoppingShare)} · 소셜·커뮤니티 ${pct(prof.socialShare)}</span></dd></div>
+        <div class="ap-row"><dt>이 AI가 가장 기대는 분야</dt><dd>${worst ? `<b>${esc(worst.name)}</b> <span>이 분야 답변 인용의 <b>${pct(worst.lowShare)}</b>가 블로그·쇼핑몰·SNS · 공신력 ${pct(worst.authShare)}</span> <a class="link-chip" href="#/c/${encodeURIComponent(worst.key)}">리포트 →</a> <a class="link-chip" href="${esc(genrankCat(worst.key))}" target="_blank" rel="noopener noreferrer">GenRank 카테고리 ↗</a>` : "–"}</dd></div>
+        <div class="ap-row"><dt>이번 주 내 방어력</dt><dd>${myTypes.length
+          ? myTypes.map((t) => `<span class="ap-type ${rec.types[t].wrong ? "has-miss" : ""}">${esc(quizTypeDef(t).short || quizTypeDef(t).label)} <b>${rec.types[t].total - rec.types[t].wrong}/${rec.types[t].total}</b></span>`).join("") + (weakType && weakType.wrong
+            ? `<span class="ap-weak">가장 약한 함정: <b>${esc(quizTypeDef(weakType.t).label)}</b></span>`
+            : `<span class="ap-weak ok">${icon("shield")} 모든 함정 유형 방어 중</span>`)
+          : `<span>아직 이번 주 챌린지를 풀지 않았어요. 5문제를 풀면 유형별 방어력이 여기에 쌓입니다.</span>`}</dd></div>
+      </dl>
+      <div class="prompt-box ap-prompt">
+        <div class="prompt-head"><span>${icon("message")} ${esc(prof.name)} 가드 프롬프트 — AI 답을 받기 전에 붙여넣기</span><button type="button" class="btn btn-primary btn-sm" data-copy-myai-prompt>프롬프트 복사</button></div>
+        <p class="prompt-text" id="myai-prompt-text-${opts.context === "result" ? "r" : "m"}">${esc(guard)}</p>
+      </div>
+    </div>`;
+  }
+
+  /* ── 30초 복붙 자가진단: AI 답변 속 브랜드를 GenRank 312개와 대조 ── */
+  let brandIndexCache = null;
+  function brandIndex() {
+    if (brandIndexCache) return brandIndexCache;
+    const seen = new Map();
+    for (const cat of curatedCats()) {
+      for (const r of sortedMatrix(cat)) {
+        const name = String(r.name || "").trim();
+        if (!name) continue;
+        const key = name.toLowerCase();
+        const prev = seen.get(key);
+        if (prev && (prev.rank ?? 99) <= (r.rank ?? 99)) continue;
+        seen.set(key, { name, lower: name.toLowerCase(), catKey: cat.key, catName: cat.name, slug: r.slug, rank: r.rank });
+      }
+    }
+    brandIndexCache = Array.from(seen.values()).filter((b) => !["다짐", "마이클"].includes(b.name));
+    return brandIndexCache;
+  }
+  function pasteMatchBrands(text) {
+    const raw = String(text || "");
+    if (!raw.trim()) return [];
+    const lower = raw.toLowerCase();
+    const hits = [];
+    for (const b of brandIndex()) {
+      let idx = -1;
+      if (/^[\x00-\x7F]+$/.test(b.name)) {
+        const escRe = b.lower.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const re = new RegExp(`(^|[^a-z0-9])${escRe}($|[^a-z0-9])`, "i");
+        const m = re.exec(lower);
+        if (m) idx = m.index + (m[1] ? m[1].length : 0);
+      } else {
+        idx = lower.indexOf(b.lower);
+      }
+      if (idx >= 0) hits.push({ ...b, idx, len: b.name.length });
+    }
+    hits.sort((a, b) => b.len - a.len || a.idx - b.idx);
+    const kept = [];
+    for (const h of hits) {
+      if (!kept.some((k) => h.idx >= k.idx && h.idx + h.len <= k.idx + k.len)) kept.push(h);
+    }
+    kept.sort((a, b) => a.idx - b.idx);
+    return kept.map((h) => ({ ...h, ctx: computeScore(catByKey(h.catKey), h.slug) })).filter((h) => h.ctx);
+  }
+  function pasteResultHTML(text) {
+    const hits = pasteMatchBrands(text);
+    if (!hits.length) {
+      return `<div class="pr-empty"><p>이 글에서 GenRank가 순위를 매긴 브랜드 이름을 찾지 못했어요. 브랜드 이름이 그대로 들어 있는지 확인하거나 <button type="button" class="text-btn" data-paste-example>예시 답변으로 해보기</button>를 눌러 보세요. 브랜드 이름이 없다면 <a href="#brands">브랜드 팩트체크 검색</a>에서 카테고리로 찾아보세요.</p></div>`;
+    }
+    const low = hits.filter((h) => h.ctx.provenance.authShare < 0.10);
+    const cards = hits.slice(0, 8).map((h) => {
+      const c = h.ctx, pv = c.provenance;
+      return `<li class="pr-item level-${c.level}">
+        <div class="pr-head"><span class="pr-name">${esc(h.name)}</span><span class="pr-cat">${esc(h.catName)} · GenRank ${c.rank ?? "–"}위</span>${levelPill(c.level)}</div>
+        <p class="pr-meta">AI 6곳 중 <b>${c.firstModels}곳 1위</b> · 공신력 출처 <b>${pct(pv.authShare)}</b> · 최다 인용 <b>${esc(pv.topDomain)}</b> ${pct(pv.top1)} <span class="muted">(${pv.scope === "brand" ? "브랜드 언급 답변 4주" : "카테고리 답변 최신 1주"})</span></p>
+        <div class="pr-links">
+          <a class="link-chip" href="#/c/${encodeURIComponent(h.catKey)}/${encodeURIComponent(h.slug)}/summary">30초 팩트체크 →</a>
+          <a class="link-chip" href="${esc(genrankEntity(h.slug))}" target="_blank" rel="noopener noreferrer">GenRank 브랜드 원문 ↗</a>
+          <a class="link-chip" href="${esc(genrankCat(h.catKey))}" target="_blank" rel="noopener noreferrer">GenRank 카테고리 ↗</a>
+        </div>
+      </li>`;
+    }).join("");
+    const names = hits.map((h) => h.name).slice(0, 6).join(", ");
+    const prompt = `방금 네가 추천한 ${names}에 대해 근거를 다시 확인해줘. ① 각 후보의 인용 출처를 공공·언론·백과·공식 사이트와 블로그·쇼핑몰·SNS·커뮤니티로 나눠 비중을 보여주고, ② 공신력 출처가 10% 미만인 후보를 먼저 표시해줘. ③ 마지막에 공식 홈페이지·공공 데이터로 교차확인할 항목을 후보별로 2개씩만 정리해줘.`;
+    return `<div class="pr-summary">
+        <p class="pr-count">이 답변에서 브랜드 <b>${hits.length}곳</b>을 찾았어요.${low.length ? ` 그중 <b>${low.length}곳</b>은 공신력 출처가 10% 미만 — 결제 전 교차확인이 필요해요.` : " 공신력 출처가 10% 미만인 브랜드는 없었어요. 그래도 최다 인용 도메인은 직접 확인하세요."}</p>
+        <p class="pr-when">${low.length ? `${low.slice(0, 3).map((h) => esc(h.name)).join(", ")}부터 확인하세요.` : "AI가 추천한 순서와 근거의 품질은 다릅니다."}</p>
+      </div>
+      <ol class="pr-list">${cards}</ol>
+      ${hits.length > 8 ? `<p class="muted small">…외 ${hits.length - 8}곳은 브랜드 검색으로 확인하세요.</p>` : ""}
+      <div class="prompt-box pr-prompt">
+        <div class="prompt-head"><span>${icon("message")} 이 답변에 다시 물어볼 역질문</span><button type="button" class="btn btn-primary btn-sm" data-paste-copy-prompt>프롬프트 복사</button></div>
+        <p class="prompt-text" id="paste-prompt-text">${esc(prompt)}</p>
+      </div>`;
+  }
+  function runPasteCheck() {
+    const input = document.getElementById("paste-input");
+    const out = document.getElementById("paste-result");
+    if (!out) return;
+    out.innerHTML = pasteResultHTML(input?.value || "");
+  }
+  function diagnoseSectionHTML() {
+    return `    <section class="section diagnose" id="diagnose" aria-label="30초 복붙 자가진단">
+      <div class="section-head">
+        <div>
+          <span class="kicker">AI 답변을 막 받았나요?</span>
+          <h2 class="section-title"><span class="num">A</span>30초 복붙 자가진단 — 방금 받은 AI 답변을 그대로 붙여넣으세요</h2>
+          <p class="section-sub">AI 6곳(ChatGPT·네이버 AI 브리핑·Claude·Gemini·구글 AI 개요·네이버 AI탭)이 뱉은 답변을 통째로 붙여넣으면, 그 안에 나온 브랜드를 GenRank.com 312개 브랜드와 대조해 <b>공신력 출처가 약한 브랜드</b>부터 표시하고 다음에 물어볼 질문까지 만들어 드려요. 결제 버튼을 누르기 전 30초. 붙여넣은 글은 서버로 보내지 않고 이 브라우저 안에서만 대조합니다.</p>
+        </div>
+        <span class="source-seal">출처: GenRank.com</span>
+      </div>
+      <div class="diagnose-box">
+        <label class="diagnose-label" for="paste-input">AI 답변 붙여넣기</label>
+        <textarea id="paste-input" class="diagnose-input" rows="4" placeholder="방금 AI가 준 답변을 그대로 붙여넣으세요. 예: “가정용 정수기라면 코웨이 아이콘 정수기 3이… SK매직… 청호나이스…”"></textarea>
+        <div class="diagnose-actions">
+          <button type="button" class="btn btn-primary" id="paste-go">${icon("clipboard")} 이 답변 점검하기</button>
+          <button type="button" class="btn btn-ghost" id="paste-sample">예시 답변 넣어보기</button>
+          <button type="button" class="btn btn-ghost" id="paste-clear">지우기</button>
+          <span class="diagnose-privacy">${icon("shield")} 서버 전송 없음 · 이 브라우저에서만 대조</span>
+        </div>
+        <div id="paste-result" class="diagnose-result" aria-live="polite"></div>
+      </div>
+      <p class="source-note">대조 대상: GenRank.com API v2 스냅샷의 26개 심층 카테고리·312개 브랜드(카테고리별 상위 12개). 브랜드 이름이 글 안에 그대로 나온 경우만 찾고, 신뢰점수·신호등은 이 앱의 자체 산식입니다. 출처: GenRank.com</p>
+    </section>`;
+  }
+  function myAiSectionHTML() {
+    const models = S.db?.models || [];
+    const rec = quizReadRecord();
+    return `    <section class="section myai" id="myai" aria-label="내 AI 편향 면역 프로필">
+      <div class="section-head">
+        <div>
+          <span class="kicker">같은 질문, AI마다 근거가 다릅니다</span>
+          <h2 class="section-title"><span class="num">B</span>내 AI 편향 면역 프로필</h2>
+          <p class="section-sub">요즘 가장 자주 묻는 AI를 하나 고르세요. 그 AI가 26개 카테고리에서 실제로 어떤 출처를 인용했는지(GenRank.com 최신 주)와 이번 주 챌린지에서 내가 틀린 함정 유형을 겹쳐, <b>이번 주 방어 포인트</b>와 <b>가드 프롬프트</b>를 보여 드려요.</p>
+        </div>
+        <span class="source-seal">출처: GenRank.com</span>
+      </div>
+      <div class="myai-picker" role="group" aria-label="내가 자주 쓰는 AI 고르기">${models.map((m) => `<button type="button" class="chip myai-chip" data-myai="${esc(m.model_id)}" aria-pressed="${rec.model === m.model_id}">${icon("cpu")} ${esc(m.name_ko)}</button>`).join("")}</div>
+      <div id="ai-profile" class="ai-profile" aria-live="polite">${myAiProfileHTML()}</div>
+      <p class="source-note">출처: GenRank.com · 26개 카테고리 AI 답변의 인용 출처 유형 합산(최신 주 ${esc(shortDate(S.db.meta.week_start))}) · AI별 가중치는 <a href="https://www.genrank.com/methodology" target="_blank" rel="noopener noreferrer">GenRank 방법론</a> 기준입니다.</p>
+    </section>`;
   }
 
   /* ── 퀴즈 HTML ─────────────────────────────────────────── */
@@ -1267,26 +1568,23 @@
   }
   function quizGradesHTML() {
     const grades = quizBank()?.grades || [];
-    return `<div class="quiz-grades" aria-label="등급 체계">
-      <span class="mini-label">🎖 AI 낚시 판별력 등급 체계 (5라운드 정답 수)</span>
-      <div class="quiz-grade-grid">${grades.map((g) => `<div class="quiz-grade-card g-${esc(g.id)}">
-        <span class="qg-badge">${esc(g.emoji)} ${esc(g.id)}</span>
-        <b>${esc(g.name)}</b>
-        <small>${g.minCorrect >= 5 ? "5문제 모두 정답" : g.minCorrect === 0 ? "0~1문제 정답" : `${g.minCorrect}문제 정답`}</small>
-      </div>`).join("")}</div>
+    return `<div class="quiz-grades" aria-label="등급표">
+      <span class="mini-label">AI 낚시 판별력 등급표 · 5라운드 정답 수</span>
+      <ol class="quiz-grade-list">${grades.map((g) => `<li class="qgrade g-${esc(g.id)}"><span class="qg-badge">${esc(g.id)}</span><span class="qg-name">${esc(g.name)}</span><span class="qg-rule">${g.minCorrect >= 5 ? "5문제 모두 정답" : g.minCorrect === 0 ? "0~1문제 정답" : `${g.minCorrect}문제 정답`}</span></li>`).join("")}</ol>
     </div>`;
   }
   function quizSharedBannerHTML() {
     const s = QUIZ.shared; if (!s) return "";
     const type = s.weak ? quizTypeDef(s.weak) : null;
+    const model = s.modelId ? (S.db?.models || []).find((x) => x.model_id === s.modelId) : null;
     return `<div id="shared-result-banner" class="shared-banner" role="note">
       <div class="shared-banner-main">
         <span class="mini-label">친구가 공유한 AI 낚시 판별력 등급</span>
-        <p class="shared-grade"><span class="g-badge g-${esc(s.grade.id)}">${esc(s.grade.emoji)} ${esc(s.grade.id)}등급</span> <b>${esc(s.grade.name)}</b></p>
-        <p class="shared-meta">${esc(s.field.emoji)} ${esc(s.field.label)} 분야 · ${s.correct}/${s.total} 정답 · ${fmtInt(s.score)}점${type ? ` · 약점: ${esc(type.emoji)} ${esc(type.label)}` : " · 약점 없음"}</p>
+        <p class="shared-grade"><span class="g-badge g-${esc(s.grade.id)}">${esc(s.grade.id)}등급</span> <b>${esc(s.grade.name)}</b></p>
+        <p class="shared-meta">${esc(s.field.label)} 분야 · ${s.correct}/${s.total} 정답 · ${fmtInt(s.score)}점${type ? ` · 약점: ${esc(type.label)}` : " · 약점 없음"}${model ? ` · 내 AI ${esc(model.name_ko)}` : ""}</p>
         <p class="shared-desc">${esc(type ? type.weakness : s.grade.desc)}</p>
       </div>
-      <button type="button" class="btn btn-primary" data-quiz-share-start>🎮 나도 도전하기</button>
+      <button type="button" class="btn btn-primary" data-quiz-share-start>${icon("calendar")} 나도 이번 주 챌린지 도전하기</button>
     </div>`;
   }
   function quizIdleHTML() {
@@ -1294,33 +1592,41 @@
     if (!bank || !(bank.questions || []).length) {
       return `<div class="quiz-card quiz-missing"><div class="panel-title">퀴즈 뱅크를 불러오지 못했어요</div><p class="muted">data/quiz_bank.json을 읽지 못했어요. ‘다시 시도’를 누르거나 새로고침해 주세요.</p><button type="button" class="btn btn-primary" id="retry-load">다시 시도</button></div>`;
     }
-    const q = quizStarter(QUIZ.field);
+    const weekly = QUIZ.mode === "weekly";
+    const q = quizStarter(QUIZ.field, QUIZ.mode);
     if (!q) return `<div class="quiz-card quiz-missing"><p class="muted">이 분야의 문제를 준비하지 못했어요.</p></div>`;
     const type = quizTypeDef(q.type);
     const fdef = quizFieldDef(QUIZ.field);
     const rec = quizReadRecord();
     const best = rec.best;
-    return `<div class="quiz-card" data-quiz-card data-quiz-phase="idle" data-question-id="${esc(q.id)}" data-quiz-type="${esc(q.type)}">
+    const wk = quizWeeklyInfo();
+    const bestChip = weekly
+      ? (wk.done ? `${icon("check")} 이번 주 완료 · ${wk.done.correct}/5 · ${fmtInt(wk.done.bestScore ?? wk.done.score)}점` : (wk.streak ? `${icon("flame")} 연속 ${wk.streak}주` : "이번 주 첫 도전"))
+      : (best ? `최고 ${fmtInt(best.score)}점 · ${esc(best.grade)}등급` : "자유 연습");
+    return `<div class="quiz-card" data-quiz-card data-quiz-phase="idle" data-quiz-mode="${QUIZ.mode}" data-question-id="${esc(q.id)}" data-quiz-type="${esc(q.type)}">
       <div class="quiz-topline">
         <span class="quiz-round-chip">ROUND <b>1</b> / 5</span>
-        <span class="quiz-type-chip type-${esc(q.type)}">${esc(type.emoji)} ${esc(type.label)}</span>
-        <span class="quiz-cat-chip">${esc(q.cat_emoji || "")} ${esc(q.cat_name)}</span>
-        <span class="quiz-best-chip">${best ? `🏅 내 최고 ${fmtInt(best.score)}점 · ${esc(best.grade)}등급 · 누적 ${rec.plays}판` : "첫 도전이에요"}</span>
+        <span class="quiz-week-chip">${weekly ? `${icon("calendar")} 이번 주 챌린지 · ${esc(wk.weekLabel)}` : `${icon("refresh")} 자유 연습 · 무작위 5문제`}</span>
+        <span class="quiz-type-chip type-${esc(q.type)}">${icon(type.icon)} ${esc(type.label)}</span>
+        <span class="quiz-cat-chip">${esc(q.cat_name)}</span>
+        <span class="quiz-best-chip">${bestChip}</span>
       </div>
       <div class="quiz-field-row" role="group" aria-label="분야 선택">
-        <span class="quiz-field-label">분야 고르기</span>
-        ${(bank.fields || []).map((f) => `<button type="button" class="chip quiz-field-chip" data-quiz-field="${esc(f.id)}" aria-pressed="${f.id === QUIZ.field}">${esc(f.emoji)} ${esc(f.label)} <small>${f.count}</small></button>`).join("")}
+        <span class="quiz-field-label">분야</span>
+        ${(bank.fields || []).map((f) => `<button type="button" class="chip quiz-field-chip" data-quiz-field="${esc(f.id)}" aria-pressed="${f.id === QUIZ.field}">${icon(f.icon)} ${esc(f.label)} <small>${f.count}</small></button>`).join("")}
       </div>
-      <p class="quiz-field-desc">${esc(fdef.emoji)} <b>${esc(fdef.label)}</b> — ${esc(fdef.desc)}</p>
+      <p class="quiz-field-desc"><b>${esc(fdef.label)}</b> — ${esc(fdef.desc)}</p>
       <h2 class="quiz-prompt">${esc(q.prompt)}</h2>
       ${quizOptionsHTML(q, false, null)}
-      <p class="quiz-hint">선택지를 누르면 바로 시작! 정답 공개와 해설이 이어지고, 총 5라운드예요.</p>
+      <p class="quiz-hint">${weekly
+        ? `선택지를 누르면 바로 시작. <b>${esc(wk.weekLabel)} 이번 주 5문제는 누가 풀어도 같아요.</b> 매주 일요일 00:00 KST에 새 문제로 바뀝니다. <button type="button" class="text-btn" data-quiz-set-mode="practice">자유 연습으로 풀기</button>`
+        : `선택지를 누르면 바로 시작. 무작위 5문제로 연습해요(연속 주차에는 세지 않아요). <button type="button" class="text-btn" data-quiz-set-mode="weekly">이번 주 챌린지로 돌아가기</button>`}</p>
       <div class="quiz-rules" aria-label="게임 규칙">
-        <span class="rule-chip">🎯 5라운드</span>
-        <span class="rule-chip">🔥 콤보 점수 (최대 1,000점)</span>
-        <span class="rule-chip">⚡ 즉시 반전 해설</span>
-        <span class="rule-chip">🔗 GenRank.com 원문 링크</span>
-        <span class="rule-chip">📤 내 등급 카드 공유</span>
+        <span class="rule-chip">${icon("target")} 5라운드</span>
+        <span class="rule-chip">${icon("flame")} 콤보 점수 (최대 1,000점)</span>
+        <span class="rule-chip">${icon("bolt")} 즉시 반전 해설</span>
+        <span class="rule-chip">${icon("link")} GenRank.com 원문 링크</span>
+        <span class="rule-chip">${icon("share")} 내 등급 카드 공유</span>
       </div>
       ${quizGradesHTML()}
     </div>`;
@@ -1331,11 +1637,13 @@
     const type = quizTypeDef(q.type);
     const answered = QUIZ.phase === "answered";
     const cur = answered ? QUIZ.picks[QUIZ.i] : null;
-    return `<div class="quiz-card${answered ? (cur && cur.correct ? " is-correct" : " is-wrong") : ""}" data-quiz-card data-quiz-phase="${esc(QUIZ.phase)}" data-question-id="${esc(q.id)}" data-quiz-type="${esc(q.type)}">
+    const wk = quizWeeklyInfo();
+    return `<div class="quiz-card${answered ? (cur && cur.correct ? " is-correct" : " is-wrong") : ""}" data-quiz-card data-quiz-phase="${esc(QUIZ.phase)}" data-quiz-mode="${esc(QUIZ.mode)}" data-question-id="${esc(q.id)}" data-quiz-type="${esc(q.type)}">
       <div class="quiz-topline">
         <span class="quiz-round-chip">ROUND <b>${QUIZ.i + 1}</b> / ${QUIZ.deck.length}</span>
-        <span class="quiz-type-chip type-${esc(q.type)}">${esc(type.emoji)} ${esc(type.label)}</span>
-        <span class="quiz-cat-chip">${esc(q.cat_emoji || "")} ${esc(q.cat_name)}</span>
+        <span class="quiz-week-chip">${QUIZ.mode === "weekly" ? `${icon("calendar")} ${esc(wk.weekLabel)} 이번 주 챌린지` : `${icon("refresh")} 자유 연습`}</span>
+        <span class="quiz-type-chip type-${esc(q.type)}">${icon(type.icon)} ${esc(type.label)}</span>
+        <span class="quiz-cat-chip">${esc(q.cat_name)}</span>
         <span class="quiz-score-chip">점수 <b>${fmtInt(QUIZ.score)}</b> · 콤보 <b>×${QUIZ.streak}</b></span>
       </div>
       <div class="quiz-progress" aria-hidden="true">${QUIZ.deck.map((_, k) => `<i class="${k < QUIZ.i || (k === QUIZ.i && answered) ? "done" : k === QUIZ.i ? "now" : ""}${QUIZ.picks[k] && !QUIZ.picks[k].correct ? " miss" : ""}"></i>`).join("")}</div>
@@ -1343,23 +1651,25 @@
       ${quizOptionsHTML(q, answered, cur ? cur.optionId : null)}
       ${answered && cur ? `<div class="quiz-feedback ${cur.correct ? "ok" : "bad"}" role="status">
         <div class="qf-head">${cur.correct
-          ? `✅ 정답! <span class="qf-combo">🔥 콤보 ×${QUIZ.streak} · +${fmtInt(cur.gain)}점</span>`
-          : `❌ 아쉽! 정답은 <b>${esc(q.correctText)}</b> <span class="qf-combo muted">콤보 끊김</span>`}</div>
+          ? `${icon("check")} 정답! <span class="qf-combo">${icon("flame")} 콤보 ×${QUIZ.streak} · +${fmtInt(cur.gain)}점</span>`
+          : `${icon("x")} 아쉽! 정답은 <b>${esc(q.correctText)}</b> <span class="qf-combo muted">콤보 끊김</span>`}</div>
         <div class="quiz-reveal-body">${quizRevealHTML(q)}</div>
-        <div class="qf-next"><button type="button" class="btn btn-primary" data-quiz-next>${QUIZ.i + 1 < QUIZ.deck.length ? "다음 라운드 →" : "🎉 내 판별력 등급 카드 보기"}</button></div>
+        <div class="qf-next"><button type="button" class="btn btn-ghost btn-sm" data-round-prompt-copy="${esc(q.type)}">${icon("message")} 이 함정 역질문 프롬프트 복사</button><button type="button" class="btn btn-primary" data-quiz-next>${QUIZ.i + 1 < QUIZ.deck.length ? "다음 라운드 →" : `${icon("shield")} 내 판별력 등급 카드 보기`}</button></div>
       </div>` : ""}
     </div>`;
   }
   function quizResultHTML() {
     const bank = quizBank();
     const res = quizResultModel(QUIZ.picks, QUIZ.score, QUIZ.maxStreak, QUIZ.field);
-    const g = res.grade || { id: "D", name: "도전자", emoji: "🐣", tagline: "", desc: "" };
-    const f = quizFieldDef(res.field) || { emoji: "🎲", label: "전체 믹스" };
+    const g = res.grade || { id: "D", name: "도전자", tagline: "", desc: "" };
+    const f = quizFieldDef(res.field) || { label: "전체 믹스" };
     const type = res.weak ? quizTypeDef(res.weak) : null;
-    const perfect = bank?.perfect || { emoji: "🛡️", label: "완벽 방어형", weakness: "", prescription: "", prompt: "" };
+    const perfect = bank?.perfect || { label: "완벽 방어형", weakness: "", prescription: "", prompt: "" };
     const rx = type || perfect;
     const rec = quizReadRecord();
     const best = rec.best;
+    const wk = quizWeeklyInfo();
+    const weekly = (res.mode || QUIZ.mode) === "weekly";
     const review = QUIZ.picks.map((p, k) => {
       const q = quizQuestionById(p?.qid); if (!q) return "";
       const t = quizTypeDef(q.type);
@@ -1367,46 +1677,67 @@
       const ansOpt = (q.options || []).find((o) => o.id === q.answer);
       const pickedText = q.type === "blind-top" ? `후보 ${String(p.optionId || "").toUpperCase()} = ${pickedOpt?.name || ""}` : (pickedOpt?.text || "");
       const ansText = q.type === "blind-top" ? `후보 ${String(q.answer).toUpperCase()} = ${ansOpt?.name || ""}` : (ansOpt?.text || q.correctText || "");
-      return `<li class="review-item ${p.correct ? "ok" : "bad"}"><span class="rv-round">R${k + 1}</span> <span class="rv-type">${esc(t.emoji)} ${esc(t.label)}</span>
+      return `<li class="review-item ${p.correct ? "ok" : "bad"}"><span class="rv-round">R${k + 1}</span> <span class="rv-type">${icon(t.icon)} ${esc(t.label)}</span>
         <b>${p.correct ? "정답" : "오답"}</b> — 내 선택: ${esc(pickedText)}${p.correct ? "" : ` / 정답: ${esc(ansText)}`}
         <div class="rv-q">${esc(q.prompt)}</div>
         <div class="rv-reveal">${quizRevealHTML(q)}</div></li>`;
     }).join("");
+    const seenLinks = new Set(); const wrongLinks = [];
+    for (const p of QUIZ.picks) {
+      if (!p || p.correct) continue;
+      const q = quizQuestionById(p.qid); if (!q) continue;
+      for (const l of (q.links || [])) {
+        if (!seenLinks.has(l.url)) { seenLinks.add(l.url); wrongLinks.push(`<a class="link-chip" href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener noreferrer">${esc(l.label)} ↗</a>`); }
+      }
+    }
+    const doneInfo = weekly
+      ? (wk.streak > 0 ? `${icon("flame")} 연속 ${wk.streak}주째 참여 중 · 이번 주 ${wk.done?.plays > 1 ? `${wk.done.plays}번 도전 (최고 ${fmtInt(wk.done.bestScore ?? wk.done.score)}점)` : "완료"}` : "")
+      : `${icon("refresh")} 자유 연습은 연속 주차에 세지 않아요.`;
     return `<div class="quiz-card quiz-result g-${esc(g.id)}" data-quiz-card data-quiz-phase="done" data-grade="${esc(g.id)}">
       <div class="result-head">
-        <div class="result-badge g-${esc(g.id)}" aria-hidden="true"><span class="rb-emoji">${esc(g.emoji)}</span><span class="rb-grade">${esc(g.id)}</span><span class="rb-label">등급</span></div>
+        <div class="result-badge g-${esc(g.id)}" aria-hidden="true"><span class="rb-grade">${esc(g.id)}</span><span class="rb-label">등급</span></div>
         <div class="result-title">
-          <span class="mini-label">내 AI 낚시 판별력 등급 카드</span>
+          <span class="mini-label">${weekly ? `${esc(wk.weekLabel)} 이번 주 챌린지 결과 카드` : "자유 연습 결과 카드"}</span>
           <h2>${esc(g.id)}등급 · ${esc(g.name)}</h2>
           <p class="result-tagline">${esc(g.tagline)}</p>
-          <p class="result-meta">${esc(f.emoji)} ${esc(f.label)} 분야 · <b>${res.correct}/${res.total}</b> 정답 · <b>${fmtInt(res.score)}</b>/1,000점 · 최고 콤보 ×${res.maxStreak}</p>
+          <p class="result-meta">${esc(f.label)} 분야 · <b>${res.correct}/${res.total}</b> 정답 · <b>${fmtInt(res.score)}</b>/1,000점 · 최고 콤보 ×${res.maxStreak}</p>
+          <p class="result-streak">${doneInfo}</p>
         </div>
       </div>
       <p class="result-desc">${esc(g.desc)}</p>
       <div class="result-types" aria-label="유형별 풀이 결과">
         ${QUIZ_TYPES.filter((t) => res.byType[t]).map((t) => { const td = quizTypeDef(t); const b = res.byType[t]; return `<div class="rt-item${b.wrong ? " has-miss" : ""}">
-          <span class="rt-label">${esc(td.emoji)} ${esc(td.label)}</span>
+          <span class="rt-label">${icon(td.icon)} ${esc(td.label)}</span>
           <span class="rt-val tabular">${b.total - b.wrong}/${b.total} 정답</span>
           <span class="rt-track"><i style="width:${Math.round((b.total - b.wrong) / b.total * 100)}%"></i></span>
         </div>`; }).join("")}
       </div>
       <div class="result-rx">
-        <span class="mini-label">${type ? "🎯 개인 맞춤 약점 처방" : "🛡️ 만점 방어 처방"}</span>
-        <h3>${type ? `${esc(type.emoji)} 가장 많이 속은 함정 — ${esc(type.label)}` : `${esc(perfect.emoji)} ${esc(perfect.label)}`}</h3>
+        <span class="mini-label">${type ? `${icon("target")} 개인 맞춤 약점 처방` : `${icon("shield")} 만점 방어 처방`}</span>
+        <h3>${type ? `${icon(type.icon)} 가장 많이 속은 함정 — ${esc(type.label)}` : `${icon("shield")} ${esc(perfect.label)}`}</h3>
         <p>${esc(rx.weakness || g.desc)}</p>
         <p class="rx-advice"><b>처방:</b> ${esc(rx.prescription || "")}</p>
         <div class="prompt-box">
-          <div class="prompt-head"><span>💬 AI에게 바로 써먹는 역질문 프롬프트</span><button type="button" class="btn btn-primary btn-sm" data-quiz-copy-prompt>프롬프트 복사</button></div>
+          <div class="prompt-head"><span>${icon("message")} AI에게 바로 써먹는 역질문 프롬프트</span><button type="button" class="btn btn-primary btn-sm" data-quiz-copy-prompt>프롬프트 복사</button></div>
           <p class="prompt-text" id="quiz-prompt-text">${esc(rx.prompt || "")}</p>
         </div>
       </div>
-      <div class="result-actions">
-        <button type="button" class="btn btn-primary" data-quiz-share-link>🔗 내 등급 카드 링크 복사</button>
-        <button type="button" class="btn" data-quiz-share-native>📤 공유하기</button>
-        <button type="button" class="btn" data-quiz-restart>🔄 다시 풀기</button>
-        <button type="button" class="btn" data-quiz-field="all">🎲 다른 분야 도전</button>
+      <div class="myai-result-host" id="quiz-my-ai">${myAiProfileHTML({ context: "result" })}</div>
+      <div class="result-next">
+        <span class="mini-label">이제 이렇게 하세요</span>
+        <ol class="result-next-list">
+          <li><b>내 AI에게 역질문</b> — 위 프롬프트를 복사해 지금 쓰는 AI에 그대로 붙여넣으면, 방금 추천의 출처를 다시 따져 줍니다.</li>
+          <li><b>틀린 함정의 실제 브랜드 확인</b> ${wrongLinks.length ? wrongLinks.slice(0, 4).join("") : "— 이번 주는 모두 맞혔어요."}</li>
+          <li><b>다음 주에 또 받기</b> <button type="button" class="link-chip" data-weekly-ics>${icon("calendar")} 다음 주 챌린지 알림(.ics)</button> <span class="muted small">${esc(koDate(wk.nextWeekStart))} 09:00 KST</span></li>
+        </ol>
       </div>
-      <p class="result-record">🏅 내 최고 기록 — ${best ? `${fmtInt(best.score)}점 · ${esc(best.grade)}등급 (${esc(quizFieldDef(best.field)?.label || best.field)}, ${esc(quizShortTs(best.ts))})` : "–"} · 누적 ${rec.plays}판 · 이 브라우저(localStorage)에 저장</p>
+      <div class="result-actions">
+        <button type="button" class="btn btn-primary" data-quiz-share-link>${icon("link")} 내 등급 카드 링크 복사</button>
+        <button type="button" class="btn" data-quiz-share-native>${icon("share")} 공유하기</button>
+        <button type="button" class="btn" data-quiz-restart>${icon("refresh")} ${weekly ? "이번 주 챌린지 다시 풀기" : "자유 연습 다시 풀기"}</button>
+        <button type="button" class="btn" data-quiz-set-mode="${weekly ? "practice" : "weekly"}">${weekly ? `${icon("refresh")} 자유 연습` : `${icon("calendar")} 이번 주 챌린지`}</button>
+      </div>
+      <p class="result-record">${icon("flame")} 내 최고 기록 — ${best ? `${fmtInt(best.score)}점 · ${esc(best.grade)}등급 (${esc(quizFieldDef(best.field)?.label || best.field)}, ${esc(quizShortTs(best.ts))})` : "–"} · 누적 ${rec.plays}판 · 완료한 주 ${wk.doneWeeks}주 · 이 브라우저(localStorage)에 저장</p>
       <details class="result-review"><summary>이번 판 5문제·해설 다시 보기</summary><ol class="review-list">${review}</ol></details>
       <p class="source-note">문제·선택지·정답·근거는 모두 <b>GenRank.com API v2</b> 스냅샷(${esc(weekChip(S.db.meta.week_start))})에서 자동 생성했어요. 점수·등급은 이 퀴즈 게임의 자체 산식이며 GenRank.com 공식 점수가 아닙니다. 출처: GenRank.com</p>
     </div>`;
@@ -1424,18 +1755,35 @@
       const card = host.querySelector(".quiz-card") || host;
       card.scrollIntoView({ behavior: "smooth", block: "start" });
     }
+    refreshWeeklyStrip();
   }
-  function quizReset(field) {
+  function refreshWeeklyStrip() {
+    const el = document.getElementById("weekly-strip");
+    if (el) el.outerHTML = weeklyStripHTML();
+  }
+  function refreshMyAi() {
+    const rec = quizReadRecord();
+    const model = (S.db?.models || []).find((x) => x.model_id === rec.model);
+    document.querySelectorAll("[data-myai]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.myai === rec.model ? "true" : "false"));
+    const inline = document.getElementById("myai-inline"); if (inline) inline.textContent = model ? model.name_ko : "고르기";
+    const profHost = document.getElementById("ai-profile"); if (profHost) profHost.innerHTML = myAiProfileHTML();
+    const resHost = document.getElementById("quiz-my-ai"); if (resHost) resHost.innerHTML = myAiProfileHTML({ context: "result" });
+  }
+  function quizReset(field, mode) {
     QUIZ.phase = "idle"; QUIZ.deck = []; QUIZ.i = 0; QUIZ.picks = [];
     QUIZ.streak = 0; QUIZ.maxStreak = 0; QUIZ.score = 0;
     if (field) QUIZ.field = field;
+    if (mode) QUIZ.mode = mode;
   }
   function quizAnswer(optionId) {
     if (!quizBank()) return;
     if (QUIZ.phase === "idle") {
-      const prev = quizStarter(QUIZ.field);
+      const prev = quizStarter(QUIZ.field, QUIZ.mode);
       if (!prev) return;
-      const deck = quizBuildDeck(QUIZ.field, `${Date.now()}:${Math.random()}:${QUIZ.field}`, prev.id);
+      const seed = QUIZ.mode === "weekly"
+        ? `weekly:${quizWeekStart()}:${QUIZ.field}`
+        : `${Date.now()}:${Math.random()}:${QUIZ.field}`;
+      const deck = quizBuildDeck(QUIZ.field, seed, prev.id);
       QUIZ.deck = deck.length ? deck : [prev.id];
       QUIZ.i = 0; QUIZ.picks = []; QUIZ.score = 0; QUIZ.streak = 0; QUIZ.maxStreak = 0;
       QUIZ.phase = "playing";
@@ -1467,31 +1815,61 @@
     quizSaveRecord(quizResultModel(QUIZ.picks, QUIZ.score, QUIZ.maxStreak, QUIZ.field));
     refreshQuiz({ scroll: true });
   }
+  function weeklyStripHTML() {
+    const wk = quizWeeklyInfo();
+    const rec = quizReadRecord();
+    const model = (S.db?.models || []).find((x) => x.model_id === rec.model);
+    const countdown = wk.daysLeft > 0 ? `D-${wk.daysLeft}` : "새 주차 시작";
+    return `<div class="issue-strip" id="weekly-strip" role="status" aria-live="polite">
+        <span class="is-item is-lead">${icon("calendar")} 이번 주 AI 블라인드스팟 챌린지 <b>${esc(wk.weekLabel)}</b> <small>${esc(koDate(wk.weekStart))} 측정</small></span>
+        <span class="is-item">${icon("flame")} 연속 <b id="weekly-streak">${wk.streak}</b>주 ${wk.done ? "· 이번 주 완료" : "· 이번 주 미완료"}</span>
+        <span class="is-item">${icon("clock")} 새 문제 <b id="weekly-countdown">${countdown}</b></span>
+        <span class="is-spacer"></span>
+        <span class="is-item is-ai">${icon("cpu")} 내 AI <b id="myai-inline">${model ? esc(model.name_ko) : "고르기"}</b> <a class="is-link" href="#myai">편향 면역 프로필 →</a></span>
+      </div>`;
+  }
+  function icsForWeekly(ws) {
+    const next = quizAddDays(ws, 7);
+    const day = next.replace(/-/g, "");
+    const dtstamp = `${new Date().toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`;
+    const summary = "이번 주 AI 블라인드스팟 챌린지 열림 — 이 AI 추천, 광고 몇 %일까?";
+    const desc = [
+      "[이 AI 추천, 광고 몇 %일까? — 꽃한소담]",
+      `GenRank.com ${next} 새 주차 데이터로 이번 주 5문제가 새로 열립니다.`,
+      "30초 복붙 자가진단으로 방금 받은 AI 답변의 브랜드도 이어서 확인하세요.",
+      `열기: ${rootUrl()}#quiz`,
+      "출처: GenRank.com",
+    ].join("\n");
+    const lines = [
+      "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//꽃한소담//AI 블라인드스팟 챌린지//KO",
+      "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "BEGIN:VEVENT",
+      `UID:weekly-challenge-${next}@leeminkey-ui.github.io`,
+      `DTSTAMP:${dtstamp}`, `DTSTART:${day}T000000Z`, `DTEND:${day}T003000Z`,
+      `SUMMARY:${icsEscape(summary)}`, `DESCRIPTION:${icsEscape(desc)}`, `URL:${rootUrl()}#quiz`,
+      "BEGIN:VALARM", "TRIGGER:-PT30M", "ACTION:DISPLAY", `DESCRIPTION:${icsEscape(summary)}`, "END:VALARM",
+      "END:VEVENT", "END:VCALENDAR",
+    ];
+    return lines.map(icsFold).join("\r\n") + "\r\n";
+  }
   function quizSectionHTML() {
     const meta = S.db?.meta || {};
-    const bank = quizBank();
     return `
-    <section class="hero quiz-hero" id="quiz" aria-label="AI 낚시 판별력 퀴즈 게임">
-      <span class="eyebrow">GenRank.com API v2 · ${esc(weekChip(meta.week_start))} · 실제 데이터 퀴즈</span>
+    <section class="hero quiz-hero" id="quiz" aria-label="이번 주 AI 블라인드스팟 챌린지">
+      <span class="eyebrow">GenRank.com API v2 · ${esc(weekChip(meta.week_start))} · 실제 데이터</span>
       <h1>이 AI 추천,<br><em>광고 몇 %일까?</em></h1>
-      <p class="hero-sub">AI 6곳이 추천한 그 브랜드, 인용 출처는 <b>공식·언론</b>일까 <b>블로그·쇼핑몰</b>일까요? 5라운드 퀴즈로 AI 추천의 함정을 맞혀 보고, 내 <b>‘AI 낚시 판별력 등급’</b>을 확인해 보세요. 문제·해설·근거는 전부 GenRank.com의 실제 데이터예요.</p>
-      <p class="noscript-hint small muted">퀴즈 풀이·콤보 점수·등급 카드 공유는 JavaScript를 켜면 바로 동작해요. JavaScript가 없어도 첫 문제와 선택지·정답 해설·근거·GenRank.com 원문 링크는 아래에 그대로 있어요.</p>
+      <p class="hero-sub">AI에게 <b>“뭐가 좋아?”</b>라고 물어 답을 받은 직후, 또는 결제 버튼을 누르기 전 — <b>이번 주 5문제</b>로 AI 추천의 함정을 맞혀 보고, 바로 아래에서 <b>방금 받은 AI 답변을 붙여넣어 30초 자가진단</b>까지 이어가세요. 문제·해설·근거는 전부 GenRank.com의 실제 데이터예요.</p>
+      ${weeklyStripHTML()}
       ${quizSharedBannerHTML()}
       <div id="quiz-app" class="quiz-app">${quizAppHTML()}</div>
-      <div class="stat-strip quiz-stats">
-        <div class="stat"><b>6곳</b><span>AI 서비스가 같은 질문에 답변</span></div>
-        <div class="stat"><b>${esc(String(meta.categories_included || 26))}개</b><span>심층 카테고리 · 312개 브랜드</span></div>
-        <div class="stat"><b>${esc(String(bank?.meta?.total_questions ?? "–"))}문항</b><span>실제 데이터에서 뽑은 퀴즈 뱅크</span></div>
-        <div class="stat"><b>5라운드</b><span>콤보 점수 · 즉시 해설 · 공유 카드</span></div>
-      </div>
     </section>`;
   }
   function quizModeTabsHTML() {
     return `<nav class="mode-tabs" aria-label="화면 모드 전환">
-      <a class="mode-tab is-active" href="#quiz">🎮 퀴즈 게임</a>
-      <a class="mode-tab" href="#brands">🔍 브랜드 팩트체크</a>
-      <a class="mode-tab" href="#/insights">📊 횡단 인사이트</a>
-      <a class="mode-tab" href="#/compare">⚖️ 비교 보관함</a>
+      <a class="mode-tab is-active" href="#quiz">${icon("calendar")} 주간 챌린지</a>
+      <a class="mode-tab" href="#diagnose">${icon("clipboard")} 30초 진단</a>
+      <a class="mode-tab" href="#brands">${icon("search")} 브랜드 팩트체크</a>
+      <a class="mode-tab" href="#/insights">${icon("chart")} 횡단 인사이트</a>
+      <a class="mode-tab" href="#/compare">${icon("columns")} 비교 보관함</a>
     </nav>`;
   }
 
@@ -1553,7 +1931,7 @@
   }
 
   /* ── 홈 ───────────────────────────────────────────────── */
-  const HOME_TITLE = "이 AI 추천, 광고 몇 %일까? — AI 낚시 판별력 퀴즈 & 팩트체크 게임 | GenRank.com 데이터";
+  const HOME_TITLE = "이 AI 추천, 광고 몇 %일까? — AI 답변 30초 자가진단 & 이번 주 AI 블라인드스팟 챌린지 | GenRank.com 데이터";
   function renderHome() {
     const db = S.db;
     const meta = db.meta;
@@ -1565,12 +1943,17 @@
     return `
     ${quizSectionHTML()}
 
+    ${diagnoseSectionHTML()}
+
+    ${myAiSectionHTML()}
+
     ${quizModeTabsHTML()}
 
     <section class="section brands-intro" id="brands">
       <div class="section-head">
         <div>
-          <h2 class="section-title"><span class="num">🔍</span>브랜드 팩트체크 — AI 추천 브랜드의 출처를 역추적</h2>
+          <span class="kicker">이미 브랜드 이름이 정해졌다면</span>
+          <h2 class="section-title"><span class="num">C</span>브랜드 팩트체크 — AI 추천 브랜드의 출처를 역추적</h2>
           <p class="section-sub">퀴즈에서 궁금해진 브랜드를 검색해 30초 팩트체크로 이어 보세요. AI 6곳의 합의·인용 출처·4주 순위 흔들림을 ‘신뢰도 신호등’으로 보여주고, 구매 전 3단계 확인까지 안내해요.</p>
         </div>
         <span class="source-seal">출처: GenRank.com</span>
@@ -1583,7 +1966,7 @@
       ${editionCheckHTML()}
       <div class="moment-banner" role="note">
         <span class="moment-tag">이럴 때 쓰세요</span>
-        <p><b>병원·보험·가전·사료 고를 때</b> — “AI가 1위라는데 광고 블로그만 베낀 건 아닐까?” 검색 한 번으로 <b>30초 만에 팩트체크</b>.</p>
+        <p><b>AI 답변을 막 받았거나 결제 버튼을 누르기 전 30초</b> — “AI가 1위라는데 광고 블로그만 베낀 건 아닐까?” 답변을 붙여넣거나 브랜드를 검색해 <b>공신력 출처 비중</b>부터 확인하세요.</p>
       </div>
     </section>
 
@@ -1905,12 +2288,7 @@
       <span class="eyebrow">데이터의 새로운 발견 · 26개 카테고리 · 312개 브랜드 횡단 분석</span>
       <h1>AI가 만장일치로 추천해도, <em>근거는 비어 있을 수 있다</em></h1>
       <p class="lede">단순 카테고리 랭킹을 넘어 26개 심층 카테고리 데이터를 가로질러 교차 분석했습니다. ① 만장일치인데 출처가 약한 브랜드, ② 4주 사이 가장 흔들린 카테고리, ③ AI마다 다른 인용 출처 취향을 한 화면에서 확인하세요.</p>
-      <div class="insight-stats">
-        <div><b>${u.length}개</b><span>AI 6곳 만장일치 1위 브랜드 (312개 중)</span></div>
-        <div><b>${ins.weakCount}개</b><span>6곳 모두 상위 3위인데 공신력 출처 10% 미만</span></div>
-        <div><b>${churn[0].avgChange.toFixed(1)}계단</b><span>가장 흔들린 카테고리 평균 순위 변동</span></div>
-        <div><b>${pct(byPortal.portalShare)}</b><span>${esc(byPortal.name)}의 포털·블로그 인용 비중</span></div>
-      </div>
+      <p class="lede-facts">312개 브랜드 중 <b>AI 6곳 만장일치 1위</b>는 <b>${u.length}개</b>뿐이고, 6곳 모두 상위 3위에 꼽혔는데도 <b>공신력 출처가 10% 미만</b>인 브랜드는 <b>${ins.weakCount}개</b>. 가장 흔들린 카테고리 <b>${esc(churn[0].cat.name)}</b>의 주간 평균 순위 변동은 <b>${churn[0].avgChange.toFixed(1)}계단</b>, <b>${esc(byPortal.name)}</b> 인용의 <b>${pct(byPortal.portalShare)}</b>는 포털·블로그입니다.</p>
     </header>
 
     <section class="section" id="paradox-unanimous">
@@ -2140,7 +2518,7 @@
         </div>
         <p class="verdict-sentence">${verdictText(ctx)}</p>
         <div class="verdict-links">
-          <a class="btn btn-primary" href="#quiz" data-quiz-goto-field="${esc(quizFieldForCat(cat.key))}">🎮 이 분야 퀴즈 풀어보기</a>
+          <a class="btn btn-primary" href="#quiz" data-quiz-goto-field="${esc(quizFieldForCat(cat.key))}">${icon("calendar")} 이 분야 이번 주 챌린지 풀어보기</a>
           ${extLink(genrankEntity(slug), "GenRank.com에서 이 브랜드 보기", "btn btn-ghost")}
           ${ctx.provenance.scope === "brand" && (cat.brands[slug]?.website)
             ? extLink("https://" + cat.brands[slug].website, "공식 사이트 확인", "btn btn-ghost")
@@ -2545,12 +2923,7 @@
       ${pv.rows.length ? `
       ${stackBarHTML(pv.typeShares)}
       ${stackLegendHTML(pv.typeShares)}
-      <div class="quality-cards">
-        <div class="qcard"><small>공신력 출처 비중</small><b>${pct(pv.authShare)}</b><span>공공·언론·백과·공식</span></div>
-        <div class="qcard"><small>전체 지수 평균 대비</small><b>${pv.ratio.toFixed(2)}배</b><span>평균 = 50점 환산</span></div>
-        <div class="qcard"><small>실효 출처 수</small><b>${pv.neff.toFixed(1)}곳</b><span>1 ÷ Σ(비중²)</span></div>
-        <div class="qcard"><small>최다 도메인 집중</small><b>${pct(pv.top1)}</b><span>${esc(pv.topDomain)}</span></div>
-      </div>
+      <p class="qledger"><b>공신력 출처 비중 ${pct(pv.authShare)}</b> <span>공공·언론·백과·공식</span> · 전체 지수 평균 대비 <b>${pv.ratio.toFixed(2)}배</b> <span>(평균 = 50점 환산)</span> · 실효 출처 <b>${pv.neff.toFixed(1)}곳</b> <span>1 ÷ Σ(비중²)</span> · 최다 도메인 집중 <b>${pct(pv.top1)}</b> <span>${esc(pv.topDomain)}</span></p>
       <div class="domain-list">
         ${pv.rows.slice(0, pv.scope === "brand" ? 10 : 20).map((r, i) => {
           const m = typeMeta(r.type);
@@ -2565,7 +2938,7 @@
               </div>
             </div>
             <div>
-              ${r.urls && r.urls.length ? `<ul class="url-list">${r.urls.slice(0, 3).map((u) => `<li><a href="${esc(safeUrl(u.url))}" target="_blank" rel="noopener noreferrer"><span class="ut">${esc(u.title || u.url)}</span></a><span class="uurl">${esc(u.url)}</span></li>`).join("")}</ul>` : `<span class="muted small">${pv.scope === "brand" ? "인용 페이지 예시는 GenRank.com에서" : "인용 페이지 정보 없음"}</span>`}
+              ${r.urls && r.urls.length ? `<ul class="url-list">${r.urls.slice(0, 3).map((u) => `<li><a href="${esc(safeUrl(u.url))}" target="_blank" rel="noopener noreferrer"><span class="ut">${esc(plainTitle(u.title) || u.url)}</span></a><span class="uurl">${esc(u.url)}</span></li>`).join("")}</ul>` : `<span class="muted small">${pv.scope === "brand" ? "인용 페이지 예시는 GenRank.com에서" : "인용 페이지 정보 없음"}</span>`}
             </div>
             <div class="domain-share">${pct(r.share)}<small>${fmtInt(r.value)} / ${fmtInt(pv.total)}</small></div>
           </div>`;
@@ -2944,11 +3317,78 @@
 
   function bindGlobalOnce() {
     document.addEventListener("click", (e) => {
+      /* ── v6 주간 챌린지 · 내 AI · 30초 복붙 자가진단 ───────── */
+      const quizModeBtn = e.target.closest("[data-quiz-set-mode]");
+      if (quizModeBtn) {
+        e.preventDefault();
+        quizReset(null, quizModeBtn.dataset.quizSetMode === "practice" ? "practice" : "weekly");
+        refreshQuiz({ scroll: true });
+        return;
+      }
+      const myAiBtn = e.target.closest("[data-myai]");
+      if (myAiBtn) {
+        e.preventDefault();
+        const rec = quizReadRecord();
+        rec.model = rec.model === myAiBtn.dataset.myai ? null : myAiBtn.dataset.myai;
+        quizWriteRecord(rec);
+        refreshMyAi();
+        toast(rec.model ? `${myAiBtn.textContent.trim()} — 편향 면역 프로필을 갱신했어요.` : "내 AI 선택을 해제했어요.");
+        return;
+      }
+      const myAiCopy = e.target.closest("[data-copy-myai-prompt]");
+      if (myAiCopy) {
+        e.preventDefault();
+        const txt = myAiCopy.closest(".ap-prompt")?.querySelector(".prompt-text")?.textContent || "";
+        copyText(txt, "가드 프롬프트를 복사했어요. AI에게 보내기 전에 붙여넣어 보세요.");
+        return;
+      }
+      if (e.target.closest("[data-weekly-ics]")) {
+        e.preventDefault();
+        const next = quizAddDays(quizWeekStart(), 7);
+        downloadIcs(`genrank-weekly-challenge-${next}.ics`, icsForWeekly(quizWeekStart()));
+        toast(`다음 주 챌린지 알림(.ics)을 내려받았어요 — ${koDate(next)} 09:00 KST`);
+        return;
+      }
+      const roundPromptBtn = e.target.closest("[data-round-prompt-copy]");
+      if (roundPromptBtn) {
+        e.preventDefault();
+        const td = quizTypeDef(roundPromptBtn.dataset.roundPromptCopy);
+        copyText(td.prompt || "", "이 함정 유형의 역질문 프롬프트를 복사했어요.");
+        return;
+      }
+      if (e.target.closest("#paste-go")) {
+        e.preventDefault();
+        runPasteCheck();
+        const out = document.getElementById("paste-result");
+        if (out && out.innerHTML) out.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        return;
+      }
+      if (e.target.closest("#paste-sample") || e.target.closest("[data-paste-example]")) {
+        e.preventDefault();
+        const input = document.getElementById("paste-input");
+        if (input) input.value = DIAGNOSE_SAMPLE;
+        runPasteCheck();
+        return;
+      }
+      if (e.target.closest("#paste-clear")) {
+        e.preventDefault();
+        const input = document.getElementById("paste-input");
+        if (input) { input.value = ""; input.focus(); }
+        const out = document.getElementById("paste-result");
+        if (out) out.innerHTML = "";
+        return;
+      }
+      if (e.target.closest("[data-paste-copy-prompt]")) {
+        e.preventDefault();
+        const txt = document.getElementById("paste-prompt-text")?.textContent || "";
+        copyText(txt, "이 답변에 다시 물어볼 역질문을 복사했어요. AI에게 그대로 붙여넣어 보세요.");
+        return;
+      }
       /* ── v5 퀴즈 게임 ─────────────────────────────── */
       const quizGo = e.target.closest("[data-quiz-goto-field]");
       if (quizGo) {
         e.preventDefault();
-        quizReset(quizGo.dataset.quizGotoField || "all");
+        quizReset(quizGo.dataset.quizGotoField || "all", "weekly");
         if (location.hash === "#quiz") render();
         else location.hash = "#quiz";
         return;
@@ -3189,7 +3629,7 @@
     if (eb) eb.hidden = true;
     hideSlowNotice();
     if (!hasStatic) {
-      app.innerHTML = `<div class="loading" role="status" aria-live="polite"><div class="loading-flower" aria-hidden="true">✿</div><p>GenRank.com 데이터를 불러오는 중…</p></div>`;
+      app.innerHTML = `<div class="loading" role="status" aria-live="polite"><div class="loading-flower" aria-hidden="true">${icon("flower")}</div><p>GenRank.com 데이터를 불러오는 중…</p></div>`;
     }
     slowTimer = setTimeout(showSlowNotice, 1200);
     const bankP = fetch(QUIZ_URL, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);

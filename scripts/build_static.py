@@ -79,14 +79,63 @@ LEVEL_COLOR = {"green": "#1f6b4a", "yellow": "#9a6208", "red": "#b3261e"}
 GROUP_ORDER = ["food", "money", "tech", "life", "pets", "travel", "daily", "devices"]
 
 USAGE_MOMENT = (
-    "병원·보험·가전·사료 고를 때 — “AI가 1위라는데 광고 블로그만 베낀 건 아닐까?” "
-    "검색 한 번으로 <b>3초 만에 팩트체크</b>"
+    "AI 답변을 막 받았거나 결제 버튼을 누르기 전 30초 — “AI가 1위라는데 광고 블로그만 베낀 건 아닐까?” "
+    "답변을 붙여넣거나 브랜드를 검색해 <b>공신력 출처 비중</b>부터 확인"
 )
 
 
 # ── small helpers (mirror app.js) ────────────────────────────────────────────
 def esc(s) -> str:
     return html.escape(str(s if s is not None else ""), quote=True)
+
+
+# v6: monochrome line icons (same paths as ICONS in app.js) — no emoji in the UI.
+ICONS = {
+    "grid": '<rect x="4" y="4" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1"/>',
+    "pulse": '<path d="M3 12h4l2.5-6 4.5 12 2.5-6H21"/>',
+    "card": '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.4"/><path d="M6.5 9.5v5M17.5 9.5v5"/>',
+    "bag": '<path d="M5.5 8h13l-1 11h-11l-1-11z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>',
+    "cup": '<path d="M5 9h11v4.5a4.5 4.5 0 0 1-4.5 4.5h-2A4.5 4.5 0 0 1 5 13.5V9z"/><path d="M16 10.5h1.6a2.2 2.2 0 0 1 0 4.4H16"/><path d="M8 3.5v3M11.5 3.5v3"/>',
+    "doc": '<path d="M6 3.5h8l4 4V20.5H6z"/><path d="M14 3.5v4h4"/><path d="M9 12h6M9 15.5h4"/>',
+    "eye": '<path d="M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.6"/>',
+    "cpu": '<rect x="7" y="7" width="10" height="10" rx="1.6"/><path d="M9.5 3v4M14.5 3v4M9.5 17v4M14.5 17v4M3 9.5h4M3 14.5h4M17 9.5h4M17 14.5h4"/>',
+    "trend": '<path d="M3.5 17.5l5.5-5.5 4 3.5 6.5-7.5"/><path d="M15 8h5v5"/>',
+    "shield": '<path d="M12 3.2l7 2.8v5.2c0 4.3-2.8 7.6-7 9.3-4.2-1.7-7-5-7-9.3V6l7-2.8z"/><path d="M8.8 12l2.2 2.2 4.2-4.4"/>',
+    "target": '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.8"/><circle cx="12" cy="12" r="0.9" fill="currentColor" stroke="none"/>',
+    "message": '<path d="M4 5.5h16V16H9.5L4 20V5.5z"/><path d="M8 9.5h8M8 12.5h5"/>',
+    "share": '<path d="M12 15V4"/><path d="M8 8l4-4 4 4"/><path d="M5 13.5V19h14v-5.5"/>',
+    "link": '<path d="M13.5 5H19v5.5"/><path d="M19 5l-8 8"/><path d="M11 6.5H6V19h12.5v-5"/>',
+    "refresh": '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4v4.5H15"/>',
+    "flame": '<path d="M12 3.2c.9 3 4.8 4.4 4.8 8.8a4.8 4.8 0 0 1-9.6 0c0-1.8.8-2.8 1.9-3.9.3 1.2 1 2 1.9 2 0-2.8.5-4.9 1-6.9z"/>',
+    "bolt": '<path d="M13.5 3L5 13.5h6l-1 7.5 8.5-11h-6l1-7z"/>',
+    "clock": '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.2 2"/>',
+    "calendar": '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/>',
+    "clipboard": '<rect x="5.5" y="5" width="13" height="15.5" rx="2"/><path d="M9 5V3.8h6V5"/><path d="M9 11h6M9 15h4"/>',
+    "check": '<path d="M5 12.5l4.3 4.3L19 7"/>',
+    "x": '<path d="M6 6l12 12M18 6L6 18"/>',
+    "arrow": '<path d="M5 12h14M13 6l6 6-6 6"/>',
+    "search": '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+    "chart": '<path d="M4 20V4"/><path d="M4 20h16"/><path d="M7.5 16l4-5 3.5 3 5-7"/>',
+    "columns": '<rect x="4" y="5" width="6" height="14" rx="1"/><rect x="14" y="5" width="6" height="14" rx="1"/>',
+    "info": '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 7.8h.01"/>',
+    "edit": '<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>',
+    "flower": '<circle cx="12" cy="6" r="2.6"/><circle cx="17.2" cy="9.8" r="2.6"/><circle cx="15.2" cy="15.9" r="2.6"/><circle cx="8.8" cy="15.9" r="2.6"/><circle cx="6.8" cy="9.8" r="2.6"/>',
+    "user": '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.6 3.5-5.5 7-5.5s6.2 1.9 7 5.5"/>',
+}
+
+
+def icon(name: str, cls: str = "") -> str:
+    body = ICONS.get(name, ICONS["info"])
+    c = f'ico {cls}'.strip()
+    return (f'<svg class="{c}" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" '
+            f'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{body}</svg>')
+
+EMOJI_RE = re.compile("[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\uFE0F\u200D\u2300-\u23FF\u2713\u2714]")
+
+
+def plain_title(s) -> str:
+    """External citation titles are data; strip decorative emoji from them so the page carries no emoji icons."""
+    return re.sub(r"\s{2,}", " ", EMOJI_RE.sub("", str(s or ""))).strip()
 
 
 def js_round(v) -> int:
@@ -684,7 +733,7 @@ def factcheck_panel(db, cat, ctx, local_href=None, note=None):
         for l in step3
     )
     cited_html = "".join(
-        f'<a class="fc-link" data-fc-cited href="{esc(u.get("url", ""))}" target="_blank" rel="noopener noreferrer">인용 원문 {i + 1}: {esc(u.get("title") or u.get("url", ""))} <span aria-hidden="true">↗</span></a>'
+        f'<a class="fc-link" data-fc-cited href="{esc(u.get("url", ""))}" target="_blank" rel="noopener noreferrer">인용 원문 {i + 1}: {esc(plain_title(u.get("title")) or u.get("url", ""))} <span aria-hidden="true">↗</span></a>'
         for i, u in enumerate(cited[:2])
     )
     qlink = ext_link(genrank_question(q0["slug"]), "대표 질문 답변 원문", "fc-link") if q0.get("slug") else ""
@@ -1278,6 +1327,7 @@ def head_block(*, title: str, desc: str, canonical: str, css_href: str, jsonld: 
 def topbar(root: str) -> str:
     home = f"{root}" if root else "#/"
     quiz = f"{root}?field=all#quiz" if root else "#quiz"
+    diagnose = f"{root}#diagnose" if root else "#diagnose"
     brands = f"{root}#brands" if root else "#brands"
     how = f"{root}#how" if root else "#how"
     insights = f"{root}insights/" if root else "insights/"
@@ -1288,7 +1338,7 @@ def topbar(root: str) -> str:
     <div class="topbar-inner">
       <a class="brand" href="{home}" aria-label="이 AI 추천, 광고 몇 %일까? 홈">
         <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
-          <rect width="64" height="64" rx="16" fill="#C8472B"></rect>
+          <rect width="64" height="64" rx="16" fill="#C2401F"></rect>
           <g fill="#FFF6E8">
             <circle cx="32" cy="18" r="8"></circle><circle cx="45" cy="29" r="8"></circle>
             <circle cx="40" cy="46" r="8"></circle><circle cx="24" cy="46" r="8"></circle>
@@ -1298,12 +1348,13 @@ def topbar(root: str) -> str:
         </svg>
         <span class="brand-text">
           <strong>이 AI 추천, 광고 몇 %일까?</strong>
-          <small>AI 낚시 판별력 퀴즈 &amp; 팩트체크 · 꽃한소담</small>
+          <small>주간 AI 블라인드스팟 챌린지 · 30초 자가진단 · 꽃한소담</small>
         </span>
       </a>
       <div class="topbar-right">
-        <a class="topbar-link" href="{quiz}">🎮 퀴즈</a>
-        <a class="topbar-link" href="{brands}">🔍 팩트체크</a>
+        <a class="topbar-link" href="{quiz}">주간 챌린지</a>
+        <a class="topbar-link" href="{diagnose}">30초 진단</a>
+        <a class="topbar-link" href="{brands}">팩트체크</a>
         <a class="topbar-link" href="{insights}">인사이트</a>
         <a class="topbar-link topbar-tray" href="{tray}" aria-label="관심 브랜드 보관함">보관함 <span class="tray-count" id="tray-count" hidden>0</span></a>
         <a class="topbar-link" href="{how}">판단 기준</a>
@@ -1311,6 +1362,14 @@ def topbar(root: str) -> str:
         <span class="source-seal" aria-label="출처: GenRank.com">출처: GenRank.com</span>
       </div>
     </div>
+    <nav class="topbar-mobile" aria-label="주요 메뉴">
+      <a href="{quiz}">주간 챌린지</a>
+      <a href="{diagnose}">30초 진단</a>
+      <a href="{brands}">팩트체크</a>
+      <a href="{insights}">인사이트</a>
+      <a href="{tray}">보관함</a>
+      <a href="{how}">판단 기준</a>
+    </nav>
   </header>'''
 
 
@@ -1563,11 +1622,13 @@ def home_action_section() -> str:
 # ── v5: AI 낚시 판별력 퀴즈 (정적 프리렌더) ──────────────────────────────────
 import quiz_bank as qbank  # noqa: E402  (same directory as this script)
 
-HOME_TITLE = "이 AI 추천, 광고 몇 %일까? — AI 낚시 판별력 퀴즈 & 팩트체크 게임 | GenRank.com 데이터"
+HOME_TITLE = "이 AI 추천, 광고 몇 %일까? — AI 답변 30초 자가진단 & 이번 주 AI 블라인드스팟 챌린지 | GenRank.com 데이터"
 HOME_DESC = (
-    "AI 6곳(ChatGPT·네이버 AI 브리핑·Claude·Gemini·구글 AI 개요·네이버 AI탭)이 추천한 브랜드의 인용 출처는 공식·언론일까 블로그·쇼핑몰일까? "
-    "5라운드 퀴즈로 AI 추천의 함정을 맞혀 보고 내 ‘AI 낚시 판별력 등급 카드’를 공유하세요. "
-    "GenRank.com API v2 26개 카테고리·312개 브랜드 실제 데이터로 문제·해설·근거를 만들고, 브랜드 신뢰도 리포트·구매 전 3단계 팩트체크·.ics 재확인 일정까지 이어집니다."
+    "AI에게 ‘뭐가 좋아?’라고 물어 답을 받은 직후 30초 — 방금 받은 AI 답변을 붙여넣으면 GenRank.com 312개 브랜드와 대조해 "
+    "공신력 출처가 약한 브랜드를 먼저 표시합니다. 매주 새 데이터로 바뀌는 이번 주 AI 블라인드스팟 챌린지(5문제)로 "
+    "AI 추천의 4가지 함정(광고 블로그·인기 착시·AI 편향·순위 급등)을 맞혀 보고, 내가 자주 묻는 AI(ChatGPT·네이버 AI 브리핑·Claude·Gemini·구글 AI 개요·네이버 AI탭)의 "
+    "편향 면역 프로필·연속 참여 스트릭·개인 등급 카드를 확인하세요. GenRank.com API v2 26개 카테고리·312개 브랜드 실제 데이터로 문제·해설·근거를 만들고, "
+    "브랜드 신뢰도 리포트·구매 전 3단계 팩트체크·.ics 재확인 일정까지 이어집니다."
 )
 CAT_FIELD_MAP = {k: fd["id"] for fd in qbank.FIELD_DEFS if fd["cats"] for k in fd["cats"]}
 
@@ -1578,12 +1639,17 @@ def safe_url(u: str) -> str:
 
 
 def quiz_type_def(bank, tid: str) -> dict:
-    return (bank.get("types") or {}).get(tid) or {"label": tid, "emoji": "❓", "weakness": "", "prescription": "", "prompt": ""}
+    return (bank.get("types") or {}).get(tid) or {"label": tid, "icon": "info", "weakness": "", "prescription": "", "prompt": ""}
 
 
 def quiz_field_def(bank, fid: str) -> dict:
     fs = bank.get("fields") or []
-    return next((f for f in fs if f["id"] == fid), fs[0] if fs else {"id": "all", "label": "전체 믹스", "emoji": "🎲", "desc": ""})
+    return next((f for f in fs if f["id"] == fid), fs[0] if fs else {"id": "all", "label": "전체 믹스", "icon": "grid", "desc": ""})
+
+
+def weekly_starter_id(bank, field: str = "all") -> str | None:
+    ws = (bank.get("meta") or {}).get("week_start")
+    return ((bank.get("weekly_starters") or {}).get(ws) or {}).get(field) or (bank.get("starters") or {}).get(field)
 
 
 def quiz_q(bank, qid: str):
@@ -1684,52 +1750,65 @@ def quiz_options_html(q: dict, answered: bool = False, pick_id: str | None = Non
 
 
 def quiz_grades_html(bank) -> str:
-    cards = []
+    """v6: 등급 카드 격자 대신 한 줄 등급표."""
+    items = []
     for g in bank.get("grades") or []:
         mc = g.get("minCorrect", 0)
         rule = "5문제 모두 정답" if mc >= 5 else "0~1문제 정답" if mc == 0 else f"{mc}문제 정답"
-        cards.append(
-            f'<div class="quiz-grade-card g-{esc(g.get("id"))}">'
-            f'<span class="qg-badge">{esc(g.get("emoji"))} {esc(g.get("id"))}</span>'
-            f'<b>{esc(g.get("name"))}</b><small>{esc(rule)}</small></div>'
+        items.append(
+            f'<li class="qgrade g-{esc(g.get("id"))}"><span class="qg-badge">{esc(g.get("id"))}</span>'
+            f'<span class="qg-name">{esc(g.get("name"))}</span><span class="qg-rule">{esc(rule)}</span></li>'
         )
-    return ('<div class="quiz-grades" aria-label="등급 체계">'
-            '<span class="mini-label">🎖 AI 낚시 판별력 등급 체계 (5라운드 정답 수)</span>'
-            f'<div class="quiz-grade-grid">{"".join(cards)}</div></div>')
+    return ('<div class="quiz-grades" aria-label="등급표">'
+            '<span class="mini-label">AI 낚시 판별력 등급표 · 5라운드 정답 수</span>'
+            f'<ol class="quiz-grade-list">{"".join(items)}</ol></div>')
+
+
+def weekly_strip_static(db, bank) -> str:
+    ws = db["meta"]["week_start"]
+    return f'''<div class="issue-strip" id="weekly-strip" role="status" aria-live="polite">
+        <span class="is-item is-lead">{icon("calendar")} 이번 주 AI 블라인드스팟 챌린지 <b>{esc(week_no(ws))}주</b> <small>{esc(ko_date(ws))} 측정</small></span>
+        <span class="is-item">{icon("flame")} 연속 <b id="weekly-streak">–</b>주</span>
+        <span class="is-item">{icon("clock")} 새 문제 <b>매주 일요일 00:00 KST</b></span>
+        <span class="is-spacer"></span>
+        <span class="is-item is-ai">{icon("cpu")} 내 AI <b id="myai-inline">고르기</b> <a class="is-link" href="#myai">편향 면역 프로필 →</a></span>
+      </div>'''
 
 
 def quiz_idle_static(bank, field: str = "all") -> str:
-    q = quiz_q(bank, (bank.get("starters") or {}).get(field))
+    q = quiz_q(bank, weekly_starter_id(bank, field))
     if not q:
         return '<div class="quiz-card quiz-missing"><div class="panel-title">퀴즈를 준비하지 못했어요</div></div>'
     tdef = quiz_type_def(bank, q.get("type"))
     fdef = quiz_field_def(bank, field)
+    wl = week_no((bank.get("meta") or {}).get("week_start") or "")
     chips = "".join(
         f'<button type="button" class="chip quiz-field-chip" data-quiz-field="{esc(f.get("id"))}" aria-pressed="{"true" if f.get("id") == field else "false"}">'
-        f'{esc(f.get("emoji"))} {esc(f.get("label"))} <small>{f.get("count", 0)}</small></button>'
+        f'{icon(f.get("icon") or "grid")} {esc(f.get("label"))} <small>{f.get("count", 0)}</small></button>'
         for f in (bank.get("fields") or [])
     )
-    return f'''<div class="quiz-card" data-quiz-card data-quiz-phase="idle" data-question-id="{esc(q.get("id"))}" data-quiz-type="{esc(q.get("type"))}">
+    return f'''<div class="quiz-card" data-quiz-card data-quiz-phase="idle" data-quiz-mode="weekly" data-question-id="{esc(q.get("id"))}" data-quiz-type="{esc(q.get("type"))}">
       <div class="quiz-topline">
         <span class="quiz-round-chip">ROUND <b>1</b> / 5</span>
-        <span class="quiz-type-chip type-{esc(q.get("type"))}">{esc(tdef.get("emoji"))} {esc(tdef.get("label"))}</span>
-        <span class="quiz-cat-chip">{esc(q.get("cat_emoji") or "")} {esc(q.get("cat_name"))}</span>
+        <span class="quiz-week-chip">{icon("calendar")} 이번 주 챌린지 · {esc(wl)}주</span>
+        <span class="quiz-type-chip type-{esc(q.get("type"))}">{icon(tdef.get("icon") or "info")} {esc(tdef.get("label"))}</span>
+        <span class="quiz-cat-chip">{esc(q.get("cat_name"))}</span>
         <span class="quiz-best-chip">첫 도전이에요</span>
       </div>
       <div class="quiz-field-row" role="group" aria-label="분야 선택">
-        <span class="quiz-field-label">분야 고르기</span>
+        <span class="quiz-field-label">분야</span>
         {chips}
       </div>
-      <p class="quiz-field-desc">{esc(fdef.get("emoji"))} <b>{esc(fdef.get("label"))}</b> — {esc(fdef.get("desc"))}</p>
+      <p class="quiz-field-desc"><b>{esc(fdef.get("label"))}</b> — {esc(fdef.get("desc"))}</p>
       <h2 class="quiz-prompt">{esc(q.get("prompt"))}</h2>
       {quiz_options_html(q, False, None)}
-      <p class="quiz-hint">선택지를 누르면 바로 시작! 정답 공개와 해설이 이어지고, 총 5라운드예요.</p>
+      <p class="quiz-hint">선택지를 누르면 바로 시작. 이번 주 5문제는 누가 풀어도 같고, 매주 일요일 00:00 KST에 새 문제로 바뀝니다.</p>
       <div class="quiz-rules" aria-label="게임 규칙">
-        <span class="rule-chip">🎯 5라운드</span>
-        <span class="rule-chip">🔥 콤보 점수 (최대 1,000점)</span>
-        <span class="rule-chip">⚡ 즉시 반전 해설</span>
-        <span class="rule-chip">🔗 GenRank.com 원문 링크</span>
-        <span class="rule-chip">📤 내 등급 카드 공유</span>
+        <span class="rule-chip">{icon("target")} 5라운드</span>
+        <span class="rule-chip">{icon("flame")} 콤보 점수 (최대 1,000점)</span>
+        <span class="rule-chip">{icon("bolt")} 즉시 반전 해설</span>
+        <span class="rule-chip">{icon("link")} GenRank.com 원문 링크</span>
+        <span class="rule-chip">{icon("share")} 내 등급 카드 공유</span>
       </div>
       {quiz_grades_html(bank)}
       <details class="quiz-static-reveal">
@@ -1739,35 +1818,85 @@ def quiz_idle_static(bank, field: str = "all") -> str:
     </div>'''
 
 
+DIAGNOSE_SAMPLE = (
+    "가정용 정수기라면 코웨이 아이콘 정수기 3이 리뷰에서 가장 많이 언급되고, "
+    "SK매직 초소형 플러스 직수 정수기와 청호나이스, 쿠쿠 인스퓨어 MINI100 정수기, 브리타 정수기도 함께 추천됩니다. "
+    "집 구조와 관리 방식에 따라 다르니 공식 홈페이지에서 설치 조건과 필터 교체 비용을 확인해 보세요."
+)
+
+
+def diagnose_section_static(db) -> str:
+    return f'''    <section class="section diagnose" id="diagnose" aria-label="30초 복붙 자가진단">
+      <div class="section-head">
+        <div>
+          <span class="kicker">AI 답변을 막 받았나요?</span>
+          <h2 class="section-title"><span class="num">A</span>30초 복붙 자가진단 — 방금 받은 AI 답변을 그대로 붙여넣으세요</h2>
+          <p class="section-sub">AI 6곳(ChatGPT·네이버 AI 브리핑·Claude·Gemini·구글 AI 개요·네이버 AI탭)이 뱉은 답변을 통째로 붙여넣으면, 그 안에 나온 브랜드를 GenRank.com 312개 브랜드와 대조해 <b>공신력 출처가 약한 브랜드</b>부터 표시하고 다음에 물어볼 질문까지 만들어 드려요. 결제 버튼을 누르기 전 30초. 붙여넣은 글은 서버로 보내지 않고 이 브라우저 안에서만 대조합니다.</p>
+        </div>
+        <span class="source-seal">출처: GenRank.com</span>
+      </div>
+      <div class="diagnose-box">
+        <label class="diagnose-label" for="paste-input">AI 답변 붙여넣기</label>
+        <textarea id="paste-input" class="diagnose-input" rows="4" placeholder="방금 AI가 준 답변을 그대로 붙여넣으세요. 예: “가정용 정수기라면 코웨이 아이콘 정수기 3이… SK매직… 청호나이스…”"></textarea>
+        <div class="diagnose-actions">
+          <button type="button" class="btn btn-primary" id="paste-go">{icon("clipboard")} 이 답변 점검하기</button>
+          <button type="button" class="btn btn-ghost" id="paste-sample">예시 답변 넣어보기</button>
+          <button type="button" class="btn btn-ghost" id="paste-clear">지우기</button>
+          <span class="diagnose-privacy">{icon("shield")} 서버 전송 없음 · 이 브라우저에서만 대조</span>
+        </div>
+        <div id="paste-result" class="diagnose-result" aria-live="polite"></div>
+      </div>
+      <p class="source-note">대조 대상: GenRank.com API v2 스냅샷의 26개 심층 카테고리·312개 브랜드(카테고리별 상위 12개). 브랜드 이름이 글 안에 그대로 나온 경우만 찾고, 신뢰점수·신호등은 이 앱의 자체 산식입니다. 출처: GenRank.com</p>
+    </section>'''
+
+
+def myai_section_static(db) -> str:
+    chips = "".join(
+        f'<button type="button" class="chip myai-chip" data-myai="{esc(m["model_id"])}" aria-pressed="false">{icon("cpu")} {esc(m["name_ko"])}</button>'
+        for m in db.get("models", [])
+    )
+    return f'''    <section class="section myai" id="myai" aria-label="내 AI 편향 면역 프로필">
+      <div class="section-head">
+        <div>
+          <span class="kicker">같은 질문, AI마다 근거가 다릅니다</span>
+          <h2 class="section-title"><span class="num">B</span>내 AI 편향 면역 프로필</h2>
+          <p class="section-sub">요즘 가장 자주 묻는 AI를 하나 고르세요. 그 AI가 26개 카테고리에서 실제로 어떤 출처를 인용했는지(GenRank.com 최신 주)와 이번 주 챌린지에서 내가 틀린 함정 유형을 겹쳐, <b>이번 주 방어 포인트</b>와 <b>가드 프롬프트</b>를 보여 드려요.</p>
+        </div>
+        <span class="source-seal">출처: GenRank.com</span>
+      </div>
+      <div class="myai-picker" role="group" aria-label="내가 자주 쓰는 AI 고르기">{chips}</div>
+      <div id="ai-profile" class="ai-profile" aria-live="polite">
+        <p class="ap-empty">{icon("cpu")} AI를 고르면 이 AI의 <b>공신력 출처 비중</b>·<b>가장 약한 분야</b>·<b>이번 주 내 방어 포인트</b>·<b>가드 프롬프트</b>가 여기에 나타납니다.</p>
+      </div>
+      <p class="source-note">출처: GenRank.com · 26개 카테고리 AI 답변의 인용 출처 유형 합산(최신 주 {esc(short_date(db["meta"]["week_start"]))}) · AI별 가중치는 <a href="https://www.genrank.com/methodology" target="_blank" rel="noopener noreferrer">GenRank 방법론</a> 기준입니다.</p>
+    </section>'''
+
+
 def quiz_section_static(db, bank) -> str:
     meta = db["meta"]
-    return f'''    <section class="hero quiz-hero" id="quiz" aria-label="AI 낚시 판별력 퀴즈 게임">
-      <span class="eyebrow">GenRank.com API v2 · {esc(week_chip(meta["week_start"]))} · 실제 데이터 퀴즈</span>
+    return f'''    <section class="hero quiz-hero" id="quiz" aria-label="이번 주 AI 블라인드스팟 챌린지">
+      <span class="eyebrow">GenRank.com API v2 · {esc(week_chip(meta["week_start"]))} · 실제 데이터</span>
       <h1>이 AI 추천,<br><em>광고 몇 %일까?</em></h1>
-      <p class="hero-sub">AI 6곳이 추천한 그 브랜드, 인용 출처는 <b>공식·언론</b>일까 <b>블로그·쇼핑몰</b>일까요? 5라운드 퀴즈로 AI 추천의 함정을 맞혀 보고, 내 <b>‘AI 낚시 판별력 등급’</b>을 확인해 보세요. 문제·해설·근거는 전부 GenRank.com의 실제 데이터예요.</p>
-      <p class="noscript-hint small muted">퀴즈 풀이·콤보 점수·등급 카드 공유는 JavaScript를 켜면 바로 동작해요. JavaScript가 없어도 첫 문제와 선택지·정답 해설·근거·GenRank.com 원문 링크는 아래에 그대로 있어요.</p>
+      <p class="hero-sub">AI에게 <b>“뭐가 좋아?”</b>라고 물어 답을 받은 직후, 또는 결제 버튼을 누르기 전 — <b>이번 주 5문제</b>로 AI 추천의 함정을 맞혀 보고, 바로 아래에서 <b>방금 받은 AI 답변을 붙여넣어 30초 자가진단</b>까지 이어가세요. 문제·해설·근거는 전부 GenRank.com의 실제 데이터예요.</p>
+      {weekly_strip_static(db, bank)}
+      <p class="noscript-hint small muted">퀴즈 풀이·복붙 자가진단·내 AI 면역 프로필은 JavaScript를 켜면 바로 동작해요. JavaScript가 없어도 이번 주 첫 문제·선택지·정답 해설·근거·GenRank.com 원문 링크는 아래에 그대로 있어요.</p>
       <div id="quiz-app" class="quiz-app">{quiz_idle_static(bank, "all")}</div>
-      <div class="stat-strip quiz-stats">
-        <div class="stat"><b>6곳</b><span>AI 서비스가 같은 질문에 답변</span></div>
-        <div class="stat"><b>{len(db["categories"])}개</b><span>심층 카테고리 · 312개 브랜드</span></div>
-        <div class="stat"><b>{bank["meta"]["total_questions"]}문항</b><span>실제 데이터에서 뽑은 퀴즈 뱅크</span></div>
-        <div class="stat"><b>5라운드</b><span>콤보 점수 · 즉시 해설 · 공유 카드</span></div>
-      </div>
     </section>'''
 
 
 def quiz_mode_tabs_static() -> str:
-    return '''    <nav class="mode-tabs" aria-label="화면 모드 전환">
-      <a class="mode-tab is-active" href="#quiz">🎮 퀴즈 게임</a>
-      <a class="mode-tab" href="#brands">🔍 브랜드 팩트체크</a>
-      <a class="mode-tab" href="insights/">📊 횡단 인사이트</a>
-      <a class="mode-tab" href="#/compare">⚖️ 비교 보관함</a>
+    return f'''    <nav class="mode-tabs" aria-label="화면 모드 전환">
+      <a class="mode-tab is-active" href="#quiz">{icon("calendar")} 주간 챌린지</a>
+      <a class="mode-tab" href="#diagnose">{icon("clipboard")} 30초 진단</a>
+      <a class="mode-tab" href="#brands">{icon("search")} 브랜드 팩트체크</a>
+      <a class="mode-tab" href="insights/">{icon("chart")} 횡단 인사이트</a>
+      <a class="mode-tab" href="#/compare">{icon("columns")} 비교 보관함</a>
     </nav>'''
 
 
 def quiz_cta_link(cat_key: str) -> str:
     fid = CAT_FIELD_MAP.get(cat_key, "all")
-    return f'<a class="btn btn-primary" href="../../?field={esc(fid)}#quiz">🎮 이 분야 퀴즈 풀어보기</a>'
+    return f'<a class="btn btn-primary" href="../../?field={esc(fid)}#quiz">{icon("calendar")} 이 분야 이번 주 챌린지 풀어보기</a>'
 
 
 def home_app_html(db, bank) -> str:
@@ -1788,12 +1917,17 @@ def home_app_html(db, bank) -> str:
     return f'''
     {quiz_section_static(db, bank)}
 
+    {diagnose_section_static(db)}
+
+    {myai_section_static(db)}
+
     {quiz_mode_tabs_static()}
 
     <section class="section brands-intro" id="brands">
       <div class="section-head">
         <div>
-          <h2 class="section-title"><span class="num">🔍</span>브랜드 팩트체크 — AI 추천 브랜드의 출처를 역추적</h2>
+          <span class="kicker">이미 브랜드 이름이 정해졌다면</span>
+          <h2 class="section-title"><span class="num">C</span>브랜드 팩트체크 — AI 추천 브랜드의 출처를 역추적</h2>
           <p class="section-sub">퀴즈에서 궁금해진 브랜드를 검색해 30초 팩트체크로 이어 보세요. AI 6곳의 합의·인용 출처·4주 순위 흔들림을 ‘신뢰도 신호등’으로 보여주고, 구매 전 3단계 확인까지 안내해요.</p>
         </div>
         <span class="source-seal">출처: GenRank.com</span>
@@ -2193,12 +2327,7 @@ def category_page(db, cat, baseline) -> str:
           <p class="panel-sub">{esc(pv["window"])} 기준. 공신력 출처 = 공공 + 언론 + 참고 자료 + 공식 사이트. 상위 3개 브랜드만 브랜드별 개요가 제공되어, 그 외 브랜드는 카테고리 전체 답변의 출처로 대신 계산합니다.</p>
         </div>
       </div>
-      <div class="quality-cards">
-        <div class="qcard"><small>공신력 출처 비중</small><b>{pct(pv["authShare"])}</b><span>공공·언론·백과·공식</span></div>
-        <div class="qcard"><small>전체 지수 평균 대비</small><b>{pv["ratio"]:.2f}배</b><span>평균 = 50점 환산</span></div>
-        <div class="qcard"><small>실효 출처 수</small><b>{pv["neff"]:.1f}곳</b><span>1 ÷ Σ(비중²)</span></div>
-        <div class="qcard"><small>최다 도메인 집중</small><b>{pct(pv["top1"])}</b><span>{esc(pv["topDomain"])}</span></div>
-      </div>
+      <p class="qledger"><b>공신력 출처 비중 {pct(pv["authShare"])}</b> <span>공공·언론·백과·공식</span> · 전체 지수 평균 대비 <b>{pv["ratio"]:.2f}배</b> <span>(평균 = 50점 환산)</span> · 실효 출처 <b>{pv["neff"]:.1f}곳</b> <span>1 ÷ Σ(비중²)</span> · 최다 도메인 집중 <b>{pct(pv["top1"])}</b> <span>{esc(pv["topDomain"])}</span></p>
       <div class="heat-wrap" style="margin-top:12px">
         <table class="compare-table">
           <thead><tr><th>#</th><th>인용 도메인</th><th>유형</th><th>답변 수</th><th>비중</th></tr></thead>
@@ -2324,12 +2453,7 @@ def insights_page(db) -> str:
       <span class="eyebrow">데이터의 새로운 발견 · 26개 카테고리 · 312개 브랜드 횡단 분석</span>
       <h1>AI가 만장일치로 추천해도, <em>근거는 비어 있을 수 있다</em></h1>
       <p class="lede">단순 카테고리 랭킹을 넘어 26개 심층 카테고리 데이터를 가로질러 교차 분석했습니다. ① 만장일치인데 출처가 약한 브랜드, ② 4주 사이 가장 흔들린 카테고리, ③ AI마다 다른 인용 출처 취향을 한 화면에서 확인하세요.</p>
-      <div class="insight-stats">
-        <div><b>{len(u)}개</b><span>AI 6곳 만장일치 1위 브랜드 (312개 중)</span></div>
-        <div><b>{ins["weakCount"]}개</b><span>6곳 모두 상위 3위인데 공신력 출처 10% 미만</span></div>
-        <div><b>{churn[0]["avgChange"]:.1f}계단</b><span>가장 흔들린 카테고리 평균 순위 변동</span></div>
-        <div><b>{pct(by_portal["portalShare"])}</b><span>{esc(by_portal["name"])}의 포털·블로그 인용 비중</span></div>
-      </div>
+      <p class="lede-facts">312개 브랜드 중 <b>AI 6곳 만장일치 1위</b>는 <b>{len(u)}개</b>뿐이고, 6곳 모두 상위 3위에 꼽혔는데도 <b>공신력 출처가 10% 미만</b>인 브랜드는 <b>{ins["weakCount"]}개</b>. 가장 흔들린 카테고리 <b>{esc(churn[0]["cat"]["name"])}</b>의 주간 평균 순위 변동은 <b>{churn[0]["avgChange"]:.1f}계단</b>, <b>{esc(by_portal["name"])}</b> 인용의 <b>{pct(by_portal["portalShare"])}</b>는 포털·블로그입니다.</p>
     </header>
 
     {insights_blocks_html(db, ins, root="../")}
@@ -2407,13 +2531,13 @@ def build_og_image(db) -> None:
         d.ellipse([bx + dx - 8, by + dy - 8, bx + dx + 8, by + dy + 8], fill=(255, 246, 232))
     d.ellipse([bx - 8, by - 8, bx + 8, by + 8], fill=gold)
     d.text((bx + 54, by - 30), "이 AI 추천, 광고 몇 %일까?", font=f_brand, fill=ink)
-    d.text((bx + 54, by + 6), "AI 낚시 판별력 퀴즈 & 팩트체크 · 꽃한소담", font=f_small, fill=ink2)
+    d.text((bx + 54, by + 6), "주간 AI 블라인드스팟 챌린지 · 30초 자가진단 · 꽃한소담", font=f_small, fill=ink2)
 
     # headline
     d.text((94, 168), "이 AI 추천, 광고 몇 %일까?", font=f_title, fill=ink)
-    d.text((94, 238), "AI 낚시 판별력 퀴즈 & 팩트체크", font=f_title2, fill=accent)
-    d.text((96, 314), "AI 6곳이 추천한 브랜드, 인용 출처는 공식·언론일까 블로그·쇼핑몰일까?", font=f_sub, fill=ink2)
-    d.text((96, 348), "5라운드 퀴즈 · 즉시 해설 · 내 판별력 등급 카드 공유 · GenRank.com 실제 데이터", font=f_sub, fill=ink2)
+    d.text((94, 238), "이번 주 AI 블라인드스팟 챌린지", font=f_title2, fill=accent)
+    d.text((96, 314), "AI 답변을 붙여넣으면 30초 — 공신력 출처인지 블로그·쇼핑몰인지 가려냅니다", font=f_sub, fill=ink2)
+    d.text((96, 348), "매주 새 5문제 · 내 AI 편향 면역 프로필 · 연속 참여 스트릭 · GenRank.com 실제 데이터", font=f_sub, fill=ink2)
 
     # traffic light (right side)
     lx, ly = 1010, 250
@@ -2429,10 +2553,10 @@ def build_og_image(db) -> None:
 
     # example chips
     chips = [
-        ("ROUND 1/5 · 🪤 광고 블로그 함정", accent),
+        ("이번 주 챌린지 · 2026-52주", accent),
         ("'ChatGPT' 공신력 출처 0%", ink),
-        ("S등급 인간 팩트체커", green),
-        ("GenRank.com API v2 · 26개 카테고리", ink),
+        ("30초 복붙 자가진단", green),
+        ("S등급 인간 팩트체커", ink),
     ]
     x, y = 96, 412
     for label, col in chips:
@@ -2545,6 +2669,7 @@ def build_home(db) -> None:
     }
     head = head_block(title=title, desc=desc, canonical=BASE_URL, css_href="styles.css", jsonld=jsonld)
     raw = replace_block(raw, "<!-- STATIC:HEAD:START -->", "<!-- STATIC:HEAD:END -->", head)
+    raw = replace_block(raw, "<!-- STATIC:HEADER:START -->", "<!-- STATIC:HEADER:END -->", topbar(""))
     raw = replace_block(raw, "<!-- STATIC:APP:START -->", "<!-- STATIC:APP:END -->", home_app_html(db, bank))
     raw = replace_block(raw, "<!-- STATIC:FOOTER:START -->", "<!-- STATIC:FOOTER:END -->",
                         f'<span id="footer-data-info">{esc(data_info_text(db))}</span>')
