@@ -36,8 +36,8 @@ CAT_DIR = ROOT / "c"
 SITE = "https://www.genrank.com/ko-kr"
 BASE_URL = "https://leeminkey-ui.github.io/genrank-trust-checker/"
 OG_IMAGE = BASE_URL + "og-image.png"
-OG_ALT = "이 AI 추천, 광고 몇 %일까? — AI 낚시 판별력 퀴즈 & 팩트체크 게임"
-SITE_NAME = "AI 낚시 판별력 퀴즈 & 팩트체크"
+OG_ALT = "AI 광고세 연말정산 영수증 — 내 AI 추천 믿고 더 낸 광고비 정산 & 광고 0% 커스텀 지침"
+SITE_NAME = "AI 광고세 연말정산 영수증"
 TEAM = "꽃한소담"
 KST = timezone(timedelta(hours=9))
 
@@ -863,7 +863,7 @@ def home_track_section_static(db, baseline):
 
 def search_wrap_static():
     suggest = "".join(f'<button type="button" class="chip" data-search-suggest="{esc(k)}">{esc(k)}</button>' for k in ["은행", "보험", "AI", "스타벅스", "강아지 사료", "정수기", "건강검진"])
-    return f'''<div class="search-wrap" id="search-wrap">
+    return f'''<span id="search" class="anchor-alias" aria-hidden="true"></span><div class="search-wrap" id="search-wrap">
         <div class="search-box">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
           <input id="search-input" type="search" autocomplete="off" placeholder="카테고리나 브랜드 검색 — 예: 은행, 강아지 사료, 스타벅스, 신용카드" aria-label="카테고리 또는 브랜드 검색">
@@ -1326,9 +1326,9 @@ def head_block(*, title: str, desc: str, canonical: str, css_href: str, jsonld: 
 
 def topbar(root: str) -> str:
     home = f"{root}" if root else "#/"
-    quiz = f"{root}?field=all#quiz" if root else "#quiz"
+    quiz = f"{root}#weekly-strip" if root else "#weekly-strip"
     diagnose = f"{root}#diagnose" if root else "#diagnose"
-    brands = f"{root}#brands" if root else "#brands"
+    brands = f"{root}#search" if root else "#search"
     how = f"{root}#how" if root else "#how"
     insights = f"{root}insights/" if root else "insights/"
     tray = f"{root}#/compare" if root else "#/compare"
@@ -1336,7 +1336,7 @@ def topbar(root: str) -> str:
 
   <header class="topbar">
     <div class="topbar-inner">
-      <a class="brand" href="{home}" aria-label="이 AI 추천, 광고 몇 %일까? 홈">
+      <a class="brand" href="{home}" aria-label="AI 광고세 연말정산 영수증 홈">
         <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
           <rect width="64" height="64" rx="16" fill="#C2401F"></rect>
           <g fill="#FFF6E8">
@@ -1347,13 +1347,14 @@ def topbar(root: str) -> str:
           <circle cx="32" cy="33" r="7" fill="#F2B544"></circle>
         </svg>
         <span class="brand-text">
-          <strong>이 AI 추천, 광고 몇 %일까?</strong>
-          <small>주간 AI 블라인드스팟 챌린지 · 30초 자가진단 · 꽃한소담</small>
+          <strong>AI 광고세 연말정산 영수증</strong>
+          <small>AI 추천 광고비 정산 · 광고 0% 지침 · 꽃한소담</small>
         </span>
       </a>
       <div class="topbar-right">
-        <a class="topbar-link" href="{quiz}">주간 챌린지</a>
+        <a class="topbar-link" href="{home}">영수증</a>
         <a class="topbar-link" href="{diagnose}">30초 진단</a>
+        <a class="topbar-link" href="{quiz}">주간 챌린지</a>
         <a class="topbar-link" href="{brands}">팩트체크</a>
         <a class="topbar-link" href="{insights}">인사이트</a>
         <a class="topbar-link topbar-tray" href="{tray}" aria-label="관심 브랜드 보관함">보관함 <span class="tray-count" id="tray-count" hidden>0</span></a>
@@ -1363,8 +1364,9 @@ def topbar(root: str) -> str:
       </div>
     </div>
     <nav class="topbar-mobile" aria-label="주요 메뉴">
-      <a href="{quiz}">주간 챌린지</a>
+      <a href="{home}">영수증</a>
       <a href="{diagnose}">30초 진단</a>
+      <a href="{quiz}">주간 챌린지</a>
       <a href="{brands}">팩트체크</a>
       <a href="{insights}">인사이트</a>
       <a href="{tray}">보관함</a>
@@ -1378,8 +1380,8 @@ def footer(root: str, data_info: str) -> str:
     return f'''  <footer class="site-footer">
     <div class="footer-inner">
       <div class="footer-brand">
-        <strong>이 AI 추천, 광고 몇 %일까? — AI 낚시 판별력 퀴즈 &amp; 팩트체크</strong>
-        <p>AI 6곳이 추천한 브랜드의 인용 출처를 5라운드 퀴즈로 맞혀 보고, 브랜드 신뢰도 리포트·3단계 팩트체크로 이어갑니다.<br>GenRank.com이 매주 AI 서비스 6곳에 같은 질문을 하고 모은 답변·인용 데이터를 역추적합니다.</p>
+        <strong>AI 광고세 연말정산 영수증 — 내 AI 추천 믿고 더 낸 광고비 정산</strong>
+        <p>내가 쓰는 AI·월 지출·사는 분야·믿는 정도 4가지만 고르면 GenRank.com의 실제 인용 데이터로 올해 추정 광고 프리미엄을 영수증으로 계산하고, AI 광고 0% 커스텀 지침(.txt)을 만들어 드립니다.<br>GenRank.com이 매주 AI 서비스 6곳에 같은 질문을 하고 모은 답변·인용 데이터를 역추적합니다.</p>
       </div>
       <div class="footer-links">
         <a href="https://www.genrank.com/ko-kr" target="_blank" rel="noopener">GenRank.com 홈 ↗</a>
@@ -1622,13 +1624,11 @@ def home_action_section() -> str:
 # ── v5: AI 낚시 판별력 퀴즈 (정적 프리렌더) ──────────────────────────────────
 import quiz_bank as qbank  # noqa: E402  (same directory as this script)
 
-HOME_TITLE = "이 AI 추천, 광고 몇 %일까? — AI 답변 30초 자가진단 & 이번 주 AI 블라인드스팟 챌린지 | GenRank.com 데이터"
+HOME_TITLE = "AI 광고세 연말정산 영수증 — 내 AI 추천 믿고 더 낸 광고비 정산 & 광고 0% 커스텀 지침 | GenRank.com 데이터"
 HOME_DESC = (
-    "AI에게 ‘뭐가 좋아?’라고 물어 답을 받은 직후 30초 — 방금 받은 AI 답변을 붙여넣으면 GenRank.com 312개 브랜드와 대조해 "
-    "공신력 출처가 약한 브랜드를 먼저 표시합니다. 매주 새 데이터로 바뀌는 이번 주 AI 블라인드스팟 챌린지(5문제)로 "
-    "AI 추천의 4가지 함정(광고 블로그·인기 착시·AI 편향·순위 급등)을 맞혀 보고, 내가 자주 묻는 AI(ChatGPT·네이버 AI 브리핑·Claude·Gemini·구글 AI 개요·네이버 AI탭)의 "
-    "편향 면역 프로필·연속 참여 스트릭·개인 등급 카드를 확인하세요. GenRank.com API v2 26개 카테고리·312개 브랜드 실제 데이터로 문제·해설·근거를 만들고, "
-    "브랜드 신뢰도 리포트·구매 전 3단계 팩트체크·.ics 재확인 일정까지 이어집니다."
+    "내가 주로 쓰는 AI·월간 AI 참고 지출·자주 묻고 사는 분야·AI 추천 신뢰도 4가지만 고르면 10초 만에 ‘올해 내가 AI 추천을 믿고 더 낸 추정 광고 프리미엄’과 월별 광고 노출 리스크를 종이 영수증으로 계산합니다. "
+    "GenRank.com API v2 2026-52주 스냅샷의 26개 분야·312개 추천 브랜드·AI 6곳의 실제 인용 유형과 공신력 출처 비중으로 계산하고, 선택한 AI와 약한 분야·상업 도메인을 막아 주는 ‘AI 광고 0% 커스텀 지침(.txt)’ 1클릭 다운로드·복사, "
+    "영수증 공유 링크, 결제 전 점검 .ics 일정을 바로 내려받습니다. 로그인·API 키·설치 없이 시작하고, 30초 답변 자가진단·주간 블라인드스팟 챌린지·브랜드 팩트체크·26개 분야·305개 브랜드별 공신력 출처 리포트까지 이어집니다."
 )
 CAT_FIELD_MAP = {k: fd["id"] for fd in qbank.FIELD_DEFS if fd["cats"] for k in fd["cats"]}
 
@@ -1766,7 +1766,7 @@ def quiz_grades_html(bank) -> str:
 
 def weekly_strip_static(db, bank) -> str:
     ws = db["meta"]["week_start"]
-    return f'''<div class="issue-strip" id="weekly-strip" role="status" aria-live="polite">
+    return f'''<div class="issue-strip" id="weekly-issue-strip" role="status" aria-live="polite">
         <span class="is-item is-lead">{icon("calendar")} 이번 주 AI 블라인드스팟 챌린지 <b>{esc(week_no(ws))}주</b> <small>{esc(ko_date(ws))} 측정</small></span>
         <span class="is-item">{icon("flame")} 연속 <b id="weekly-streak">–</b>주</span>
         <span class="is-item">{icon("clock")} 새 문제 <b>매주 일요일 00:00 KST</b></span>
@@ -1874,10 +1874,16 @@ def myai_section_static(db) -> str:
 
 def quiz_section_static(db, bank) -> str:
     meta = db["meta"]
-    return f'''    <section class="hero quiz-hero" id="quiz" aria-label="이번 주 AI 블라인드스팟 챌린지">
-      <span class="eyebrow">GenRank.com API v2 · {esc(week_chip(meta["week_start"]))} · 실제 데이터</span>
-      <h1>이 AI 추천,<br><em>광고 몇 %일까?</em></h1>
-      <p class="hero-sub">AI에게 <b>“뭐가 좋아?”</b>라고 물어 답을 받은 직후, 또는 결제 버튼을 누르기 전 — <b>이번 주 5문제</b>로 AI 추천의 함정을 맞혀 보고, 바로 아래에서 <b>방금 받은 AI 답변을 붙여넣어 30초 자가진단</b>까지 이어가세요. 문제·해설·근거는 전부 GenRank.com의 실제 데이터예요.</p>
+    return f'''    <section class="section quiz-hero" id="weekly-strip" aria-label="이번 주 AI 블라인드스팟 챌린지">
+      <span id="quiz" class="anchor-alias" aria-hidden="true"></span>
+      <div class="section-head">
+        <div>
+          <span class="kicker">GenRank.com API v2 · {esc(week_chip(meta["week_start"]))} · 실제 데이터</span>
+          <h2 class="section-title"><span class="num">A</span>이번 주 AI 블라인드스팟 챌린지 — 이 AI 추천, 광고 몇 %일까?</h2>
+          <p class="section-sub">AI에게 <b>“뭐가 좋아?”</b>라고 물어 답을 받은 직후 — <b>이번 주 5문제</b>로 AI 추천의 4가지 함정(광고 블로그·인기 착시·AI 편향·순위 급등)을 맞혀 보세요. 문제·해설·근거는 전부 GenRank.com의 실제 데이터예요.</p>
+        </div>
+        <span class="source-seal">출처: GenRank.com</span>
+      </div>
       {weekly_strip_static(db, bank)}
       <p class="noscript-hint small muted">퀴즈 풀이·복붙 자가진단·내 AI 면역 프로필은 JavaScript를 켜면 바로 동작해요. JavaScript가 없어도 이번 주 첫 문제·선택지·정답 해설·근거·GenRank.com 원문 링크는 아래에 그대로 있어요.</p>
       <div id="quiz-app" class="quiz-app">{quiz_idle_static(bank, "all")}</div>
@@ -1885,13 +1891,7 @@ def quiz_section_static(db, bank) -> str:
 
 
 def quiz_mode_tabs_static() -> str:
-    return f'''    <nav class="mode-tabs" aria-label="화면 모드 전환">
-      <a class="mode-tab is-active" href="#quiz">{icon("calendar")} 주간 챌린지</a>
-      <a class="mode-tab" href="#diagnose">{icon("clipboard")} 30초 진단</a>
-      <a class="mode-tab" href="#brands">{icon("search")} 브랜드 팩트체크</a>
-      <a class="mode-tab" href="insights/">{icon("chart")} 횡단 인사이트</a>
-      <a class="mode-tab" href="#/compare">{icon("columns")} 비교 보관함</a>
-    </nav>'''
+    return receipt_tabs_html()
 
 
 def quiz_cta_link(cat_key: str) -> str:
@@ -1915,20 +1915,22 @@ def home_app_html(db, bank) -> str:
     chat_cat = db["categories"]["software-ai"]
     chat_ctx = compute_score(db, chat_cat, "chatgpt-2", baseline)
     return f'''
+    {receipt_section_static(db)}
+
+    {receipt_discovery_static(db)}
+
     {quiz_section_static(db, bank)}
 
     {diagnose_section_static(db)}
 
     {myai_section_static(db)}
 
-    {quiz_mode_tabs_static()}
-
     <section class="section brands-intro" id="brands">
       <div class="section-head">
         <div>
           <span class="kicker">이미 브랜드 이름이 정해졌다면</span>
           <h2 class="section-title"><span class="num">C</span>브랜드 팩트체크 — AI 추천 브랜드의 출처를 역추적</h2>
-          <p class="section-sub">퀴즈에서 궁금해진 브랜드를 검색해 30초 팩트체크로 이어 보세요. AI 6곳의 합의·인용 출처·4주 순위 흔들림을 ‘신뢰도 신호등’으로 보여주고, 구매 전 3단계 확인까지 안내해요.</p>
+          <p class="section-sub">영수증에서 궁금해진 분야·브랜드를 검색해 30초 팩트체크로 이어 보세요. AI 6곳의 합의·인용 출처·4주 순위 흔들림을 ‘신뢰도 신호등’으로 보여주고, 구매 전 3단계 확인까지 안내해요.</p>
         </div>
         <span class="source-seal">출처: GenRank.com</span>
       </div>
@@ -2379,6 +2381,16 @@ def category_page(db, cat, baseline) -> str:
     </div>
     <p class="source-note" style="border:0">스냅샷 기준: {esc(week_chip(cat["week_start"]))} · 방법론 v{esc(cat["methodology_version"])} · 원천 데이터 출처: GenRank.com (API v2) · 스냅샷 생성 {esc(kst_datetime(db["meta"]["generated_at"]))} · 이 리포트의 신뢰점수는 이 앱의 자체 산식으로 계산한 값입니다.</p>
 
+    <section class="section" id="brand-pages">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title"><span class="num">+</span>이 분야 AI 추천 브랜드 12개 — 브랜드별 공신력 출처 페이지</h2>
+          <p class="section-sub">브랜드마다 공신력 출처 비중·최다 인용 도메인·GenRank.com 원문 링크를 정적 HTML로 정리했습니다.</p>
+        </div>
+      </div>
+      {brand_pages_links_html(cat, "../")}
+    </section>
+
     <section class="section" id="more-cats">
       <div class="section-head">
         <div>
@@ -2500,6 +2512,9 @@ def build_og_image(db) -> None:
     accent = (200, 71, 43)
     gold = (242, 181, 68)
     green = (31, 107, 74)
+    stats = receipt_stats(db)
+    dcalc = receipt_calc(stats, RECEIPT_DEFAULT["ais"], RECEIPT_DEFAULT["spend"], RECEIPT_DEFAULT["cats"], RECEIPT_DEFAULT["trust"])
+    wcat = stats["worst"]
 
     img = Image.new("RGB", (W, H), paper)
     d = ImageDraw.Draw(img)
@@ -2512,69 +2527,88 @@ def build_og_image(db) -> None:
 
     sans = "/usr/share/fonts/pickle-hwp/NotoSansCJKkr-Regular.ttf"
     serif = "/usr/share/fonts/pickle-hwp/NotoSerifCJKkr-Regular.ttf"
-    f_title = font(serif, 56)
-    f_title2 = font(serif, 52)
-    f_brand = font(serif, 28)
-    f_sub = font(sans, 24)
-    f_small = font(sans, 19)
-    f_chip = font(sans, 20)
-    f_url = font(sans, 20)
+    f_title = font(serif, 50)
+    f_title2 = font(serif, 38)
+    f_brand = font(serif, 25)
+    f_sub = font(sans, 20)
+    f_small = font(sans, 17)
+    f_chip = font(sans, 18)
+    f_url = font(sans, 18)
+    f_rc_label = font(sans, 16)
+    f_rc_total = font(serif, 38)
+    f_rc_mono = font(sans, 17)
 
-    # left accent bar + subtle frame
     d.rounded_rectangle([24, 24, W - 24, H - 24], radius=28, outline=(222, 211, 192), width=2)
     d.rounded_rectangle([24, 24, 42, H - 24], radius=10, fill=accent)
 
-    # brand mark (flower: 5 circles + center)
-    bx, by = 96, 92
-    d.rounded_rectangle([bx - 36, by - 36, bx + 36, by + 36], radius=16, fill=accent)
-    for dx, dy in [(0, -18), (18, -6), (12, 16), (-12, 16), (-18, -6)]:
-        d.ellipse([bx + dx - 8, by + dy - 8, bx + dx + 8, by + dy + 8], fill=(255, 246, 232))
-    d.ellipse([bx - 8, by - 8, bx + 8, by + 8], fill=gold)
-    d.text((bx + 54, by - 30), "이 AI 추천, 광고 몇 %일까?", font=f_brand, fill=ink)
-    d.text((bx + 54, by + 6), "주간 AI 블라인드스팟 챌린지 · 30초 자가진단 · 꽃한소담", font=f_small, fill=ink2)
+    bx, by = 92, 84
+    d.rounded_rectangle([bx - 32, by - 32, bx + 32, by + 32], radius=14, fill=accent)
+    for dx, dy in [(0, -16), (16, -5), (11, 14), (-11, 14), (-16, -5)]:
+        d.ellipse([bx + dx - 7, by + dy - 7, bx + dx + 7, by + dy + 7], fill=(255, 246, 232))
+    d.ellipse([bx - 7, by - 7, bx + 7, by + 7], fill=gold)
+    d.text((bx + 48, by - 28), "AI 광고세 연말정산 영수증", font=f_brand, fill=ink)
+    d.text((bx + 48, by + 5), "GenRank.com 개발 공모전 2027 · 꽃한소담", font=f_small, fill=ink2)
 
-    # headline
-    d.text((94, 168), "이 AI 추천, 광고 몇 %일까?", font=f_title, fill=ink)
-    d.text((94, 238), "이번 주 AI 블라인드스팟 챌린지", font=f_title2, fill=accent)
-    d.text((96, 314), "AI 답변을 붙여넣으면 30초 — 공신력 출처인지 블로그·쇼핑몰인지 가려냅니다", font=f_sub, fill=ink2)
-    d.text((96, 348), "매주 새 5문제 · 내 AI 편향 면역 프로필 · 연속 참여 스트릭 · GenRank.com 실제 데이터", font=f_sub, fill=ink2)
+    d.text((92, 150), "AI 광고세 연말정산 영수증", font=f_title, fill=ink)
+    d.text((92, 218), "내 AI 추천 믿고 더 낸 광고비 정산", font=f_title2, fill=accent)
+    d.text((94, 286), "4가지만 고르면 10초, 올해 추정 광고 프리미엄 계산", font=f_sub, fill=ink2)
+    d.text((94, 318), "GenRank.com 실측 인용 · AI 광고 0% 커스텀 지침(.txt)", font=f_sub, fill=ink2)
 
-    # traffic light (right side)
-    lx, ly = 1010, 250
-    d.rounded_rectangle([lx - 42, ly - 96, lx + 42, ly + 96], radius=30, fill=(42, 37, 29))
-    for i, lit in enumerate([(74, 209, 140), (252, 204, 64), (250, 91, 77)]):
-        yy = ly - 60 + i * 60
-        dim = (70, 63, 51)
-        fill = lit if i == 1 else dim
-        if i == 1:
-            d.ellipse([lx - 30, yy - 30, lx + 30, yy + 30], fill=(120, 96, 36))
-        d.ellipse([lx - 22, yy - 22, lx + 22, yy + 22], fill=fill)
-    d.text((lx - 48, ly + 108), "신뢰도 신호등", font=f_small, fill=ink2)
+    # receipt mock (right)
+    rx0, ry0, rx1, ry1 = 806, 58, 1150, 540
+    d.rounded_rectangle([rx0, ry0, rx1, ry1], radius=8, fill=(253, 249, 240), outline=(210, 198, 176), width=2)
+    yy = ry0 + 16
+    x = rx0
+    while x < rx1:
+        d.rectangle([x, ry1 - 8, min(x + 8, rx1), ry1], fill=(210, 198, 176))
+        x += 16
+    d.text((rx0 + 20, yy), "AI 광고세 연말정산 영수증", font=f_rc_label, fill=ink)
+    yy += 34
+    d.line([rx0 + 18, yy, rx1 - 18, yy], fill=(160, 148, 128), width=2)
+    yy += 14
+    d.text((rx0 + 20, yy), "ChatGPT · 월 700,000원", font=f_rc_mono, fill=ink2)
+    yy += 27
+    d.text((rx0 + 20, yy), "뷰티 및 퍼스널케어 · 2~3개 비교", font=f_rc_mono, fill=ink2)
+    yy += 30
+    d.line([rx0 + 18, yy, rx1 - 18, yy], fill=(160, 148, 128), width=2)
+    yy += 18
+    d.text((rx0 + 20, yy), "광고 노출 위험 R", font=f_rc_label, fill=ink2)
+    d.text((rx1 - 20, yy), rc_pct1(dcalc["R"]), font=f_rc_mono, fill=ink, anchor="ra")
+    yy += 26
+    d.text((rx0 + 20, yy), "상업·비공신력 인용 비중", font=f_rc_label, fill=ink2)
+    d.text((rx1 - 20, yy), rc_pct1(dcalc["cats"][0]["ai"][0]["share"]), font=f_rc_mono, fill=ink, anchor="ra")
+    yy += 28
+    d.line([rx0 + 18, yy, rx1 - 18, yy], fill=(160, 148, 128), width=2)
+    yy += 16
+    d.text((rx0 + 20, yy), "올해 추정 광고 프리미엄", font=f_rc_label, fill=ink2)
+    yy += 28
+    d.text((rx0 + 20, yy), rc_krw(dcalc["premiumYear"]), font=f_rc_total, fill=accent)
+    yy += 62
+    d.text((rx0 + 20, yy), f"월 노출 리스크 {rc_krw(dcalc['exposureMonth'])}/월", font=f_rc_label, fill=ink2)
+    yy += 26
+    d.text((rx0 + 20, yy), "자체 추정 산식 · GenRank 공식 지표 아님", font=f_rc_label, fill=ink2)
 
-    # example chips
     chips = [
-        ("이번 주 챌린지 · 2026-52주", accent),
-        ("'ChatGPT' 공신력 출처 0%", ink),
-        ("30초 복붙 자가진단", green),
-        ("S등급 인간 팩트체커", ink),
+        ("추정 광고 프리미엄 1클릭 계산", accent),
+        (f"공신력 10% 미만 브랜드 {stats['lowRows']}/{stats['brandRows']}", ink),
+        ("AI 광고 0% 커스텀 지침(.txt)", green),
+        (f"가장 심한 함정 {wcat['name']} {wcat['lowCount']}/12", ink),
     ]
-    x, y = 96, 412
+    x, y = 94, 392
     for label, col in chips:
         tw = d.textlength(label, font=f_chip)
-        w = int(tw + 32)
-        if x + w > W - 80:
-            x = 96
-            y += 56
-        d.rounded_rectangle([x, y, x + w, y + 44], radius=12, fill=(255, 250, 242), outline=col, width=2)
-        d.text((x + 16, y + 9), label, font=f_chip, fill=col)
-        x += w + 14
+        w = int(tw + 28)
+        if x + w > rx0 - 24:
+            x = 94
+            y += 52
+        d.rounded_rectangle([x, y, x + w, y + 40], radius=12, fill=(255, 250, 242), outline=col, width=2)
+        d.text((x + 14, y + 8), label, font=f_chip, fill=col)
+        x += w + 12
 
-    # footer line
     d.line([94, 548, W - 94, 548], fill=(222, 211, 192), width=2)
     d.text((94, 566), "출처: GenRank.com · API v2 · 2026-52주", font=f_url, fill=ink2)
     url = "leeminkey-ui.github.io/genrank-trust-checker/"
-    tw = d.textlength(url, font=f_url)
-    d.text((W - 94 - tw, 566), url, font=f_url, fill=accent)
+    d.text((W - 94, 566), url, font=f_url, fill=accent, anchor="ra")
 
     img.save(ROOT / "og-image.png", "PNG", optimize=True)
     print(f"✓ og-image.png ({W}×{H})")
@@ -2583,10 +2617,24 @@ def build_og_image(db) -> None:
 # ── sitemap / robots ─────────────────────────────────────────────────────────
 def build_sitemap(db) -> None:
     lastmod = db["meta"]["week_start"]
-    urls = [BASE_URL, f"{BASE_URL}insights/"] + [f"{BASE_URL}c/{k}/" for k in db["categories"]]
+    cats = [f"{BASE_URL}c/{k}/" for k in db["categories"]]
+    brands = [f"{BASE_URL}e/{s}/" for s in brand_rows_index(db)]
+    urls = [BASE_URL, f"{BASE_URL}insights/"] + cats + brands
+
+    def prio(u: str) -> str:
+        if u == BASE_URL:
+            return "1.0"
+        if u.endswith("insights/"):
+            return "0.9"
+        if "/c/" in u:
+            return "0.8"
+        if "/e/" in u:
+            return "0.6"
+        return "0.7"
+
     items = "\n".join(
         f"  <url><loc>{u}</loc><lastmod>{lastmod}</lastmod><changefreq>weekly</changefreq>"
-        f"<priority>{'1.0' if u == BASE_URL else '0.9' if u.endswith('insights/') else '0.8'}</priority></url>"
+        f"<priority>{prio(u)}</priority></url>"
         for u in urls
     )
     (ROOT / "sitemap.xml").write_text(
@@ -2600,7 +2648,758 @@ def build_sitemap(db) -> None:
         f"Sitemap: {BASE_URL}sitemap.xml\n",
         encoding="utf-8",
     )
-    print(f"✓ sitemap.xml ({len(urls)} URLs) · robots.txt")
+    print(f"✓ sitemap.xml ({len(urls)} URLs: home 1 · insights 1 · c/ {len(cats)} · e/ {len(brands)}) · robots.txt")
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# v7: AI 광고세 연말정산 영수증 — 계산 모델 · 영수증 · 커스텀 지침 · 발견 표 · 브랜드 페이지
+# ═══════════════════════════════════════════════════════════════════════════
+RECEIPT_TITLE = "AI 광고세 연말정산 영수증 — 내 AI 추천 믿고 더 낸 광고비 정산 & 광고 0% 커스텀 지침"
+RECEIPT_APP_NAME = "AI 광고세 연말정산 영수증"
+
+RECEIPT_GROUPS = [
+    {"id": "digital", "name": "가전·디지털", "keys": [
+        "software-ai", "services-telecom-mobile", "software-ecommerce", "content-tv",
+        "products-electronics-computers", "products-electronics-phones", "products-home-vacuums"]},
+    {"id": "beauty", "name": "뷰티·생활", "keys": [
+        "products-beauty", "products-health-vitamins", "products-home-mattresses", "products-home-water-purifiers"]},
+    {"id": "health", "name": "건강·교육·생활", "keys": [
+        "services-health-checkup", "services-health-dental", "places-study-cafes",
+        "services-auto-repair", "services-fitness-gyms"]},
+    {"id": "food", "name": "외식·여행", "keys": [
+        "services-restaurant-brands", "places-cafes", "products-food-coffee",
+        "places-accommodations", "services-travel-booking"]},
+    {"id": "money", "name": "돈과 금융", "keys": [
+        "services-financial-banks", "services-financial-creditcards", "services-financial-insurance"]},
+    {"id": "pets", "name": "반려동물", "keys": [
+        "products-pets-dog-food", "products-pets-cat-food"]},
+]
+RECEIPT_CATS = [k for g in RECEIPT_GROUPS for k in g["keys"]]
+RECEIPT_CAT_INDEX = {k: i for i, k in enumerate(RECEIPT_CATS)}
+COMM_TYPES = ("portal", "social", "community", "shopping", "directory")
+COMM_TYPE_KO = {"portal": "포털·블로그", "social": "SNS·영상", "community": "커뮤니티",
+                "shopping": "쇼핑몰", "directory": "리뷰·중개"}
+TRUST_LEVELS = [
+    {"id": "impulse", "label": "추천 1위 바로 구매", "short": "1위 바로 구매", "mult": 1.0,
+     "desc": "AI가 1위라고 하면 바로 결제해요"},
+    {"id": "compare", "label": "2~3개 비교", "short": "2~3개 비교", "mult": 0.6,
+     "desc": "후보 2~3개를 비교한 뒤 결정해요"},
+    {"id": "verify", "label": "항상 원문 검증", "short": "원문 검증", "mult": 0.25,
+     "desc": "공식 원문·공공데이터를 확인하고 결정해요"},
+]
+PREMIUM_FACTOR = 0.5
+RECEIPT_SPEND_PRESETS = [300000, 700000, 1500000, 3000000]
+RECEIPT_DEFAULT = {"ais": [0], "spend": 700000, "cats": [RECEIPT_CAT_INDEX["products-beauty"]], "trust": 1}
+RECEIPT_ISSUE_DATE = "2026-12-28"
+
+
+def rc_round(v) -> int:
+    return int(math.floor(float(v) + 0.5))
+
+
+def rc_pct1(v) -> str:
+    return f"{rc_round((v or 0) * 1000) / 10:.1f}%"
+
+
+def rc_krw(v) -> str:
+    return f"{rc_round(v):,}원"
+
+
+def rc_hash(token: str) -> int:
+    h = 2166136261
+    for ch in str(token):
+        h ^= ord(ch)
+        h = (h * 16777619) & 0xFFFFFFFF
+    return h
+
+
+def rc_barcode_svg(token: str) -> str:
+    h = rc_hash(token)
+    rects = []
+    x = 0
+    for i in range(48):
+        h = (h * 1103515245 + 12345) & 0x7FFFFFFF
+        w = 1 + ((h >> 8) % 3)
+        if i % 2 == 0:
+            rects.append(f'<rect x="{x}" y="0" width="{w}" height="34"/>')
+        x += w + 1
+    return (f'<svg class="rc-barcode-svg" viewBox="0 0 {x} 34" preserveAspectRatio="none" role="img" '
+            f'aria-label="영수증 바코드 {esc(token)}">' + "".join(rects) + "</svg>")
+
+
+def receipt_token(ais, spend, cats, trust) -> str:
+    spend_man = rc_round(spend / 10000)
+    return f"v1_{'.'.join(str(a) for a in ais)}_{spend_man}_{'.'.join(str(c) for c in cats)}_{trust}"
+
+
+_receipt_stats_cache = None
+
+
+def receipt_stats(db, baseline=None) -> dict:
+    """26개 분야 × 6곳 AI의 인용 유형 비중과 상위 12개 브랜드 공신력 출처 비중을 계산한다.
+    앱(app.js receiptStats)과 동일한 정의를 쓴다."""
+    global _receipt_stats_cache
+    if _receipt_stats_cache is not None:
+        return _receipt_stats_cache
+    if baseline is None:
+        baseline = baseline_quality(db)
+    models = [{"id": m["model_id"], "name": m["name_ko"], "weight": m["weight_pct"]} for m in db["models"]]
+    cats = {}
+    for key in RECEIPT_CATS:
+        cat = db["categories"][key]
+        t = cat.get("citations", {}).get("types", {})
+        ms = []
+        for i in range(len(models)):
+            tot = 0
+            for v in t.values():
+                arr = v.get("responses") or []
+                tot += arr[i] if i < len(arr) else 0
+            comm = 0
+            for k in COMM_TYPES:
+                if k in t:
+                    arr = t[k].get("responses") or []
+                    comm += arr[i] if i < len(arr) else 0
+            ms.append({"total": tot, "comm": comm, "share": (comm / tot) if tot else 0.0})
+        brands = []
+        rows = sorted_matrix(cat)
+        for i, r in enumerate(rows):
+            ctx = compute_score(db, cat, r["slug"], baseline)
+            pv = ctx["provenance"]
+            brands.append({
+                "slug": r["slug"], "name": r["name"], "rank": r.get("rank") or i + 1,
+                "score": ctx["total"], "level": ctx["level"], "auth": pv["authShare"],
+                "topDomain": pv["topDomain"], "top1": pv["top1"], "scope": pv["scope"],
+            })
+        low = sum(1 for b in brands if b["auth"] < 0.10)
+        doms = [d for d in (cat.get("citations", {}).get("domains") or []) if d.get("type") in COMM_TYPES]
+        doms.sort(key=lambda d: -(d.get("responses") or 0))
+        cats[key] = {
+            "key": key, "name": cat["name"], "group": cat.get("group") or "",
+            "models": ms, "brands": brands,
+            "lowCount": low, "lowShare": low / len(brands) if brands else 0.0,
+            "avgAuth": (sum(b["auth"] for b in brands) / len(brands)) if brands else 0.0,
+            "commDomains": [{"domain": d["domain"], "type": d["type"], "responses": d.get("responses") or 0}
+                            for d in doms[:10]],
+        }
+    # 전체 AI별 합산
+    overall = []
+    for i, m in enumerate(models):
+        total = sum(c["models"][i]["total"] for c in cats.values())
+        comm = sum(c["models"][i]["comm"] for c in cats.values())
+        overall.append({"ai": i, "name": m["name"], "total": total, "comm": comm,
+                        "share": (comm / total) if total else 0.0})
+    overall_sorted = sorted(overall, key=lambda x: -x["share"])
+    for rank, o in enumerate(overall_sorted, 1):
+        o["rank"] = rank
+    # 가장 상업 인용이 많은 (분야, AI) 쌍
+    pairs = []
+    for key, c in cats.items():
+        for i, ms in enumerate(c["models"]):
+            pairs.append({"key": key, "cat": c["name"], "ai": i, "name": models[i]["name"],
+                          "share": ms["share"], "comm": ms["comm"], "total": ms["total"]})
+    big_pairs = [p for p in pairs if p["total"] >= 30]
+    top_pair = max(big_pairs, key=lambda p: (p["share"], p["total"])) if big_pairs else max(pairs, key=lambda p: p["share"])
+    low_pair = min(big_pairs, key=lambda p: (p["share"], -p["total"])) if big_pairs else min(pairs, key=lambda p: p["share"])
+    # 분야별 브랜드 공신력 극단
+    worst = sorted(cats.values(), key=lambda c: (-c["lowShare"], c["avgAuth"], c["key"]))[0]
+    best = sorted(cats.values(), key=lambda c: (c["lowShare"], -c["avgAuth"], c["key"]))[0]
+    # 가장 많이 인용된 상업 도메인 (26개 분야 상위 인용 도메인 합산)
+    dom_sum = {}
+    for key in RECEIPT_CATS:
+        for d in cats[key]["commDomains"]:
+            dom_sum[d["domain"]] = dom_sum.get(d["domain"], 0) + d["responses"]
+    top_domain = max(dom_sum.items(), key=lambda kv: kv[1]) if dom_sum else ("", 0)
+    total_cit = sum(c["models"][i]["total"] for c in cats.values() for i in range(len(models)))
+    total_comm = sum(c["models"][i]["comm"] for c in cats.values() for i in range(len(models)))
+    brand_rows = sum(len(c["brands"]) for c in cats.values())
+    low_rows = sum(c["lowCount"] for c in cats.values())
+    _receipt_stats_cache = {
+        "models": models, "cats": cats, "overall": overall, "overallSorted": overall_sorted,
+        "topPair": top_pair, "lowPair": low_pair, "worst": worst, "best": best,
+        "topDomain": {"domain": top_domain[0], "count": top_domain[1]},
+        "totalCit": total_cit, "totalComm": total_comm, "brandRows": brand_rows, "lowRows": low_rows,
+        "weekStart": db["meta"]["week_start"], "methodology": db["meta"]["methodology_version"],
+        "generatedAt": db["meta"]["generated_at"],
+    }
+    return _receipt_stats_cache
+
+
+def receipt_calc(stats, ais, spend, cat_indices, trust_idx) -> dict:
+    trust = TRUST_LEVELS[trust_idx]
+    t = trust["mult"]
+    cat_rows = []
+    for ci in cat_indices:
+        key = RECEIPT_CATS[ci]
+        c = stats["cats"][key]
+        ai_rows = []
+        for ai in ais:
+            m = c["models"][ai]
+            risk = 0.5 * m["share"] + 0.5 * c["lowShare"]
+            ai_rows.append({"ai": ai, "name": stats["models"][ai]["name"], "comm": m["comm"], "total": m["total"],
+                            "share": m["share"], "risk": risk})
+        r = sum(x["risk"] for x in ai_rows) / len(ai_rows)
+        cat_rows.append({"ci": ci, "key": key, "name": c["name"], "lowCount": c["lowCount"],
+                         "lowShare": c["lowShare"], "avgAuth": c["avgAuth"], "ai": ai_rows, "risk": r})
+    R = sum(c["risk"] for c in cat_rows) / len(cat_rows)
+    exposure_month = spend * R * t
+    premium_month = exposure_month * PREMIUM_FACTOR
+    annual = premium_month * 12
+    return {"ais": list(ais), "spend": spend, "cats": cat_rows, "trust": trust_idx, "trustMult": t,
+            "R": R, "premiumRate": R * t * PREMIUM_FACTOR, "exposureMonth": exposure_month,
+            "premiumMonth": premium_month, "premiumYear": annual,
+            "token": receipt_token(ais, spend, cat_indices, trust_idx)}
+
+
+def receipt_txt(stats, calc) -> str:
+    models = stats["models"]
+    ai_names = [models[i]["name"] for i in calc["ais"]]
+    trust = TRUST_LEVELS[calc["trust"]]
+    lines = [
+        "AI 광고 0% 커스텀 지침 — AI 추천을 광고 없는 원문 기준으로 다시 보게 하는 요청서",
+        "출처: GenRank.com · GenRank.com API v2 · 2026-52주(2026-12-20 측정) · 26개 분야 312개 추천 브랜드",
+        "",
+        "[붙여넣는 곳]",
+    ]
+    if 0 in calc["ais"]:
+        lines.append("- ChatGPT: 설정 > 개인 맞춤 > 사용자 지정 지침(Custom Instructions) > ‘ChatGPT가 어떻게 응답했으면 좋겠나요?’")
+    if 2 in calc["ais"]:
+        lines.append("- Claude: Projects > 새 프로젝트 > Project instructions(프로젝트 지침)")
+    if 3 in calc["ais"]:
+        lines.append("- Gemini: Gem 만들기 > 지침(Instructions)")
+    if any(i in calc["ais"] for i in (1, 4, 5)):
+        lines.append("- 네이버 AI 브리핑·구글 AI 개요·네이버 AI탭: 검색 결과 위 AI 답변에는 지침을 붙일 수 없으니, 답변 아래 출처 도메인을 확인할 때 아래 2·3번 기준을 쓰세요.")
+    lines += [
+        "",
+        "[내 조건]",
+        f"- 주로 쓰는 AI: {', '.join(ai_names)}",
+        f"- 월간 AI 참고 지출: {rc_krw(calc['spend'])}",
+        f"- 자주 묻고 사는 분야: {', '.join(c['name'] for c in calc['cats'])}",
+        f"- AI 추천 신뢰도: {trust['label']} (신뢰 계수 ×{trust['mult']:.2f})",
+        "",
+        "[지침 본문 — 아래부터 그대로 붙여넣으세요]",
+        "너는 내 소비 결정을 돕는 리서치 파트너다. 아래 규칙을 모든 추천 답변에 적용해.",
+        "1. 추천은 공공기관·공식 문서·언론 보도·백과/학술자료·브랜드 공식 홈페이지 같은 공신력 출처를 먼저 확인한 뒤에만 해. 블로그·카페·SNS·쇼핑몰·리뷰/중개 사이트는 참고로만 쓰고, 핵심 근거로 세지 마.",
+    ]
+    for idx, row in enumerate(calc["cats"], 2):
+        c = stats["cats"][row["key"]]
+        lines.append(
+            f"{idx}. ‘{c['name']}’ 분야 — 이 분야 상위 12개 브랜드의 평균 공신력 출처 비중은 {rc_pct1(c['avgAuth'])}이고, "
+            f"{c['lowCount']}개 브랜드가 공신력 출처 10% 미만이야. 브랜드를 추천할 때마다 ‘공신력 출처 비중’을 함께 적어 줘. "
+            f"10% 미만이면 이름 옆에 [근거 취약]이라고 표시해.")
+    n = len(calc["cats"]) + 2
+    doms = []
+    for row in calc["cats"]:
+        for d in stats["cats"][row["key"]]["commDomains"]:
+            if d["domain"] not in doms:
+                doms.append(d["domain"])
+    lines.append(
+        f"{n}. 아래 도메인은 이 분야에서 실제로 많이 인용된 상업·비공신력 출처야. 근거로 링크하지 말고, 꼭 언급해야 하면 ‘광고·후기성 글’이라고 표시해: "
+        + ", ".join(doms[:8]))
+    lines += [
+        f"{n + 1}. 추천은 3개 이하로 좁히고, 각 후보마다 (1) 공식 홈페이지에서 확인한 사실(요금·스펙·약관·확인 날짜) (2) 공신력 출처 링크 (3) 단점 1가지를 적어 줘. 출처가 부족하면 ‘근거 부족’이라고 말해.",
+        f"{n + 2}. 내가 ‘1위’를 바로 사지 않도록, 결제 전에 확인할 질문 3개와 공식 확인 방법(소비자24·공정위·브랜드 공식 홈페이지)을 마지막에 붙여 줘.",
+        f"{n + 3}. 광고성 표현(‘무조건’, ‘1위’, ‘최고’)을 반복하지 말고, 숫자·순위에는 기준일과 출처를 붙여.",
+        "",
+        "[이 지침을 만든 근거]",
+    ]
+    for row in calc["cats"]:
+        c = stats["cats"][row["key"]]
+        ai_bits = ", ".join(f"{x['name']} 상업 인용 {rc_pct1(x['share'])}({x['comm']}/{x['total']}건)" for x in row["ai"])
+        lines.append(
+            f"- {c['name']}: {genrank_cat(c['key'])} · 평균 공신력 출처 {rc_pct1(c['avgAuth'])} · 공신력 10% 미만 브랜드 {c['lowCount']}/12 · {ai_bits}")
+    lines += [
+        f"- 추정 광고 프리미엄: 연 {rc_krw(calc['premiumYear'])} (월 노출 리스크 {rc_krw(calc['exposureMonth'])}/월, 자체 추정 산식 · GenRank 공식 지표 아님)",
+        "- 공신력 출처 유형 = 공공·언론·참고자료·공식 홈페이지. 원천 데이터: GenRank.com API v2 · 2026-52주(2026-12-20 측정)",
+        "- 출처: GenRank.com",
+        "",
+        "AI 광고세 연말정산 영수증 · 꽃한소담",
+    ]
+    return "\n".join(lines) + "\n"
+
+
+def receipt_findings_html(stats, calc) -> str:
+    models = stats["models"]
+    cats = stats["cats"]
+    out = []
+
+    def link(href, text, cls="rc-a"):
+        return f'<a class="{cls}" href="{esc(href)}" target="_blank" rel="noopener noreferrer">{text}</a>'
+
+    # 1) 선택 분야별: 가장 상업 인용이 많은 AI vs 적은 AI + 1위 브랜드
+    for row in calc["cats"][:2]:
+        c = cats[row["key"]]
+        cl = genrank_cat(row["key"])
+        hi = max(range(len(models)), key=lambda i: c["models"][i]["share"])
+        lo = min(range(len(models)), key=lambda i: c["models"][i]["share"])
+        hs, ls = c["models"][hi]["share"], c["models"][lo]["share"]
+        top = c["brands"][0]
+        bl = genrank_entity(top["slug"])
+        ratio = f"{hs / ls:.1f}배" if ls > 0 else "—"
+        out.append(
+            f'{link(cl, esc(c["name"]))}에서 {esc(models[hi]["name"])} 인용의 '
+            f'{link(cl, rc_pct1(hs))}({link(cl, str(c["models"][hi]["comm"]) + "/" + str(c["models"][hi]["total"]) + "건")})는 '
+            f'포털·블로그·SNS·쇼핑·중개 같은 상업·비공신력 출처예요. '
+            f'{esc(models[lo]["name"])}({link(cl, rc_pct1(ls))})의 {link(cl, ratio)}. '
+            f'AI가 1위로 꼽은 {link(bl, esc(top["name"]))}의 공신력 출처는 {link(bl, rc_pct1(top["auth"]))}, '
+            f'최다 인용은 {esc(top["topDomain"])} {link(bl, rc_pct1(top["top1"]))}예요.')
+    # 2) 전 분야 극단 대비
+    w, b = stats["worst"], stats["best"]
+    wl, bl2 = genrank_cat(w["key"]), genrank_cat(b["key"])
+    out.append(
+        f'상위 12개 브랜드 중 공신력 출처가 10% 미만인 브랜드가 가장 많은 분야는 '
+        f'{link(wl, esc(w["name"]))}({link(wl, str(w["lowCount"]) + "/12")}곳, 평균 공신력 {link(wl, rc_pct1(w["avgAuth"]))}), '
+        f'가장 적은 분야는 {link(bl2, esc(b["name"]))}({link(bl2, str(b["lowCount"]) + "/12")}곳, 평균 {link(bl2, rc_pct1(b["avgAuth"]))})예요.')
+    # 3) 선택한 AI의 26개 분야 전체 순위
+    primary = calc["ais"][0]
+    ov = next(o for o in stats["overall"] if o["ai"] == primary)
+    top_ov = stats["overallSorted"][0]
+    src = f"{SITE}/sources"
+    out.append(
+        f'26개 분야에서 AI 6곳이 인용한 출처 {link(src, f"{stats["totalCit"]:,}건")} 중 '
+        f'{link(src, f"{stats["totalComm"]:,}건({rc_pct1(stats["totalComm"] / stats["totalCit"])})")}이 상업·비공신력 출처예요. '
+        f'선택한 {esc(ov["name"])}은 {link(src, rc_pct1(ov["share"]))}({link(src, f"{ov["comm"]}/{ov["total"]}건")})로 6곳 중 {link(src, str(ov["rank"]) + "위")}, '
+        f'가장 높은 곳은 {link(src, esc(top_ov["name"]))} {link(src, rc_pct1(top_ov["share"]))}예요.')
+    # 4) 선택 분야에서 가장 많이 인용된 상업 도메인
+    doms = {}
+    for row in calc["cats"]:
+        cl = genrank_cat(row["key"])
+        for d in cats[row["key"]]["commDomains"]:
+            if d["domain"] not in doms:
+                doms[d["domain"]] = {"responses": 0, "type": d["type"], "link": cl}
+            doms[d["domain"]]["responses"] += d["responses"]
+    if doms:
+        top_d = max(doms.items(), key=lambda kv: kv[1]["responses"])
+        out.append(
+            f'선택한 분야에서 가장 많이 인용된 상업·비공신력 도메인은 {link(top_d[1]["link"], esc(top_d[0]))} '
+            f'({link(top_d[1]["link"], f"{top_d[1]["responses"]}건")}, {esc(COMM_TYPE_KO.get(top_d[1]["type"], top_d[1]["type"]))})예요.')
+    return "".join(f"<li>{s}</li>" for s in out[:4])
+
+
+def receipt_paper_html(stats, calc) -> str:
+    models = stats["models"]
+    trust = TRUST_LEVELS[calc["trust"]]
+    token = calc["token"]
+    h = rc_hash(token)
+    rc_no = f"AR-2026-{h % 1000000:06d}"
+    ai_names = ", ".join(models[i]["name"] for i in calc["ais"])
+    cat_names = ", ".join(c["name"] for c in calc["cats"])
+
+    cat_blocks = []
+    for row in calc["cats"]:
+        cl = genrank_cat(row["key"])
+        ai_items = []
+        for x in row["ai"]:
+            ai_items.append(
+                f'<li><span class="rc-li-name">{esc(x["name"])}</span>'
+                f'<span class="rc-li-val"><a class="rc-a" href="{esc(cl)}" target="_blank" rel="noopener noreferrer">{rc_pct1(x["share"])}</a>'
+                f' <small>({x["comm"]}/{x["total"]}건 상업·비공신력 인용)</small></span></li>')
+        top = stats["cats"][row["key"]]["brands"][0]
+        el = genrank_entity(top["slug"])
+        cat_blocks.append(f'''<div class="rc-cat">
+      <p class="rc-cat-name"><a class="rc-a" href="{esc(cl)}" target="_blank" rel="noopener noreferrer">{esc(row["name"])}</a>
+        <small>평균 공신력 출처 <a class="rc-a" href="{esc(cl)}" target="_blank" rel="noopener noreferrer">{rc_pct1(row["avgAuth"])}</a></small></p>
+      <ul class="rc-ai-list">
+        {"".join(ai_items)}
+      </ul>
+      <p class="rc-cat-brand">공신력 출처 10% 미만 추천 브랜드 <a class="rc-a" href="{esc(cl)}" target="_blank" rel="noopener noreferrer">{row["lowCount"]} / 12</a>
+        · 1위 <a class="rc-a" href="{esc(el)}" target="_blank" rel="noopener noreferrer">{esc(top["name"])}</a> 공신력 <a class="rc-a" href="{esc(el)}" target="_blank" rel="noopener noreferrer">{rc_pct1(top["auth"])}</a></p>
+    </div>''')
+
+    months = []
+    for n in range(1, 13):
+        months.append(
+            f'<tr><td>{n:02d}월</td><td>{rc_krw(calc["exposureMonth"])}</td><td>{rc_krw(calc["premiumMonth"] * n)}</td></tr>')
+    txt = receipt_txt(stats, calc)
+    barcode = rc_barcode_svg(token)
+    findings = receipt_findings_html(stats, calc)
+    return f'''<article class="rc-paper" aria-label="AI 광고세 연말정산 영수증">
+    <header class="rc-head">
+      <p class="rc-org">꽃한소담 · GenRank.com 개발 공모전 2027</p>
+      <p class="rc-title">AI 광고세 연말정산 영수증</p>
+      <p class="rc-sub">내 AI 추천 믿고 더 낸 광고비 정산</p>
+      <dl class="rc-meta">
+        <div><dt>영수증 번호</dt><dd id="rc-no">{esc(rc_no)}</dd></div>
+        <div><dt>발행일</dt><dd>{esc(RECEIPT_ISSUE_DATE)}</dd></div>
+        <div><dt>데이터 기준</dt><dd>GenRank.com API v2 · 2026-52주 · 2026-12-20 측정</dd></div>
+      </dl>
+    </header>
+    <div class="rc-rule" aria-hidden="true"></div>
+    <section class="rc-block">
+      <h3 class="rc-h">선택 내역</h3>
+      <dl class="rc-lines">
+        <div><dt>내가 주로 쓰는 AI</dt><dd id="rc-sel-ai">{esc(ai_names)}</dd></div>
+        <div><dt>월간 AI 참고 지출</dt><dd id="rc-sel-spend">{rc_krw(calc["spend"])}</dd></div>
+        <div><dt>자주 묻고 사는 분야</dt><dd id="rc-sel-cats">{esc(cat_names)}</dd></div>
+        <div><dt>AI 추천 신뢰도</dt><dd id="rc-sel-trust">{esc(trust["label"])} (×{trust["mult"]:.2f})</dd></div>
+      </dl>
+    </section>
+    <div class="rc-rule" aria-hidden="true"></div>
+    <section class="rc-block">
+      <h3 class="rc-h">정산 내역 <small>GenRank.com 실측 인용</small></h3>
+      {"".join(cat_blocks)}
+    </section>
+    <div class="rc-rule" aria-hidden="true"></div>
+    <section class="rc-total-block">
+      <p class="rc-total-label">올해 내가 AI 추천을 믿고 더 낸 추정 광고 프리미엄</p>
+      <p class="rc-total" id="rc-annual">{rc_krw(calc["premiumYear"])}</p>
+      <p class="rc-total-sub">월 광고 노출 리스크 <b id="rc-monthly">{rc_krw(calc["exposureMonth"])}</b>/월 · 프리미엄률 <b id="rc-rate">{rc_pct1(calc["premiumRate"])}</b></p>
+    </section>
+    <div class="rc-rule" aria-hidden="true"></div>
+    <section class="rc-block">
+      <h3 class="rc-h">계산식 <small>자체 추정 산식 · GenRank 공식 지표 아님</small></h3>
+      <p class="rc-formula">
+        광고 노출 위험 R = 0.5 × 상업·비공신력 인용 비중 + 0.5 × 공신력 출처 10% 미만 추천 브랜드 비중 = <b id="rc-R">{rc_pct1(calc["R"])}</b><br>
+        추정 광고 프리미엄 = 월 지출 {rc_krw(calc["spend"])} × 12개월 × R {rc_pct1(calc["R"])} × 신뢰 계수 {calc["trustMult"]:.2f} × 프리미엄 환산 {PREMIUM_FACTOR:.2f} = <b>{rc_krw(calc["premiumYear"])}</b>
+      </p>
+    </section>
+    <div class="rc-rule" aria-hidden="true"></div>
+    <section class="rc-block">
+      <h3 class="rc-h">월별 광고 노출 리스크</h3>
+      <p class="rc-monthly-line">매월 반복 <a class="rc-a" href="{esc(genrank_cat(calc["cats"][0]["key"]))}" target="_blank" rel="noopener noreferrer" id="rc-monthly2">{rc_krw(calc["exposureMonth"])}</a> · 12개월 누적 프리미엄 <b>{rc_krw(calc["premiumYear"])}</b></p>
+      <details class="rc-months"><summary>월별 정산표 보기 (1~12월)</summary>
+        <table class="rc-table">
+          <thead><tr><th>월</th><th>월 노출 리스크</th><th>누적 추정 프리미엄</th></tr></thead>
+          <tbody>{"".join(months)}</tbody>
+        </table>
+      </details>
+    </section>
+    <div class="rc-rule" aria-hidden="true"></div>
+    <section class="rc-block rc-findings">
+      <h3 class="rc-h">이 영수증에서만 보이는 사실</h3>
+      <ol class="rc-finding-list">{findings}</ol>
+    </section>
+    <div class="rc-rule" aria-hidden="true"></div>
+    <footer class="rc-foot">
+      <p class="rc-foot-note">자체 추정 산식 · GenRank 공식 지표 아님 · 출처: GenRank.com</p>
+      <div class="rc-barcode">{barcode}</div>
+      <p class="rc-foot-small">본 영수증은 공개된 GenRank.com 인용 통계로 계산한 참고용 추정 정산서입니다.</p>
+      <span class="rc-stamp" aria-hidden="true">정산완료<small>꽃한소담</small></span>
+    </footer>
+    <textarea id="rc-txt-source" hidden readonly aria-hidden="true">{esc(txt)}</textarea>
+  </article>'''
+
+
+def receipt_form_html(stats, state) -> str:
+    models = stats["models"]
+    ais = set(state["ais"])
+    cats = set(state["cats"])
+    trust = state["trust"]
+    spend = state["spend"]
+
+    ai_chips = "".join(
+        f'<button type="button" class="chip rc-chip" data-rc-ai="{i}" aria-pressed="{"true" if i in ais else "false"}">{esc(m["name"])}</button>'
+        for i, m in enumerate(models))
+    spend_chips = "".join(
+        f'<button type="button" class="chip rc-chip" data-rc-spend="{p}" aria-pressed="{"true" if p == spend else "false"}">{p // 10000}만원</button>'
+        for p in RECEIPT_SPEND_PRESETS)
+    group_html = []
+    for g in RECEIPT_GROUPS:
+        chips = "".join(
+            f'<button type="button" class="chip rc-chip" data-rc-cat="{RECEIPT_CAT_INDEX[k]}" aria-pressed="{"true" if RECEIPT_CAT_INDEX[k] in cats else "false"}">{esc(stats["cats"][k]["name"])}</button>'
+            for k in g["keys"])
+        group_html.append(f'<div class="rc-cat-group"><span class="rc-group-name">{esc(g["name"])}</span><div class="rc-chips">{chips}</div></div>')
+    trust_btns = "".join(
+        f'<button type="button" class="rc-trust-btn" data-rc-trust="{i}" aria-pressed="{"true" if i == trust else "false"}"><b>{esc(t["label"])}</b><small>{esc(t["desc"])}</small></button>'
+        for i, t in enumerate(TRUST_LEVELS))
+    return f'''<form class="rc-form" id="rc-form" aria-label="AI 광고세 영수증 조건 입력" onsubmit="return false">
+      <div class="rc-step">
+        <p class="rc-step-no">01</p>
+        <fieldset><legend>내가 주로 쓰는 AI <small>여러 개 고르기 · 최대 3곳</small></legend>
+          <div class="rc-chips" role="group" aria-label="주로 쓰는 AI">{ai_chips}</div>
+        </fieldset>
+      </div>
+      <div class="rc-step">
+        <p class="rc-step-no">02</p>
+        <fieldset><legend>월간 AI 참고 지출 규모 <small>한 달에 AI 추천을 보고 쓰는 돈</small></legend>
+          <div class="rc-chips" role="group" aria-label="월간 지출 프리셋">{spend_chips}</div>
+          <div class="rc-custom-spend">
+            <label for="rc-spend-custom">직접 입력</label>
+            <input id="rc-spend-custom" type="number" inputmode="numeric" min="1" max="1000" step="5" value="{rc_round(spend / 10000)}" aria-label="월간 지출 직접 입력(만원)"> 만원
+            <button type="button" class="btn btn-ghost btn-sm" id="rc-spend-apply">적용</button>
+          </div>
+        </fieldset>
+      </div>
+      <div class="rc-step">
+        <p class="rc-step-no">03</p>
+        <fieldset><legend>자주 물어보고 사는 분야 <small>1~5개 · 고른 <b id="rc-cat-count">{len(cats)}</b>/5</small></legend>
+          <div class="rc-cat-groups">{"".join(group_html)}</div>
+        </fieldset>
+      </div>
+      <div class="rc-step">
+        <p class="rc-step-no">04</p>
+        <fieldset><legend>AI 추천 신뢰도 <small>평소 나의 구매 습관</small></legend>
+          <div class="rc-trust-group" role="group" aria-label="AI 추천 신뢰도">{trust_btns}</div>
+        </fieldset>
+      </div>
+      <div class="rc-form-actions">
+        <button type="button" class="btn btn-primary" id="rc-go">영수증 발행</button>
+        <button type="button" class="btn btn-ghost" id="rc-reset">초기화</button>
+      </div>
+      <p class="rc-privacy">서버 전송 없음 · 조건은 이 브라우저에서만 계산합니다. 공유 링크에는 선택 조건만 담깁니다.</p>
+    </form>'''
+
+
+def receipt_result_html(stats, calc) -> str:
+    txt = receipt_txt(stats, calc)
+    return f'''<div class="rc-result" id="rc-result">
+      {receipt_paper_html(stats, calc)}
+      <div class="rc-actions" aria-label="영수증으로 할 수 있는 일">
+        <button type="button" class="btn btn-primary" id="rc-txt-download">{icon("doc")} 광고 0% 지침 .txt 다운로드</button>
+        <button type="button" class="btn btn-ghost" id="rc-txt-copy">{icon("clipboard")} 지침 복사</button>
+        <button type="button" class="btn btn-ghost" id="rc-share">{icon("share")} 영수증 링크 복사·공유</button>
+        <button type="button" class="btn btn-ghost" id="rc-ics-monthly">{icon("calendar")} 매월 점검 .ics</button>
+        <button type="button" class="btn btn-ghost" id="rc-ics-quarterly">{icon("calendar")} 분기 점검 .ics</button>
+      </div>
+      <details class="rc-txt-box"><summary>내 AI 광고 0% 커스텀 지침(.txt) 미리보기</summary>
+        <pre id="rc-txt-preview" class="rc-txt-pre">{esc(txt)}</pre>
+      </details>
+    </div>'''
+
+
+def receipt_tabs_html() -> str:
+    return f'''<nav class="mode-tabs v7-tabs" aria-label="화면 전환">
+      <a class="mode-tab is-active" href="#receipt">{icon("doc")} AI 광고세 영수증</a>
+      <a class="mode-tab" href="#diagnose">{icon("clipboard")} 30초 답변 자가진단</a>
+      <a class="mode-tab" href="#weekly-strip">{icon("calendar")} 주간 블라인드스팟 챌린지</a>
+      <a class="mode-tab" href="#search">{icon("search")} 브랜드 팩트체크</a>
+      <a class="mode-tab" href="#/insights">{icon("chart")} 횡단 인사이트</a>
+      <a class="mode-tab" href="#/compare">{icon("columns")} 비교 보관함</a>
+    </nav>'''
+
+
+def receipt_section_static(db) -> str:
+    stats = receipt_stats(db)
+    state = RECEIPT_DEFAULT
+    calc = receipt_calc(stats, state["ais"], state["spend"], state["cats"], state["trust"])
+    return f'''    {receipt_tabs_html()}
+    <section class="section receipt-hero" id="receipt" aria-label="AI 광고세 연말정산 영수증">
+      <div id="rc-shared-banner" class="rc-shared-banner" hidden role="status" aria-live="polite"></div>
+      <div class="receipt-head">
+        <span class="eyebrow">GenRank.com API v2 · 2026-52주 · 2026년 12월 20일 측정 · 실제 인용 데이터</span>
+        <h1 class="receipt-h1">AI 광고세 <em>연말정산 영수증</em></h1>
+        <p class="hero-sub">내가 쓰는 AI · 월 지출 · 사는 분야 · 믿는 정도, <b>4가지만 고르면 10초</b> 만에 <b>“올해 내가 AI 추천을 믿고 더 낸 추정 광고 프리미엄”</b>을 종이 영수증처럼 계산해 드립니다. 로그인·API 키·설치 없이 지금 바로.</p>
+      </div>
+      <div class="rc-app" id="rc-app">
+        {receipt_form_html(stats, state)}
+        {receipt_result_html(stats, calc)}
+      </div>
+      <p class="source-note">원천 데이터 <b>출처: GenRank.com</b> (API v2 · 2026-52주 · 방법론 v{esc(stats["methodology"])}) · 26개 분야 312개 추천 브랜드의 실제 인용 유형·공신력 출처 비중으로 계산합니다. 원화 금액은 이 앱의 자체 추정 산식이며 GenRank.com 공식 지표가 아닙니다.</p>
+    </section>'''
+
+
+def receipt_discovery_static(db) -> str:
+    stats = receipt_stats(db)
+    models = stats["models"]
+    src = f"{SITE}/sources"
+
+    def link(href, text, cls="rc-a"):
+        return f'<a class="{cls}" href="{esc(href)}" target="_blank" rel="noopener noreferrer">{text}</a>'
+
+    tp, lp, w, b = stats["topPair"], stats["lowPair"], stats["worst"], stats["best"]
+    td = stats["topDomain"]
+    total_pct = rc_pct1(stats["totalComm"] / stats["totalCit"]) if stats["totalCit"] else "0.0%"
+    low_pct = rc_pct1(stats["lowRows"] / stats["brandRows"]) if stats["brandRows"] else "0.0%"
+
+    overall_bits = " · ".join(
+        f'{link(src, esc(o["name"]))} {link(src, rc_pct1(o["share"]))}' for o in stats["overallSorted"])
+
+    facts = f'''      <div class="rc-facts">
+        <p class="rc-fact-lead">{link(src, f"26개 분야에서 AI 6곳이 인용한 출처 {stats["totalCit"]:,}건")} 중 {link(src, f"{stats["totalComm"]:,}건({total_pct})")}이 포털·블로그·SNS·커뮤니티·쇼핑·리뷰중개 같은 상업·비공신력 출처예요. {link(src, f"312개 추천 브랜드 자리 중 {stats["lowRows"]}개({low_pct})")}는 공신력 출처 비중이 10% 미만입니다.</p>
+        <ul class="rc-fact-list">
+          <li><b>AI 6곳의 상업·비공신력 인용 비중</b> — {overall_bits} <small>({link(src, "GenRank.com 출처 페이지")})</small></li>
+          <li><b>가장 심한 함정</b> — {link(genrank_cat(tp["key"]), esc(tp["cat"]))}에서 {link(genrank_cat(tp["key"]), esc(tp["name"]))} 인용의 {link(genrank_cat(tp["key"]), rc_pct1(tp["share"]))}({link(genrank_cat(tp["key"]), f"{tp["comm"]}/{tp["total"]}건")})가 상업·비공신력 출처</li>
+          <li><b>가장 깨끗한 AI 인용</b> — {link(genrank_cat(lp["key"]), esc(lp["cat"]))}에서 {link(genrank_cat(lp["key"]), esc(lp["name"]))} {link(genrank_cat(lp["key"]), rc_pct1(lp["share"]))}({link(genrank_cat(lp["key"]), f"{lp["comm"]}/{lp["total"]}건")})</li>
+          <li><b>공신력 10% 미만 브랜드가 가장 많은 분야</b> — {link(genrank_cat(w["key"]), esc(w["name"]))} {link(genrank_cat(w["key"]), f"{w["lowCount"]}/12곳")} (평균 공신력 {link(genrank_cat(w["key"]), rc_pct1(w["avgAuth"]))}) · <b>가장 적은 분야</b> — {link(genrank_cat(b["key"]), esc(b["name"]))} {link(genrank_cat(b["key"]), f"{b["lowCount"]}/12곳")} (평균 {link(genrank_cat(b["key"]), rc_pct1(b["avgAuth"]))})</li>
+          <li><b>26개 분야에서 가장 많이 인용된 상업 도메인</b> — {link(src, esc(td["domain"]))} {link(src, f"{td["count"]}건")}</li>
+        </ul>
+      </div>'''
+
+    rows_html = []
+    for key in RECEIPT_CATS:
+        c = stats["cats"][key]
+        cl = genrank_cat(key)
+        top = c["brands"][0]
+        el = genrank_entity(top["slug"])
+        hi = max(range(len(models)), key=lambda i: c["models"][i]["share"])
+        lo = min(range(len(models)), key=lambda i: c["models"][i]["share"])
+        rows_html.append(f'''<tr>
+        <td><a class="rc-a" href="{esc(cl)}" target="_blank" rel="noopener noreferrer">{esc(c["name"])}</a></td>
+        <td><a class="rc-a" href="{esc(el)}" target="_blank" rel="noopener noreferrer">{esc(top["name"])}</a></td>
+        <td><a class="rc-a" href="{esc(el)}" target="_blank" rel="noopener noreferrer">{rc_pct1(top["auth"])}</a></td>
+        <td><a class="rc-a" href="{esc(cl)}" target="_blank" rel="noopener noreferrer">{c["lowCount"]} / 12</a></td>
+        <td><a class="rc-a" href="{esc(cl)}" target="_blank" rel="noopener noreferrer">{esc(models[hi]["name"])} {rc_pct1(c["models"][hi]["share"])}</a></td>
+        <td><a class="rc-a" href="{esc(cl)}" target="_blank" rel="noopener noreferrer">{esc(models[lo]["name"])} {rc_pct1(c["models"][lo]["share"])}</a></td>
+      </tr>''')
+
+    return f'''    <section class="section rc-discovery" id="discovery" aria-label="26개 분야 AI 광고세 데이터 발견">
+      <div class="section-head">
+        <div>
+          <span class="kicker">26개 분야 · 312개 추천 브랜드 · 6곳 AI의 인용</span>
+          <h2 class="section-title"><span class="num">D</span>데이터가 말하는 ‘AI 광고세’ — 이 서비스가 아니면 알 수 없던 사실</h2>
+          <p class="section-sub">GenRank.com 최신 주(2026-52주, 2026-12-20 측정) 스냅샷에서 26개 분야의 AI 답변 인용 유형과 상위 12개 브랜드의 공신력 출처 비중을 직접 합산했습니다. 모든 숫자·브랜드 옆의 링크는 GenRank.com 원문으로 이어집니다.</p>
+        </div>
+        <span class="source-seal">출처: GenRank.com</span>
+      </div>
+      {facts}
+      <div class="rc-table-wrap">
+        <table class="rc-discovery-table">
+          <caption>26개 분야 × AI 6곳: 상업·비공신력 인용 비중과 공신력 출처 10% 미만 추천 브랜드 수 (GenRank.com 2026-52주)</caption>
+          <thead><tr><th>분야</th><th>1위 브랜드</th><th>1위 공신력 출처</th><th>공신력 10% 미만</th><th>상업 인용 최다 AI</th><th>상업 인용 최소 AI</th></tr></thead>
+          <tbody>{"".join(rows_html)}</tbody>
+        </table>
+      </div>
+      <p class="source-note">출처: GenRank.com · 상업·비공신력 출처 = 포털·블로그, SNS·영상, 커뮤니티, 쇼핑몰, 리뷰·중개 유형 인용 · 공신력 출처 = 공공, 언론, 참고자료, 공식 홈페이지 · 브랜드 비중은 26개 분야 상위 12개 브랜드(총 312개 자리, 고유 305개) 기준입니다.</p>
+    </section>'''
+
+
+# ── e/{slug}/ 브랜드 페이지 (312개 자리 · 고유 305개) ─────────────────────────
+def brand_rows_index(db, baseline=None) -> dict:
+    if baseline is None:
+        baseline = baseline_quality(db)
+    idx = {}
+    for key, cat in db["categories"].items():
+        for i, r in enumerate(sorted_matrix(cat)):
+            ctx = compute_score(db, cat, r["slug"], baseline)
+            rec = {"key": key, "cat": cat, "cat_name": cat["name"], "name": r["name"], "slug": r["slug"],
+                   "rank": r.get("rank") or i + 1, "ctx": ctx}
+            idx.setdefault(r["slug"], []).append(rec)
+    for s in idx.values():
+        s.sort(key=lambda x: (x["rank"], x["key"]))
+    return idx
+
+
+def brand_page(db, slug, recs, baseline) -> str:
+    primary = recs[0]
+    cat = primary["cat"]
+    ctx = primary["ctx"]
+    pv = ctx["provenance"]
+    name = primary["name"]
+    key = primary["key"]
+    canonical = f"{BASE_URL}e/{slug}/"
+    title = f"{name} — AI 추천 공신력 출처 {pct(pv['authShare'])} · 최다 인용 {pv['topDomain']} | {RECEIPT_APP_NAME}"
+    desc = (f"{name}({cat['name']} AI 추천 {primary['rank']}위·신뢰점수 {ctx['total']}점, {LEVELS[ctx['level']]['lamp']}). "
+            f"GenRank.com 2026-52주 스냅샷에서 이 브랜드를 추천한 AI 답변의 인용 출처 중 공신력 출처는 {pct(pv['authShare'])} ({pv['window']}), "
+            f"최다 인용은 {pv['topDomain']} {pct(pv['top1'])}입니다. 이 브랜드가 내 AI 광고세 연말정산에서 광고 노출 위험에 얼마나 기여하는지 확인하세요. 출처: GenRank.com")
+    jsonld = {
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "WebPage",
+                "name": title,
+                "url": canonical,
+                "description": desc,
+                "inLanguage": "ko",
+                "isPartOf": {"@type": "WebSite", "name": RECEIPT_APP_NAME, "url": BASE_URL},
+                "primaryImageOfPage": {"@type": "ImageObject", "url": OG_IMAGE, "width": 1200, "height": 630},
+                "about": {"@type": "Brand", "name": name, "url": genrank_entity(slug)},
+            },
+            {
+                "@type": "BreadcrumbList",
+                "itemListElement": [
+                    {"@type": "ListItem", "position": 1, "name": "홈", "item": BASE_URL},
+                    {"@type": "ListItem", "position": 2, "name": cat["name"], "item": f"{BASE_URL}c/{key}/"},
+                    {"@type": "ListItem", "position": 3, "name": name, "item": canonical},
+                ],
+            },
+        ],
+    }
+    head = head_block(title=title, desc=desc, canonical=canonical, css_href="../../styles.css",
+                      jsonld=jsonld, og_type="article")
+
+    rows = pv["rows"][:10]
+    src_rows = "".join(
+        f'<tr><td>{esc(r["domain"])}</td><td>{esc(type_meta(r["type"])["label"])}</td>'
+        f'<td><a class="rc-a" href="{esc(genrank_cat(key))}" target="_blank" rel="noopener noreferrer">{pct(r["share"])}</a></td>'
+        f'<td>{r["value"]:,}건</td></tr>'
+        for r in rows)
+    siblings = [r for r in sorted_matrix(cat) if r["slug"] != slug][:6]
+    sib_html = "".join(
+        f'<li><a href="../{esc(r["slug"])}/">{esc(r["name"])}</a> '
+        f'<small><a href="{esc(genrank_entity(r["slug"]))}" target="_blank" rel="noopener noreferrer">GenRank 원문</a></small></li>'
+        for r in siblings)
+    other_cats = [r for r in recs[1:]]
+    other_html = ""
+    if other_cats:
+        other_html = '<p class="rc-other-cats">다른 분야에서도 추천: ' + " · ".join(
+            f'<a href="../{esc(r["key"])}/">{esc(r["cat_name"])}</a> <small>({r["rank"]}위, 공신력 <a href="{esc(genrank_entity(slug))}" target="_blank" rel="noopener noreferrer">{pct(r["ctx"]["provenance"]["authShare"])}</a>)</small>'
+            for r in other_cats) + "</p>"
+
+    ci = RECEIPT_CAT_INDEX.get(key, 0)
+    receipt_link = f"../../?receipt={receipt_token([0], 700000, [ci], 1)}&own=1#receipt"
+    signals = (f'합의도 <b>{js_round(ctx["consensus"])}</b> · 출처 품질 <b>{js_round(ctx["quality"])}</b> · '
+               f'다양성 <b>{js_round(ctx["diversity"])}</b> · 4주 안정성 <b>{js_round(ctx["stability"]) if ctx["stability"] is not None else "–"}</b>')
+    app_html = f'''<main id="app" tabindex="-1" class="brand-page">
+    <nav class="crumbs" aria-label="위치"><a href="../../">홈</a><span aria-hidden="true">/</span><a href="../{esc(key)}/">{esc(cat["name"])}</a><span aria-hidden="true">/</span><span>{esc(name)}</span></nav>
+    <header class="brand-head">
+      <p class="eyebrow">GenRank.com API v2 · 2026-52주 · 2026-12-20 측정 · {esc(cat["name"])}</p>
+      <h1>{esc(name)} <em>AI 추천 공신력 출처 리포트</em></h1>
+      <p class="lede">{esc(cat["name"])} AI 추천 <a class="rc-a" href="{esc(genrank_cat(key))}" target="_blank" rel="noopener noreferrer">{primary["rank"]}위</a> · 종합 신뢰점수 <a class="rc-a" href="{esc(genrank_entity(slug))}" target="_blank" rel="noopener noreferrer">{ctx["total"]}점</a>({LEVELS[ctx["level"]]["lamp"]}·{LEVELS[ctx["level"]]["label"]}) · 인용 출처 범위 {esc(pv["window"])}</p>
+      {other_html}
+    </header>
+    <p class="qledger">{signals} <small>· 자체 산식</small></p>
+    <div class="verdict-line"><b>공신력 출처 비중 <a class="rc-a" href="{esc(genrank_cat(key))}" target="_blank" rel="noopener noreferrer">{pct(pv["authShare"])}</a></b> — 공공·언론·참고자료·공식 홈페이지가 차지하는 비중입니다. 공신력 출처가 10% 미만이면 ‘근거 취약’으로 표시합니다.</div>
+    <section class="section">
+      <h2 class="section-title"><span class="num">1</span>AI가 이 브랜드를 추천하며 인용한 출처</h2>
+      <div class="rc-table-wrap"><table class="rc-discovery-table">
+        <thead><tr><th>도메인</th><th>유형</th><th>비중</th><th>인용</th></tr></thead>
+        <tbody>{src_rows}</tbody>
+      </table></div>
+      <p class="source-note">출처: GenRank.com · {esc(pv["window"])} 기준 · <a href="{esc(genrank_cat(key))}" target="_blank" rel="noopener noreferrer">{esc(cat["name"])} 전체 인용 보기 ↗</a> · <a href="{esc(genrank_entity(slug))}" target="_blank" rel="noopener noreferrer">{esc(name)} 엔티티 페이지 ↗</a></p>
+    </section>
+    <section class="section">
+      <h2 class="section-title"><span class="num">2</span>같은 분야 다른 브랜드</h2>
+      <ul class="brand-siblings">{sib_html}</ul>
+      <p class="source-note">분야 리포트: <a href="../{esc(key)}/">{esc(cat["name"])} AI 추천 브랜드 12개 전체 보기</a></p>
+    </section>
+    <section class="section brand-cta">
+      <h2 class="section-title"><span class="num">3</span>이 브랜드가 내 AI 광고세에 미치는 영향</h2>
+      <p>‘{esc(cat["name"])}’ 분야를 고른 내 AI 광고세 연말정산 영수증에서 이 브랜드가 속한 분야의 광고 노출 위험과 올해 추정 광고 프리미엄을 확인하세요.</p>
+      <a class="btn btn-primary" href="{esc(receipt_link)}">{icon("doc")} 이 분야로 내 AI 광고세 영수증 계산하기</a>
+      <a class="btn btn-ghost" href="{esc(genrank_entity(slug))}" target="_blank" rel="noopener noreferrer">{icon("link")} GenRank.com에서 {esc(name)} 원문 보기</a>
+    </section>
+    <p class="source-note">스냅샷 기준: {esc(week_chip(cat["week_start"]))} · 방법론 v{esc(cat["methodology_version"])} · 원천 데이터 출처: GenRank.com (API v2) · 신뢰점수·신호등은 이 앱의 자체 산식입니다.</p>
+  </main>'''
+    return f'''<!DOCTYPE html>
+<html lang="ko" data-root="../../" data-page="brand">
+<head>
+{head}
+</head>
+<body>
+{topbar("../../")}
+
+{status_region_html("../../")}
+
+{app_html}
+
+{footer("../../", data_info_text(db))}
+
+  <noscript>
+    <div class="noscript">이 페이지는 GenRank.com 스냅샷을 정적 HTML로 미리 렌더링했습니다. JavaScript 없이도 브랜드의 공신력 출처 비중과 GenRank.com 원문 링크를 그대로 읽을 수 있습니다.</div>
+  </noscript>
+</body>
+</html>
+'''
+
+
+def build_brand_pages(db, baseline) -> int:
+    idx = brand_rows_index(db, baseline)
+    e_dir = ROOT / "e"
+    if e_dir.exists():
+        shutil.rmtree(e_dir)
+    for slug, recs in idx.items():
+        out = e_dir / slug / "index.html"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(brand_page(db, slug, recs, baseline), encoding="utf-8")
+    return len(idx)
+
+
+def brand_pages_links_html(cat, root_prefix="../", limit=12) -> str:
+    rows = sorted_matrix(cat)[:limit]
+    items = "".join(
+        f'<li><a href="{root_prefix}e/{esc(r["slug"])}/">{esc(r["name"])}</a> '
+        f'<small>GenRank <a href="{esc(genrank_entity(r["slug"]))}" target="_blank" rel="noopener noreferrer">원문 ↗</a></small></li>'
+        for r in rows)
+    return f'<ul class="brand-siblings">{items}</ul>'
 
 
 # ── index.html marker replacement ────────────────────────────────────────────
@@ -2624,22 +3423,42 @@ def build_home(db) -> None:
         "@graph": [
             {
                 "@type": "WebApplication",
-                "name": "이 AI 추천, 광고 몇 %일까? — AI 낚시 판별력 퀴즈",
-                "alternateName": "AI 추천 신뢰도 검증기 · GenRank 신뢰도 팩트체크",
+                "name": RECEIPT_TITLE,
+                "alternateName": "AI 추천 광고세 연말정산 영수증 · GenRank.com 데이터",
                 "url": BASE_URL,
                 "description": desc,
-                "applicationCategory": "GameApplication",
+                "applicationCategory": "UtilitiesApplication",
                 "operatingSystem": "Web",
                 "inLanguage": "ko",
-                "browserRequirements": "Requires JavaScript for the interactive quiz; first question and static report readable without it",
+                "browserRequirements": "Requires JavaScript for the interactive receipt; the default receipt preview and 26-category discovery table are readable without it",
                 "image": {"@type": "ImageObject", "url": OG_IMAGE, "width": 1200, "height": 630},
                 "offers": {"@type": "Offer", "price": "0", "priceCurrency": "KRW"},
                 "publisher": {"@type": "Organization", "name": TEAM},
                 "isBasedOn": {"@type": "WebSite", "name": "GenRank.com", "url": "https://www.genrank.com/ko-kr"},
             },
             {
+                "@type": "FAQPage",
+                "mainEntity": [
+                    {
+                        "@type": "Question",
+                        "name": "AI 광고세 연말정산 영수증이란 무엇인가요?",
+                        "acceptedAnswer": {"@type": "Answer", "text": "내가 주로 쓰는 AI, 월간 AI 참고 지출, 자주 묻고 사는 분야, AI 추천 신뢰도 4가지를 고르면 GenRank.com 2026-52주 스냅샷의 실제 인용 유형 비중과 공신력 출처 10% 미만 브랜드 비중으로 올해 내가 AI 추천을 믿고 더 낸 추정 광고 프리미엄(원)과 월별 광고 노출 리스크를 계산해 종이 영수증처럼 보여 주는 무료 웹 도구입니다. 로그인·API 키·설치가 필요 없습니다."},
+                    },
+                    {
+                        "@type": "Question",
+                        "name": "추정 광고 프리미엄은 어떻게 계산하나요?",
+                        "acceptedAnswer": {"@type": "Answer", "text": "광고 노출 위험 R = 0.5 × 상업·비공신력 인용 비중(포털·블로그, SNS·영상, 커뮤니티, 쇼핑몰, 리뷰·중개) + 0.5 × 공신력 출처 10% 미만 추천 브랜드 비중입니다. 추정 광고 프리미엄 = 월 지출 × 12개월 × R × 신뢰 계수(1위 바로 구매 1.0, 2~3개 비교 0.6, 항상 원문 검증 0.25) × 프리미엄 환산 0.5로 계산하는 자체 추정 산식이며 GenRank.com 공식 지표가 아닙니다. 모든 인용 비중·브랜드 비중은 GenRank.com API v2 데이터에서 그대로 가져옵니다."},
+                    },
+                    {
+                        "@type": "Question",
+                        "name": "광고 0% 커스텀 지침(.txt)은 무엇인가요?",
+                        "acceptedAnswer": {"@type": "Answer", "text": "선택한 AI(ChatGPT 사용자 지정 지침, Claude 프로젝트 지침, Gemini Gem)에 붙여넣어 추천 답변이 공신력 출처를 우선 인용하고 공신력 출처 10% 미만 브랜드에 [근거 취약]을 표시하게 하는 요청서입니다. 내가 고른 분야에서 실제로 많이 인용된 상업 도메인과 GenRank.com 실측 비중·원문 링크를 함께 담아 1클릭으로 다운로드·복사할 수 있습니다."},
+                    },
+                ],
+            },
+            {
                 "@type": "Quiz",
-                "name": "AI 낚시 판별력 퀴즈 — 이 AI 추천, 광고 몇 %일까?",
+                "name": "이번 주 AI 블라인드스팟 챌린지 — 이 AI 추천, 광고 몇 %일까?",
                 "about": {"@type": "Thing", "name": "AI 추천의 인용 출처와 광고 편향"},
                 "educationalUse": "팩트체크 학습 · 미디어 리터러시",
                 "isBasedOn": {"@type": "WebSite", "name": "GenRank.com", "url": "https://www.genrank.com/ko-kr"},
@@ -2655,7 +3474,7 @@ def build_home(db) -> None:
             },
             {
                 "@type": "ItemList",
-                "name": "AI 추천 신뢰도 검증기 심층 카테고리 26개",
+                "name": "AI 광고세 연말정산 영수증 심층 분야 26개",
                 "itemListElement": [
                     {
                         "@type": "ListItem", "position": i + 1,
@@ -2693,6 +3512,9 @@ def main() -> None:
         out.write_text(category_page(db, cat, baseline), encoding="utf-8")
     print(f"✓ c/{{key}}/index.html × {len(db['categories'])}")
 
+    n_brands = build_brand_pages(db, baseline)
+    print(f"✓ e/{{slug}}/index.html × {n_brands} (26개 분야 × 12 = 312개 브랜드 자리, 고유 {n_brands}개)")
+
     insights_out = ROOT / "insights" / "index.html"
     insights_out.parent.mkdir(parents=True, exist_ok=True)
     insights_out.write_text(insights_page(db), encoding="utf-8")
@@ -2700,6 +3522,11 @@ def main() -> None:
 
     build_sitemap(db)
     build_og_image(db)
+
+    stats = receipt_stats(db, baseline)
+    dcalc = receipt_calc(stats, RECEIPT_DEFAULT["ais"], RECEIPT_DEFAULT["spend"], RECEIPT_DEFAULT["cats"], RECEIPT_DEFAULT["trust"])
+    print(f"  · v7 receipt default: R {rc_pct1(dcalc['R'])} · 월 노출 {rc_krw(dcalc['exposureMonth'])} · 연 추정 프리미엄 {rc_krw(dcalc['premiumYear'])} · 토큰 {dcalc['token']}")
+    print(f"  · v7 stats: 인용 {stats['totalCit']:,}건 중 상업·비공신력 {stats['totalComm']:,}건({rc_pct1(stats['totalComm'] / stats['totalCit'])}) · 공신력 10% 미만 브랜드 {stats['lowRows']}/{stats['brandRows']}")
 
     # quick self-check: featured scores + ChatGPT example
     for k in FEATURED:

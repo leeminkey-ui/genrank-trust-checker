@@ -188,6 +188,8 @@
     tray: [],
     trayShared: false,
     quizBank: null,
+    receipt: null,
+    receiptShared: false,
   };
   const scoreCache = new Map();
   let insightsCache = null;
@@ -1758,7 +1760,7 @@
     refreshWeeklyStrip();
   }
   function refreshWeeklyStrip() {
-    const el = document.getElementById("weekly-strip");
+    const el = document.getElementById("weekly-issue-strip");
     if (el) el.outerHTML = weeklyStripHTML();
   }
   function refreshMyAi() {
@@ -1820,7 +1822,7 @@
     const rec = quizReadRecord();
     const model = (S.db?.models || []).find((x) => x.model_id === rec.model);
     const countdown = wk.daysLeft > 0 ? `D-${wk.daysLeft}` : "새 주차 시작";
-    return `<div class="issue-strip" id="weekly-strip" role="status" aria-live="polite">
+    return `<div class="issue-strip" id="weekly-issue-strip" role="status" aria-live="polite">
         <span class="is-item is-lead">${icon("calendar")} 이번 주 AI 블라인드스팟 챌린지 <b>${esc(wk.weekLabel)}</b> <small>${esc(koDate(wk.weekStart))} 측정</small></span>
         <span class="is-item">${icon("flame")} 연속 <b id="weekly-streak">${wk.streak}</b>주 ${wk.done ? "· 이번 주 완료" : "· 이번 주 미완료"}</span>
         <span class="is-item">${icon("clock")} 새 문제 <b id="weekly-countdown">${countdown}</b></span>
@@ -1854,29 +1856,696 @@
   function quizSectionHTML() {
     const meta = S.db?.meta || {};
     return `
-    <section class="hero quiz-hero" id="quiz" aria-label="이번 주 AI 블라인드스팟 챌린지">
-      <span class="eyebrow">GenRank.com API v2 · ${esc(weekChip(meta.week_start))} · 실제 데이터</span>
-      <h1>이 AI 추천,<br><em>광고 몇 %일까?</em></h1>
-      <p class="hero-sub">AI에게 <b>“뭐가 좋아?”</b>라고 물어 답을 받은 직후, 또는 결제 버튼을 누르기 전 — <b>이번 주 5문제</b>로 AI 추천의 함정을 맞혀 보고, 바로 아래에서 <b>방금 받은 AI 답변을 붙여넣어 30초 자가진단</b>까지 이어가세요. 문제·해설·근거는 전부 GenRank.com의 실제 데이터예요.</p>
+    <section class="section quiz-hero" id="weekly-strip" aria-label="이번 주 AI 블라인드스팟 챌린지">
+      <span id="quiz" class="anchor-alias" aria-hidden="true"></span>
+      <div class="section-head">
+        <div>
+          <span class="kicker">GenRank.com API v2 · ${esc(weekChip(meta.week_start))} · 실제 데이터</span>
+          <h2 class="section-title"><span class="num">A</span>이번 주 AI 블라인드스팟 챌린지 — 이 AI 추천, 광고 몇 %일까?</h2>
+          <p class="section-sub">AI에게 <b>“뭐가 좋아?”</b>라고 물어 답을 받은 직후 — <b>이번 주 5문제</b>로 AI 추천의 4가지 함정(광고 블로그·인기 착시·AI 편향·순위 급등)을 맞혀 보세요. 문제·해설·근거는 전부 GenRank.com의 실제 데이터예요.</p>
+        </div>
+        <span class="source-seal">출처: GenRank.com</span>
+      </div>
       ${weeklyStripHTML()}
       ${quizSharedBannerHTML()}
       <div id="quiz-app" class="quiz-app">${quizAppHTML()}</div>
     </section>`;
   }
   function quizModeTabsHTML() {
-    return `<nav class="mode-tabs" aria-label="화면 모드 전환">
-      <a class="mode-tab is-active" href="#quiz">${icon("calendar")} 주간 챌린지</a>
-      <a class="mode-tab" href="#diagnose">${icon("clipboard")} 30초 진단</a>
-      <a class="mode-tab" href="#brands">${icon("search")} 브랜드 팩트체크</a>
+    return receiptTabsHTML();
+  }
+
+  /* ── v7: AI 광고세 연말정산 영수증 ─────────────────────── */
+  const RECEIPT_GROUPS = [
+    { id: "digital", name: "가전·디지털", keys: ["software-ai", "services-telecom-mobile", "software-ecommerce", "content-tv", "products-electronics-computers", "products-electronics-phones", "products-home-vacuums"] },
+    { id: "beauty", name: "뷰티·생활", keys: ["products-beauty", "products-health-vitamins", "products-home-mattresses", "products-home-water-purifiers"] },
+    { id: "health", name: "건강·교육·생활", keys: ["services-health-checkup", "services-health-dental", "places-study-cafes", "services-auto-repair", "services-fitness-gyms"] },
+    { id: "food", name: "외식·여행", keys: ["services-restaurant-brands", "places-cafes", "products-food-coffee", "places-accommodations", "services-travel-booking"] },
+    { id: "money", name: "돈과 금융", keys: ["services-financial-banks", "services-financial-creditcards", "services-financial-insurance"] },
+    { id: "pets", name: "반려동물", keys: ["products-pets-dog-food", "products-pets-cat-food"] },
+  ];
+  const RECEIPT_CATS = RECEIPT_GROUPS.reduce((a, g) => a.concat(g.keys), []);
+  const RECEIPT_CAT_INDEX = Object.fromEntries(RECEIPT_CATS.map((k, i) => [k, i]));
+  const RC_COMM_TYPES = ["portal", "social", "community", "shopping", "directory"];
+  const RC_COMM_KO = { portal: "포털·블로그", social: "SNS·영상", community: "커뮤니티", shopping: "쇼핑몰", directory: "리뷰·중개" };
+  const RC_TRUST = [
+    { id: "impulse", label: "추천 1위 바로 구매", mult: 1.0, desc: "AI가 1위라고 하면 바로 결제해요" },
+    { id: "compare", label: "2~3개 비교", mult: 0.6, desc: "후보 2~3개를 비교한 뒤 결정해요" },
+    { id: "verify", label: "항상 원문 검증", mult: 0.25, desc: "공식 원문·공공데이터를 확인하고 결정해요" },
+  ];
+  const RC_SPEND_PRESETS = [300000, 700000, 1500000, 3000000];
+  const RC_PREMIUM_FACTOR = 0.5;
+  const RC_DEFAULT = { ais: [0], spend: 700000, cats: [RECEIPT_CAT_INDEX["products-beauty"]], trust: 1 };
+  const RC_ISSUE_DATE = "2026-12-28";
+  const RC_ID = "AI 광고세 연말정산 영수증";
+
+  function rcRound(v) { return Math.floor(Number(v) + 0.5); }
+  function rcPct1(v) { return (rcRound((v || 0) * 1000) / 10).toFixed(1) + "%"; }
+  function rcKrw(v) { return rcRound(v).toLocaleString("en-US") + "원"; }
+  function rcHash(token) {
+    let h = 2166136261;
+    for (const ch of String(token)) {
+      h ^= ch.codePointAt(0);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    return h >>> 0;
+  }
+  function rcBarcodeSvg(token) {
+    let h = rcHash(token);
+    const rects = [];
+    let x = 0;
+    for (let i = 0; i < 48; i++) {
+      h = (Math.imul(h, 1103515245) + 12345) & 0x7fffffff;
+      const w = 1 + ((h >> 8) % 3);
+      if (i % 2 === 0) rects.push(`<rect x="${x}" y="0" width="${w}" height="34"/>`);
+      x += w + 1;
+    }
+    return `<svg class="rc-barcode-svg" viewBox="0 0 ${x} 34" preserveAspectRatio="none" role="img" aria-label="영수증 바코드 ${esc(token)}">${rects.join("")}</svg>`;
+  }
+  function rcDefault() { return { ais: RC_DEFAULT.ais.slice(), spend: RC_DEFAULT.spend, cats: RC_DEFAULT.cats.slice(), trust: RC_DEFAULT.trust }; }
+  function rcToken(state) {
+    return `v1_${state.ais.join(".")}_${rcRound(state.spend / 10000)}_${state.cats.join(".")}_${state.trust}`;
+  }
+  function rcParseToken(tok) {
+    if (!tok) return null;
+    const m = /^v1_([0-9.]+)_(\d{1,4})_([0-9.]+)_([0-2])$/.exec(String(tok).trim());
+    if (!m) return null;
+    const ais = Array.from(new Set(m[1].split(".").map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n < 6))).slice(0, 3);
+    const spendMan = Number(m[2]);
+    const spend = Math.max(10000, Math.min(10000000, spendMan * 10000));
+    const cats = Array.from(new Set(m[3].split(".").map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n < RECEIPT_CATS.length))).slice(0, 5);
+    const trust = Number(m[4]);
+    if (!ais.length || !cats.length) return null;
+    return { ais, spend, cats, trust };
+  }
+  function rcInitFromUrl() {
+    if (S.receipt) return;
+    let st = null;
+    try {
+      const params = new URLSearchParams(location.search);
+      const tok = params.get("receipt");
+      if (tok) {
+        st = rcParseToken(tok);
+        if (st && params.get("own") !== "1") { S.receiptShared = true; }
+      }
+    } catch { /* ignore */ }
+    S.receipt = st || rcDefault();
+  }
+  function rcEnsureState() { if (!S.receipt) S.receipt = rcDefault(); }
+  function rcCleanUrl() {
+    try {
+      if (!location.search.includes("receipt=")) return;
+      const clean = location.search.replace(/([?&])receipt=[^&]*/g, "$1").replace(/([?&])own=1/g, "$1").replace(/[?&]+$/, "").replace(/^&/, "?");
+      history.replaceState(null, "", location.pathname + clean + location.hash);
+    } catch { /* ignore */ }
+  }
+  function rcMarkEdited() { if (S.receiptShared) { S.receiptShared = false; rcCleanUrl(); } }
+
+  let rcStatsCache = null;
+  function rcStats() {
+    if (rcStatsCache) return rcStatsCache;
+    const db = S.db;
+    const models = db.models.map((m) => ({ id: m.model_id, name: m.name_ko, weight: m.weight_pct }));
+    const cats = {};
+    for (const key of RECEIPT_CATS) {
+      const cat = db.categories[key];
+      const t = (cat.citations && cat.citations.types) || {};
+      const ms = models.map((m, i) => {
+        let tot = 0, comm = 0;
+        for (const k in t) { const arr = t[k].responses || []; tot += arr[i] || 0; }
+        for (const k of RC_COMM_TYPES) { if (t[k]) { const arr = t[k].responses || []; comm += arr[i] || 0; } }
+        return { total: tot, comm, share: tot ? comm / tot : 0 };
+      });
+      const brands = sortedMatrix(cat).map((r, i) => {
+        const ctx = computeScore(cat, r.slug);
+        const pv = ctx.provenance;
+        return { slug: r.slug, name: r.name, rank: r.rank ?? i + 1, score: ctx.total, level: ctx.level, auth: pv.authShare, topDomain: pv.topDomain, top1: pv.top1, window: pv.window };
+      });
+      const low = brands.filter((b) => b.auth < 0.10).length;
+      const doms = ((cat.citations && cat.citations.domains) || []).filter((d) => RC_COMM_TYPES.includes(d.type))
+        .slice().sort((a, b) => (b.responses || 0) - (a.responses || 0));
+      cats[key] = {
+        key, name: cat.name, group: cat.group || "", models: ms, brands,
+        lowCount: low, lowShare: brands.length ? low / brands.length : 0,
+        avgAuth: brands.length ? brands.reduce((a, b) => a + b.auth, 0) / brands.length : 0,
+        commDomains: doms.slice(0, 10).map((d) => ({ domain: d.domain, type: d.type, responses: d.responses || 0 })),
+      };
+    }
+    const overall = models.map((m, i) => {
+      const total = Object.values(cats).reduce((a, c) => a + c.models[i].total, 0);
+      const comm = Object.values(cats).reduce((a, c) => a + c.models[i].comm, 0);
+      return { ai: i, name: m.name, total, comm, share: total ? comm / total : 0 };
+    });
+    const overallSorted = overall.slice().sort((a, b) => b.share - a.share);
+    overallSorted.forEach((o, i) => { o.rank = i + 1; });
+    const pairs = [];
+    for (const key of RECEIPT_CATS) {
+      const c = cats[key];
+      c.models.forEach((ms, i) => pairs.push({ key, cat: c.name, ai: i, name: models[i].name, share: ms.share, comm: ms.comm, total: ms.total }));
+    }
+    const bigPairs = pairs.filter((p) => p.total >= 30);
+    const pool = bigPairs.length ? bigPairs : pairs;
+    const topPair = pool.slice().sort((a, b) => (b.share - a.share) || (b.total - a.total))[0];
+    const lowPair = pool.slice().sort((a, b) => (a.share - b.share) || (b.total - a.total))[0];
+    const catArr = Object.values(cats);
+    const worst = catArr.slice().sort((a, b) => (b.lowShare - a.lowShare) || (a.avgAuth - b.avgAuth) || a.key.localeCompare(b.key))[0];
+    const best = catArr.slice().sort((a, b) => (a.lowShare - b.lowShare) || (b.avgAuth - a.avgAuth) || a.key.localeCompare(b.key))[0];
+    const domSum = {};
+    for (const key of RECEIPT_CATS) for (const d of cats[key].commDomains) domSum[d.domain] = (domSum[d.domain] || 0) + d.responses;
+    const topDom = Object.entries(domSum).sort((a, b) => b[1] - a[1])[0] || ["", 0];
+    const totalCit = RECEIPT_CATS.reduce((a, key) => a + cats[key].models.reduce((x, m) => x + m.total, 0), 0);
+    const totalComm = RECEIPT_CATS.reduce((a, key) => a + cats[key].models.reduce((x, m) => x + m.comm, 0), 0);
+    const brandRows = RECEIPT_CATS.reduce((a, key) => a + cats[key].brands.length, 0);
+    const lowRows = RECEIPT_CATS.reduce((a, key) => a + cats[key].lowCount, 0);
+    rcStatsCache = {
+      models, cats, overall, overallSorted, topPair, lowPair, worst, best,
+      topDomain: { domain: topDom[0], count: topDom[1] },
+      totalCit, totalComm, brandRows, lowRows,
+      weekStart: db.meta.week_start, methodology: db.meta.methodology_version,
+    };
+    return rcStatsCache;
+  }
+
+  function rcCalc(stats, state) {
+    const trust = RC_TRUST[state.trust] || RC_TRUST[1];
+    const t = trust.mult;
+    const catRows = state.cats.map((ci) => {
+      const key = RECEIPT_CATS[ci];
+      const c = stats.cats[key];
+      const aiRows = state.ais.map((ai) => {
+        const m = c.models[ai];
+        return { ai, name: stats.models[ai].name, comm: m.comm, total: m.total, share: m.share, risk: 0.5 * m.share + 0.5 * c.lowShare };
+      });
+      const risk = aiRows.reduce((a, x) => a + x.risk, 0) / aiRows.length;
+      return { ci, key, name: c.name, lowCount: c.lowCount, lowShare: c.lowShare, avgAuth: c.avgAuth, ai: aiRows, risk };
+    });
+    const R = catRows.reduce((a, c) => a + c.risk, 0) / catRows.length;
+    const exposureMonth = state.spend * R * t;
+    const premiumMonth = exposureMonth * RC_PREMIUM_FACTOR;
+    const premiumYear = premiumMonth * 12;
+    return {
+      ais: state.ais.slice(), spend: state.spend, cats: catRows, trust: state.trust, trustMult: t,
+      R, premiumRate: R * t * RC_PREMIUM_FACTOR, exposureMonth, premiumMonth, premiumYear,
+      token: rcToken(state),
+    };
+  }
+
+  function rcTxt(stats, calc) {
+    const models = stats.models;
+    const aiNames = calc.ais.map((i) => models[i].name).join(", ");
+    const trust = RC_TRUST[calc.trust];
+    const lines = [
+      "AI 광고 0% 커스텀 지침 — AI 추천을 광고 없는 원문 기준으로 다시 보게 하는 요청서",
+      "출처: GenRank.com · GenRank.com API v2 · 2026-52주(2026-12-20 측정) · 26개 분야 312개 추천 브랜드",
+      "",
+      "[붙여넣는 곳]",
+    ];
+    if (calc.ais.includes(0)) lines.push("- ChatGPT: 설정 > 개인 맞춤 > 사용자 지정 지침(Custom Instructions) > ‘ChatGPT가 어떻게 응답했으면 좋겠나요?’");
+    if (calc.ais.includes(2)) lines.push("- Claude: Projects > 새 프로젝트 > Project instructions(프로젝트 지침)");
+    if (calc.ais.includes(3)) lines.push("- Gemini: Gem 만들기 > 지침(Instructions)");
+    if (calc.ais.some((i) => [1, 4, 5].includes(i))) lines.push("- 네이버 AI 브리핑·구글 AI 개요·네이버 AI탭: 검색 결과 위 AI 답변에는 지침을 붙일 수 없으니, 답변 아래 출처 도메인을 확인할 때 아래 2·3번 기준을 쓰세요.");
+    lines.push(
+      "", "[내 조건]",
+      `- 주로 쓰는 AI: ${aiNames}`,
+      `- 월간 AI 참고 지출: ${rcKrw(calc.spend)}`,
+      `- 자주 묻고 사는 분야: ${calc.cats.map((c) => c.name).join(", ")}`,
+      `- AI 추천 신뢰도: ${trust.label} (신뢰 계수 ×${trust.mult.toFixed(2)})`,
+      "", "[지침 본문 — 아래부터 그대로 붙여넣으세요]",
+      "너는 내 소비 결정을 돕는 리서치 파트너다. 아래 규칙을 모든 추천 답변에 적용해.",
+      "1. 추천은 공공기관·공식 문서·언론 보도·백과/학술자료·브랜드 공식 홈페이지 같은 공신력 출처를 먼저 확인한 뒤에만 해. 블로그·카페·SNS·쇼핑몰·리뷰/중개 사이트는 참고로만 쓰고, 핵심 근거로 세지 마.",
+    );
+    calc.cats.forEach((row, idx) => {
+      const c = stats.cats[row.key];
+      lines.push(`${idx + 2}. ‘${c.name}’ 분야 — 이 분야 상위 12개 브랜드의 평균 공신력 출처 비중은 ${rcPct1(c.avgAuth)}이고, ${c.lowCount}개 브랜드가 공신력 출처 10% 미만이야. 브랜드를 추천할 때마다 ‘공신력 출처 비중’을 함께 적어 줘. 10% 미만이면 이름 옆에 [근거 취약]이라고 표시해.`);
+    });
+    const n = calc.cats.length + 2;
+    const doms = [];
+    for (const row of calc.cats) for (const d of stats.cats[row.key].commDomains) if (!doms.includes(d.domain)) doms.push(d.domain);
+    lines.push(`${n}. 아래 도메인은 이 분야에서 실제로 많이 인용된 상업·비공신력 출처야. 근거로 링크하지 말고, 꼭 언급해야 하면 ‘광고·후기성 글’이라고 표시해: ${doms.slice(0, 8).join(", ")}`);
+    lines.push(
+      `${n + 1}. 추천은 3개 이하로 좁히고, 각 후보마다 (1) 공식 홈페이지에서 확인한 사실(요금·스펙·약관·확인 날짜) (2) 공신력 출처 링크 (3) 단점 1가지를 적어 줘. 출처가 부족하면 ‘근거 부족’이라고 말해.`,
+      `${n + 2}. 내가 ‘1위’를 바로 사지 않도록, 결제 전에 확인할 질문 3개와 공식 확인 방법(소비자24·공정위·브랜드 공식 홈페이지)을 마지막에 붙여 줘.`,
+      `${n + 3}. 광고성 표현(‘무조건’, ‘1위’, ‘최고’)을 반복하지 말고, 숫자·순위에는 기준일과 출처를 붙여.`,
+      "", "[이 지침을 만든 근거]",
+    );
+    for (const row of calc.cats) {
+      const c = stats.cats[row.key];
+      const aiBits = row.ai.map((x) => `${x.name} 상업 인용 ${rcPct1(x.share)}(${x.comm}/${x.total}건)`).join(", ");
+      lines.push(`- ${c.name}: ${genrankCat(c.key)} · 평균 공신력 출처 ${rcPct1(c.avgAuth)} · 공신력 10% 미만 브랜드 ${c.lowCount}/12 · ${aiBits}`);
+    }
+    lines.push(
+      `- 추정 광고 프리미엄: 연 ${rcKrw(calc.premiumYear)} (월 노출 리스크 ${rcKrw(calc.exposureMonth)}/월, 자체 추정 산식 · GenRank 공식 지표 아님)`,
+      "- 공신력 출처 유형 = 공공·언론·참고자료·공식 홈페이지. 원천 데이터: GenRank.com API v2 · 2026-52주(2026-12-20 측정)",
+      "- 출처: GenRank.com",
+      "", "AI 광고세 연말정산 영수증 · 꽃한소담",
+    );
+    return lines.join("\n") + "\n";
+  }
+
+  function rcExtLink(href, html) {
+    return `<a class="rc-a" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${html}</a>`;
+  }
+
+  function rcFindingsHTML(stats, calc) {
+    const models = stats.models;
+    const cats = stats.cats;
+    const out = [];
+    for (const row of calc.cats.slice(0, 2)) {
+      const c = cats[row.key];
+      const cl = genrankCat(row.key);
+      const hi = c.models.reduce((best, m, i) => (m.share > c.models[best].share ? i : best), 0);
+      const lo = c.models.reduce((best, m, i) => (m.share < c.models[best].share ? i : best), 0);
+      const hs = c.models[hi].share, ls = c.models[lo].share;
+      const top = c.brands[0];
+      const bl = genrankEntity(top.slug);
+      const ratio = ls > 0 ? `${(hs / ls).toFixed(1)}배` : "—";
+      out.push(`${rcExtLink(cl, esc(c.name))}에서 ${esc(models[hi].name)} 인용의 ${rcExtLink(cl, rcPct1(hs))}(${rcExtLink(cl, `${c.models[hi].comm}/${c.models[hi].total}건`)})는 포털·블로그·SNS·쇼핑·중개 같은 상업·비공신력 출처예요. ${esc(models[lo].name)}(${rcExtLink(cl, rcPct1(ls))})의 ${rcExtLink(cl, ratio)}. AI가 1위로 꼽은 ${rcExtLink(bl, esc(top.name))}의 공신력 출처는 ${rcExtLink(bl, rcPct1(top.auth))}, 최다 인용은 ${esc(top.topDomain)} ${rcExtLink(bl, rcPct1(top.top1))}예요.`);
+    }
+    const w = stats.worst, b = stats.best;
+    const wl = genrankCat(w.key), bl2 = genrankCat(b.key);
+    out.push(`상위 12개 브랜드 중 공신력 출처가 10% 미만인 브랜드가 가장 많은 분야는 ${rcExtLink(wl, esc(w.name))}(${rcExtLink(wl, `${w.lowCount}/12`)}곳, 평균 공신력 ${rcExtLink(wl, rcPct1(w.avgAuth))}), 가장 적은 분야는 ${rcExtLink(bl2, esc(b.name))}(${rcExtLink(bl2, `${b.lowCount}/12`)}곳, 평균 ${rcExtLink(bl2, rcPct1(b.avgAuth))})예요.`);
+    const primary = calc.ais[0];
+    const ov = stats.overall.find((o) => o.ai === primary);
+    const topOv = stats.overallSorted[0];
+    const src = `${SITE}/sources`;
+    out.push(`26개 분야에서 AI 6곳이 인용한 출처 ${rcExtLink(src, `${stats.totalCit.toLocaleString("en-US")}건`)} 중 ${rcExtLink(src, `${stats.totalComm.toLocaleString("en-US")}건(${rcPct1(stats.totalComm / stats.totalCit)})`)}이 상업·비공신력 출처예요. 선택한 ${esc(ov.name)}은 ${rcExtLink(src, rcPct1(ov.share))}(${rcExtLink(src, `${ov.comm}/${ov.total}건`)})로 6곳 중 ${rcExtLink(src, `${ov.rank}위`)}, 가장 높은 곳은 ${rcExtLink(src, esc(topOv.name))} ${rcExtLink(src, rcPct1(topOv.share))}예요.`);
+    const doms = {};
+    for (const row of calc.cats) {
+      const cl = genrankCat(row.key);
+      for (const d of cats[row.key].commDomains) {
+        if (!doms[d.domain]) doms[d.domain] = { responses: 0, type: d.type, link: cl };
+        doms[d.domain].responses += d.responses;
+      }
+    }
+    const topD = Object.entries(doms).sort((a, b) => b[1].responses - a[1].responses)[0];
+    if (topD) out.push(`선택한 분야에서 가장 많이 인용된 상업·비공신력 도메인은 ${rcExtLink(topD[1].link, esc(topD[0]))} (${rcExtLink(topD[1].link, `${topD[1].responses}건`)}, ${esc(RC_COMM_KO[topD[1].type] || topD[1].type)})예요.`);
+    return out.slice(0, 4).map((s) => `<li>${s}</li>`).join("");
+  }
+
+  function rcPaperHTML(stats, calc) {
+    const models = stats.models;
+    const trust = RC_TRUST[calc.trust];
+    const token = calc.token;
+    const rcNo = `AR-2026-${String(rcHash(token) % 1000000).padStart(6, "0")}`;
+    const aiNames = calc.ais.map((i) => models[i].name).join(", ");
+    const catNames = calc.cats.map((c) => c.name).join(", ");
+    const catBlocks = calc.cats.map((row) => {
+      const cl = genrankCat(row.key);
+      const aiItems = row.ai.map((x) => `<li><span class="rc-li-name">${esc(x.name)}</span><span class="rc-li-val">${rcExtLink(cl, rcPct1(x.share))} <small>(${x.comm}/${x.total}건 상업·비공신력 인용)</small></span></li>`).join("");
+      const top = stats.cats[row.key].brands[0];
+      const el = genrankEntity(top.slug);
+      return `<div class="rc-cat">
+      <p class="rc-cat-name">${rcExtLink(cl, esc(row.name))} <small>평균 공신력 출처 ${rcExtLink(cl, rcPct1(row.avgAuth))}</small></p>
+      <ul class="rc-ai-list">${aiItems}</ul>
+      <p class="rc-cat-brand">공신력 출처 10% 미만 추천 브랜드 ${rcExtLink(cl, `${row.lowCount} / 12`)} · 1위 ${rcExtLink(el, esc(top.name))} 공신력 ${rcExtLink(el, rcPct1(top.auth))}</p>
+    </div>`;
+    }).join("");
+    let months = "";
+    for (let n = 1; n <= 12; n++) months += `<tr><td>${String(n).padStart(2, "0")}월</td><td>${rcKrw(calc.exposureMonth)}</td><td>${rcKrw(calc.premiumMonth * n)}</td></tr>`;
+    const txt = rcTxt(stats, calc);
+    const firstCatLink = genrankCat(calc.cats[0].key);
+    return `<article class="rc-paper" aria-label="AI 광고세 연말정산 영수증">
+    <header class="rc-head">
+      <p class="rc-org">꽃한소담 · GenRank.com 개발 공모전 2027</p>
+      <p class="rc-title">AI 광고세 연말정산 영수증</p>
+      <p class="rc-sub">내 AI 추천 믿고 더 낸 광고비 정산</p>
+      <dl class="rc-meta">
+        <div><dt>영수증 번호</dt><dd id="rc-no">${esc(rcNo)}</dd></div>
+        <div><dt>발행일</dt><dd>${esc(RC_ISSUE_DATE)}</dd></div>
+        <div><dt>데이터 기준</dt><dd>GenRank.com API v2 · 2026-52주 · 2026-12-20 측정</dd></div>
+      </dl>
+    </header>
+    <div class="rc-rule" aria-hidden="true"></div>
+    <section class="rc-block">
+      <h3 class="rc-h">선택 내역</h3>
+      <dl class="rc-lines">
+        <div><dt>내가 주로 쓰는 AI</dt><dd id="rc-sel-ai">${esc(aiNames)}</dd></div>
+        <div><dt>월간 AI 참고 지출</dt><dd id="rc-sel-spend">${rcKrw(calc.spend)}</dd></div>
+        <div><dt>자주 묻고 사는 분야</dt><dd id="rc-sel-cats">${esc(catNames)}</dd></div>
+        <div><dt>AI 추천 신뢰도</dt><dd id="rc-sel-trust">${esc(trust.label)} (×${trust.mult.toFixed(2)})</dd></div>
+      </dl>
+    </section>
+    <div class="rc-rule" aria-hidden="true"></div>
+    <section class="rc-block">
+      <h3 class="rc-h">정산 내역 <small>GenRank.com 실측 인용</small></h3>
+      ${catBlocks}
+    </section>
+    <div class="rc-rule" aria-hidden="true"></div>
+    <section class="rc-total-block">
+      <p class="rc-total-label">올해 내가 AI 추천을 믿고 더 낸 추정 광고 프리미엄</p>
+      <p class="rc-total" id="rc-annual">${rcKrw(calc.premiumYear)}</p>
+      <p class="rc-total-sub">월 광고 노출 리스크 <b id="rc-monthly">${rcKrw(calc.exposureMonth)}</b>/월 · 프리미엄률 <b id="rc-rate">${rcPct1(calc.premiumRate)}</b></p>
+    </section>
+    <div class="rc-rule" aria-hidden="true"></div>
+    <section class="rc-block">
+      <h3 class="rc-h">계산식 <small>자체 추정 산식 · GenRank 공식 지표 아님</small></h3>
+      <p class="rc-formula">
+        광고 노출 위험 R = 0.5 × 상업·비공신력 인용 비중 + 0.5 × 공신력 출처 10% 미만 추천 브랜드 비중 = <b id="rc-R">${rcPct1(calc.R)}</b><br>
+        추정 광고 프리미엄 = 월 지출 ${rcKrw(calc.spend)} × 12개월 × R ${rcPct1(calc.R)} × 신뢰 계수 ${calc.trustMult.toFixed(2)} × 프리미엄 환산 ${RC_PREMIUM_FACTOR.toFixed(2)} = <b>${rcKrw(calc.premiumYear)}</b>
+      </p>
+    </section>
+    <div class="rc-rule" aria-hidden="true"></div>
+    <section class="rc-block">
+      <h3 class="rc-h">월별 광고 노출 리스크</h3>
+      <p class="rc-monthly-line">매월 반복 <a class="rc-a" href="${esc(firstCatLink)}" target="_blank" rel="noopener noreferrer" id="rc-monthly2">${rcKrw(calc.exposureMonth)}</a> · 12개월 누적 프리미엄 <b>${rcKrw(calc.premiumYear)}</b></p>
+      <details class="rc-months"><summary>월별 정산표 보기 (1~12월)</summary>
+        <table class="rc-table">
+          <thead><tr><th>월</th><th>월 노출 리스크</th><th>누적 추정 프리미엄</th></tr></thead>
+          <tbody>${months}</tbody>
+        </table>
+      </details>
+    </section>
+    <div class="rc-rule" aria-hidden="true"></div>
+    <section class="rc-block rc-findings">
+      <h3 class="rc-h">이 영수증에서만 보이는 사실</h3>
+      <ol class="rc-finding-list">${rcFindingsHTML(stats, calc)}</ol>
+    </section>
+    <div class="rc-rule" aria-hidden="true"></div>
+    <footer class="rc-foot">
+      <p class="rc-foot-note">자체 추정 산식 · GenRank 공식 지표 아님 · 출처: GenRank.com</p>
+      <div class="rc-barcode">${rcBarcodeSvg(token)}</div>
+      <p class="rc-foot-small">본 영수증은 공개된 GenRank.com 인용 통계로 계산한 참고용 추정 정산서입니다.</p>
+      <span class="rc-stamp" aria-hidden="true">정산완료<small>꽃한소담</small></span>
+    </footer>
+    <textarea id="rc-txt-source" hidden readonly aria-hidden="true">${esc(txt)}</textarea>
+  </article>`;
+  }
+
+  function rcFormHTML(stats, state) {
+    const models = stats.models;
+    const ais = new Set(state.ais);
+    const cats = new Set(state.cats);
+    const aiChips = models.map((m, i) => `<button type="button" class="chip rc-chip" data-rc-ai="${i}" aria-pressed="${ais.has(i)}">${esc(m.name)}</button>`).join("");
+    const spendChips = RC_SPEND_PRESETS.map((p) => `<button type="button" class="chip rc-chip" data-rc-spend="${p}" aria-pressed="${p === state.spend}">${p / 10000}만원</button>`).join("");
+    const groupHtml = RECEIPT_GROUPS.map((g) => {
+      const chips = g.keys.map((k) => {
+        const ci = RECEIPT_CAT_INDEX[k];
+        return `<button type="button" class="chip rc-chip" data-rc-cat="${ci}" aria-pressed="${cats.has(ci)}">${esc(stats.cats[k].name)}</button>`;
+      }).join("");
+      return `<div class="rc-cat-group"><span class="rc-group-name">${esc(g.name)}</span><div class="rc-chips">${chips}</div></div>`;
+    }).join("");
+    const trustBtns = RC_TRUST.map((t, i) => `<button type="button" class="rc-trust-btn" data-rc-trust="${i}" aria-pressed="${i === state.trust}"><b>${esc(t.label)}</b><small>${esc(t.desc)}</small></button>`).join("");
+    return `<form class="rc-form" id="rc-form" aria-label="AI 광고세 영수증 조건 입력" onsubmit="return false">
+      <div class="rc-step">
+        <p class="rc-step-no">01</p>
+        <fieldset><legend>내가 주로 쓰는 AI <small>여러 개 고르기 · 최대 3곳</small></legend>
+          <div class="rc-chips" role="group" aria-label="주로 쓰는 AI">${aiChips}</div>
+        </fieldset>
+      </div>
+      <div class="rc-step">
+        <p class="rc-step-no">02</p>
+        <fieldset><legend>월간 AI 참고 지출 규모 <small>한 달에 AI 추천을 보고 쓰는 돈</small></legend>
+          <div class="rc-chips" role="group" aria-label="월간 지출 프리셋">${spendChips}</div>
+          <div class="rc-custom-spend">
+            <label for="rc-spend-custom">직접 입력</label>
+            <input id="rc-spend-custom" type="number" inputmode="numeric" min="1" max="1000" step="5" value="${rcRound(state.spend / 10000)}" aria-label="월간 지출 직접 입력(만원)"> 만원
+            <button type="button" class="btn btn-ghost btn-sm" id="rc-spend-apply">적용</button>
+          </div>
+        </fieldset>
+      </div>
+      <div class="rc-step">
+        <p class="rc-step-no">03</p>
+        <fieldset><legend>자주 물어보고 사는 분야 <small>1~5개 · 고른 <b id="rc-cat-count">${cats.size}</b>/5</small></legend>
+          <div class="rc-cat-groups">${groupHtml}</div>
+        </fieldset>
+      </div>
+      <div class="rc-step">
+        <p class="rc-step-no">04</p>
+        <fieldset><legend>AI 추천 신뢰도 <small>평소 나의 구매 습관</small></legend>
+          <div class="rc-trust-group" role="group" aria-label="AI 추천 신뢰도">${trustBtns}</div>
+        </fieldset>
+      </div>
+      <div class="rc-form-actions">
+        <button type="button" class="btn btn-primary" id="rc-go">영수증 발행</button>
+        <button type="button" class="btn btn-ghost" id="rc-reset">초기화</button>
+      </div>
+      <p class="rc-privacy">서버 전송 없음 · 조건은 이 브라우저에서만 계산합니다. 공유 링크에는 선택 조건만 담깁니다.</p>
+    </form>`;
+  }
+
+  function rcResultHTML(stats, calc) {
+    const txt = rcTxt(stats, calc);
+    return `<div class="rc-result" id="rc-result">
+      ${rcPaperHTML(stats, calc)}
+      <div class="rc-actions" aria-label="영수증으로 할 수 있는 일">
+        <button type="button" class="btn btn-primary" id="rc-txt-download">${icon("doc")} 광고 0% 지침 .txt 다운로드</button>
+        <button type="button" class="btn btn-ghost" id="rc-txt-copy">${icon("clipboard")} 지침 복사</button>
+        <button type="button" class="btn btn-ghost" id="rc-share">${icon("share")} 영수증 링크 복사·공유</button>
+        <button type="button" class="btn btn-ghost" id="rc-ics-monthly">${icon("calendar")} 매월 점검 .ics</button>
+        <button type="button" class="btn btn-ghost" id="rc-ics-quarterly">${icon("calendar")} 분기 점검 .ics</button>
+      </div>
+      <details class="rc-txt-box"><summary>내 AI 광고 0% 커스텀 지침(.txt) 미리보기</summary>
+        <pre id="rc-txt-preview" class="rc-txt-pre">${esc(txt)}</pre>
+      </details>
+    </div>`;
+  }
+
+  function rcSharedBannerHTML() {
+    if (!S.receiptShared || !S.receipt) return `<div id="rc-shared-banner" class="rc-shared-banner" hidden role="status" aria-live="polite"></div>`;
+    const stats = rcStats();
+    const st = S.receipt;
+    const aiNames = st.ais.map((i) => stats.models[i].name).join(", ");
+    const catNames = st.cats.map((ci) => stats.cats[RECEIPT_CATS[ci]].name).join(", ");
+    const tr = RC_TRUST[st.trust];
+    return `<div id="rc-shared-banner" class="rc-shared-banner" role="status" aria-live="polite">
+        <p class="rc-banner-tag">공유받은 영수증</p>
+        <p><b>친구의 AI 광고세 영수증</b> — ${esc(aiNames)} · 월 ${rcKrw(st.spend)} · ${esc(catNames)} · ${esc(tr.label)}</p>
+        <p class="rc-banner-sub">아래 영수증은 친구가 보낸 조건 그대로입니다. 내 조건으로 바꿔 내 영수증을 계산해 보세요.</p>
+        <button type="button" class="btn btn-primary btn-sm" data-rc-own>내 영수증 계산하기</button>
+      </div>`;
+  }
+
+  function receiptTabsHTML() {
+    return `<nav class="mode-tabs v7-tabs" aria-label="화면 전환">
+      <a class="mode-tab is-active" href="#receipt">${icon("doc")} AI 광고세 영수증</a>
+      <a class="mode-tab" href="#diagnose">${icon("clipboard")} 30초 답변 자가진단</a>
+      <a class="mode-tab" href="#weekly-strip">${icon("calendar")} 주간 블라인드스팟 챌린지</a>
+      <a class="mode-tab" href="#search">${icon("search")} 브랜드 팩트체크</a>
       <a class="mode-tab" href="#/insights">${icon("chart")} 횡단 인사이트</a>
       <a class="mode-tab" href="#/compare">${icon("columns")} 비교 보관함</a>
     </nav>`;
   }
 
+  function receiptSectionHTML() {
+    const stats = rcStats();
+    const state = S.receipt || rcDefault();
+    const calc = rcCalc(stats, state);
+    return `    <section class="section receipt-hero" id="receipt" aria-label="AI 광고세 연말정산 영수증">
+      ${rcSharedBannerHTML()}
+      <div class="receipt-head">
+        <span class="eyebrow">GenRank.com API v2 · 2026-52주 · 2026년 12월 20일 측정 · 실제 인용 데이터</span>
+        <h1 class="receipt-h1">AI 광고세 <em>연말정산 영수증</em></h1>
+        <p class="hero-sub">내가 쓰는 AI · 월 지출 · 사는 분야 · 믿는 정도, <b>4가지만 고르면 10초</b> 만에 <b>“올해 내가 AI 추천을 믿고 더 낸 추정 광고 프리미엄”</b>을 종이 영수증처럼 계산해 드립니다. 로그인·API 키·설치 없이 지금 바로.</p>
+      </div>
+      <div class="rc-app" id="rc-app">
+        ${rcFormHTML(stats, state)}
+        ${rcResultHTML(stats, calc)}
+      </div>
+      <p class="source-note">원천 데이터 <b>출처: GenRank.com</b> (API v2 · 2026-52주 · 방법론 v${esc(stats.methodology)}) · 26개 분야 312개 추천 브랜드의 실제 인용 유형·공신력 출처 비중으로 계산합니다. 원화 금액은 이 앱의 자체 추정 산식이며 GenRank.com 공식 지표가 아닙니다.</p>
+    </section>`;
+  }
+
+  function receiptDiscoverySectionHTML() {
+    const stats = rcStats();
+    const models = stats.models;
+    const src = `${SITE}/sources`;
+    const tp = stats.topPair, lp = stats.lowPair, w = stats.worst, b = stats.best, td = stats.topDomain;
+    const totalPct = stats.totalCit ? rcPct1(stats.totalComm / stats.totalCit) : "0.0%";
+    const lowPct = stats.brandRows ? rcPct1(stats.lowRows / stats.brandRows) : "0.0%";
+    const overallBits = stats.overallSorted.map((o) => `${rcExtLink(src, esc(o.name))} ${rcExtLink(src, rcPct1(o.share))}`).join(" · ");
+    const facts = `<div class="rc-facts">
+        <p class="rc-fact-lead">${rcExtLink(src, `26개 분야에서 AI 6곳이 인용한 출처 ${stats.totalCit.toLocaleString("en-US")}건`)} 중 ${rcExtLink(src, `${stats.totalComm.toLocaleString("en-US")}건(${totalPct})`)}이 포털·블로그·SNS·커뮤니티·쇼핑·리뷰중개 같은 상업·비공신력 출처예요. ${rcExtLink(src, `312개 추천 브랜드 자리 중 ${stats.lowRows}개(${lowPct})`)}는 공신력 출처 비중이 10% 미만입니다.</p>
+        <ul class="rc-fact-list">
+          <li><b>AI 6곳의 상업·비공신력 인용 비중</b> — ${overallBits} <small>(${rcExtLink(src, "GenRank.com 출처 페이지")})</small></li>
+          <li><b>가장 심한 함정</b> — ${rcExtLink(genrankCat(tp.key), esc(tp.cat))}에서 ${rcExtLink(genrankCat(tp.key), esc(tp.name))} 인용의 ${rcExtLink(genrankCat(tp.key), rcPct1(tp.share))}(${rcExtLink(genrankCat(tp.key), `${tp.comm}/${tp.total}건`)})가 상업·비공신력 출처</li>
+          <li><b>가장 깨끗한 AI 인용</b> — ${rcExtLink(genrankCat(lp.key), esc(lp.cat))}에서 ${rcExtLink(genrankCat(lp.key), esc(lp.name))} ${rcExtLink(genrankCat(lp.key), rcPct1(lp.share))}(${rcExtLink(genrankCat(lp.key), `${lp.comm}/${lp.total}건`)})</li>
+          <li><b>공신력 10% 미만 브랜드가 가장 많은 분야</b> — ${rcExtLink(genrankCat(w.key), esc(w.name))} ${rcExtLink(genrankCat(w.key), `${w.lowCount}/12곳`)} (평균 공신력 ${rcExtLink(genrankCat(w.key), rcPct1(w.avgAuth))}) · <b>가장 적은 분야</b> — ${rcExtLink(genrankCat(b.key), esc(b.name))} ${rcExtLink(genrankCat(b.key), `${b.lowCount}/12곳`)} (평균 ${rcExtLink(genrankCat(b.key), rcPct1(b.avgAuth))})</li>
+          <li><b>26개 분야에서 가장 많이 인용된 상업 도메인</b> — ${rcExtLink(src, esc(td.domain))} ${rcExtLink(src, `${td.count}건`)}</li>
+        </ul>
+      </div>`;
+    const rows = RECEIPT_CATS.map((key) => {
+      const c = stats.cats[key];
+      const cl = genrankCat(key);
+      const top = c.brands[0];
+      const el = genrankEntity(top.slug);
+      const hi = c.models.reduce((best, m, i) => (m.share > c.models[best].share ? i : best), 0);
+      const lo = c.models.reduce((best, m, i) => (m.share < c.models[best].share ? i : best), 0);
+      return `<tr>
+        <td>${rcExtLink(cl, esc(c.name))}</td>
+        <td>${rcExtLink(el, esc(top.name))}</td>
+        <td>${rcExtLink(el, rcPct1(top.auth))}</td>
+        <td>${rcExtLink(cl, `${c.lowCount} / 12`)}</td>
+        <td>${rcExtLink(cl, `${esc(models[hi].name)} ${rcPct1(c.models[hi].share)}`)}</td>
+        <td>${rcExtLink(cl, `${esc(models[lo].name)} ${rcPct1(c.models[lo].share)}`)}</td>
+      </tr>`;
+    }).join("");
+    return `    <section class="section rc-discovery" id="discovery" aria-label="26개 분야 AI 광고세 데이터 발견">
+      <div class="section-head">
+        <div>
+          <span class="kicker">26개 분야 · 312개 추천 브랜드 · 6곳 AI의 인용</span>
+          <h2 class="section-title"><span class="num">D</span>데이터가 말하는 ‘AI 광고세’ — 이 서비스가 아니면 알 수 없던 사실</h2>
+          <p class="section-sub">GenRank.com 최신 주(2026-52주, 2026-12-20 측정) 스냅샷에서 26개 분야의 AI 답변 인용 유형과 상위 12개 브랜드의 공신력 출처 비중을 직접 합산했습니다. 모든 숫자·브랜드 옆의 링크는 GenRank.com 원문으로 이어집니다.</p>
+        </div>
+        <span class="source-seal">출처: GenRank.com</span>
+      </div>
+      ${facts}
+      <div class="rc-table-wrap">
+        <table class="rc-discovery-table">
+          <caption>26개 분야 × AI 6곳: 상업·비공신력 인용 비중과 공신력 출처 10% 미만 추천 브랜드 수 (GenRank.com 2026-52주)</caption>
+          <thead><tr><th>분야</th><th>1위 브랜드</th><th>1위 공신력 출처</th><th>공신력 10% 미만</th><th>상업 인용 최다 AI</th><th>상업 인용 최소 AI</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+      <p class="source-note">출처: GenRank.com · 상업·비공신력 출처 = 포털·블로그, SNS·영상, 커뮤니티, 쇼핑몰, 리뷰·중개 유형 인용 · 공신력 출처 = 공공, 언론, 참고자료, 공식 홈페이지 · 브랜드 비중은 26개 분야 상위 12개 브랜드(총 312개 자리, 고유 305개) 기준입니다.</p>
+    </section>`;
+  }
+
+  function rcRefresh(focusSel) {
+    if (!S.db) return;
+    const stats = rcStats();
+    const calc = rcCalc(stats, S.receipt);
+    const app = document.getElementById("rc-app");
+    if (!app) return;
+    app.innerHTML = rcFormHTML(stats, S.receipt) + rcResultHTML(stats, calc);
+    const banner = document.getElementById("rc-shared-banner");
+    if (banner) banner.outerHTML = rcSharedBannerHTML();
+    if (focusSel) {
+      const el = document.querySelector(focusSel);
+      if (el && el.focus) el.focus({ preventScroll: true });
+    }
+  }
+
+  function rcToggleAi(i, btn) {
+    rcEnsureState(); rcMarkEdited();
+    const arr = S.receipt.ais;
+    const k = arr.indexOf(i);
+    if (k >= 0) {
+      if (arr.length === 1) { toast("AI는 최소 한 곳은 선택돼 있어야 해요."); return; }
+      arr.splice(k, 1);
+    } else {
+      if (arr.length >= 3) { toast("AI는 최대 3곳까지 고를 수 있어요."); return; }
+      arr.push(i); arr.sort((a, b) => a - b);
+    }
+    rcRefresh(`[data-rc-ai="${i}"]`);
+  }
+  function rcSetSpend(p) {
+    rcEnsureState(); rcMarkEdited();
+    S.receipt.spend = p;
+    rcRefresh(`[data-rc-spend="${p}"]`);
+  }
+  function rcApplyCustomSpend() {
+    rcEnsureState();
+    const input = document.getElementById("rc-spend-custom");
+    const v = Number(input ? input.value : NaN);
+    if (!Number.isFinite(v) || v < 1 || v > 1000) { toast("월 지출은 1~1000만원 사이로 입력해 주세요."); return; }
+    rcMarkEdited();
+    S.receipt.spend = rcRound(v) * 10000;
+    rcRefresh("#rc-spend-custom");
+    toast(`월 ${rcKrw(S.receipt.spend)} 기준으로 영수증을 다시 계산했어요.`);
+  }
+  function rcToggleCat(i) {
+    rcEnsureState(); rcMarkEdited();
+    const arr = S.receipt.cats;
+    const k = arr.indexOf(i);
+    if (k >= 0) {
+      if (arr.length === 1) { toast("분야는 최소 한 개는 선택돼 있어야 해요."); return; }
+      arr.splice(k, 1);
+    } else {
+      if (arr.length >= 5) { toast("분야는 최대 5개까지 고를 수 있어요."); return; }
+      arr.push(i); arr.sort((a, b) => a - b);
+    }
+    rcRefresh(`[data-rc-cat="${i}"]`);
+  }
+  function rcSetTrust(i) {
+    rcEnsureState(); rcMarkEdited();
+    S.receipt.trust = i;
+    rcRefresh(`[data-rc-trust="${i}"]`);
+  }
+  function rcDownloadTxt() {
+    rcEnsureState();
+    const stats = rcStats();
+    const txt = rcTxt(stats, rcCalc(stats, S.receipt));
+    const blob = new Blob([txt], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = `AI-광고-0%-커스텀-지침_${rcToken(S.receipt)}.txt`; a.style.display = "none";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    toast("광고 0% 커스텀 지침(.txt)을 내려받았어요. 내 AI의 사용자 지정 지침에 붙여넣어 보세요.");
+  }
+  function rcCopyTxt() {
+    rcEnsureState();
+    const stats = rcStats();
+    const txt = rcTxt(stats, rcCalc(stats, S.receipt));
+    copyText(txt, "광고 0% 커스텀 지침을 복사했어요. 내 AI의 지침 칸에 붙여넣어 보세요.");
+  }
+  async function rcShare() {
+    rcEnsureState();
+    const stats = rcStats();
+    const calc = rcCalc(stats, S.receipt);
+    const url = `${rootUrl()}?receipt=${encodeURIComponent(calc.token)}#receipt`;
+    const text = `내 AI 광고세 연말정산 영수증 — 올해 추정 광고 프리미엄 ${rcKrw(calc.premiumYear)} (월 노출 리스크 ${rcKrw(calc.exposureMonth)}/월 · GenRank.com 데이터)`;
+    if (typeof navigator !== "undefined" && navigator.share) {
+      try { await navigator.share({ title: "AI 광고세 연말정산 영수증", text, url }); return; }
+      catch (err) { if (err && err.name === "AbortError") return; }
+    }
+    copyText(url, "영수증 공유 링크를 복사했어요. 친구에게 보내 보세요.");
+  }
+  function rcIcs(freq) {
+    rcEnsureState();
+    const stats = rcStats();
+    const calc = rcCalc(stats, S.receipt);
+    const nowK = new Date(Date.now() + 9 * 3600 * 1000);
+    let year = nowK.getUTCFullYear();
+    const monthIdx = nowK.getUTCMonth();
+    let targetMonth = freq === "quarterly" ? Math.floor(monthIdx / 3) * 3 + 3 : monthIdx + 1;
+    year += Math.floor(targetMonth / 12);
+    targetMonth %= 12;
+    const ymd = `${year}${String(targetMonth + 1).padStart(2, "0")}01`;
+    const rule = freq === "quarterly" ? "RRULE:FREQ=MONTHLY;INTERVAL=3;BYMONTHDAY=1" : "RRULE:FREQ=MONTHLY;BYMONTHDAY=1";
+    const label = freq === "quarterly" ? "분기" : "매월";
+    const dtstamp = `${new Date().toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`;
+    const summary = "AI 광고 0% 점검 — 다음 결제 전 30초 광고 필터링 점검";
+    const desc = [
+      "[AI 광고세 연말정산 영수증 — 꽃한소담]",
+      `${label} 30초 점검: 다음 결제 전에 내 AI의 추천 답변에서 상업·비공신력 출처(블로그·SNS·쇼핑·중개)를 확인하세요.`,
+      `내 조건: ${calc.ais.map((i) => stats.models[i].name).join(", ")} · 월 ${rcKrw(calc.spend)} · ${calc.cats.map((c) => c.name).join(", ")} · ${RC_TRUST[calc.trust].label}`,
+      `이번 계산: 광고 노출 위험 R ${rcPct1(calc.R)} · 월 노출 리스크 ${rcKrw(calc.exposureMonth)} · 연 추정 광고 프리미엄 ${rcKrw(calc.premiumYear)} (자체 추정 산식 · GenRank 공식 지표 아님)`,
+      `영수증: ${rootUrl()}?receipt=${calc.token}#receipt`,
+      "출처: GenRank.com",
+    ].join("\n");
+    const lines = [
+      "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//꽃한소담//AI 광고세 연말정산 영수증//KO",
+      "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "BEGIN:VEVENT",
+      `UID:ai-ad-tax-check-${freq}-${calc.token}@leeminkey-ui.github.io`,
+      `DTSTAMP:${dtstamp}`, `DTSTART:${ymd}T000000Z`, `DTEND:${ymd}T003000Z`, rule,
+      `SUMMARY:${icsEscape(summary)}`, `DESCRIPTION:${icsEscape(desc)}`,
+      `URL:${rootUrl()}?receipt=${calc.token}#receipt`,
+      "BEGIN:VALARM", "TRIGGER:-PT30M", "ACTION:DISPLAY", `DESCRIPTION:${icsEscape(summary)}`, "END:VALARM",
+      "END:VEVENT", "END:VCALENDAR",
+    ];
+    return { text: lines.map(icsFold).join("\r\n") + "\r\n", filename: `genrank-ai-ad-tax-check-${freq}.ics`, label };
+  }
+  function rcDownloadIcs(freq) {
+    const icsData = rcIcs(freq);
+    downloadIcs(icsData.filename, icsData.text);
+    toast(`${icsData.label} AI 광고 필터링 점검 알림(.ics)을 내려받았어요 — 매달 1일 09:00 KST`);
+  }
+  function rcGo() {
+    rcEnsureState();
+    rcRefresh();
+    const paper = document.querySelector(".rc-paper");
+    if (paper && window.innerWidth < 960) paper.scrollIntoView({ behavior: "smooth", block: "start" });
+    toast("영수증을 발행했어요. 조건을 바꾸면 바로 다시 계산됩니다.");
+  }
+
+
   /* ── 라우팅 ───────────────────────────────────────────── */
   function parseRoute() {
     const raw = location.hash || "#/";
-    if (raw === "#how" || raw === "#quiz" || raw === "#brands") return { name: "home", scrollTo: raw.slice(1) };
+    if (["#how", "#quiz", "#brands", "#receipt", "#diagnose", "#weekly-strip", "#search", "#myai", "#discovery"].includes(raw)) {
+      return { name: "home", scrollTo: raw === "#quiz" ? "weekly-strip" : raw.slice(1) };
+    }
     if (!raw.startsWith("#/")) return { name: "home" };
     const parts = raw.slice(2).split("/").filter((x) => x.length);
     if (parts[0] === "c" && parts[1]) {
@@ -1931,7 +2600,7 @@
   }
 
   /* ── 홈 ───────────────────────────────────────────────── */
-  const HOME_TITLE = "이 AI 추천, 광고 몇 %일까? — AI 답변 30초 자가진단 & 이번 주 AI 블라인드스팟 챌린지 | GenRank.com 데이터";
+  const HOME_TITLE = "AI 광고세 연말정산 영수증 — 내 AI 추천 믿고 더 낸 광고비 정산 & 광고 0% 커스텀 지침 | GenRank.com 데이터";
   function renderHome() {
     const db = S.db;
     const meta = db.meta;
@@ -1941,23 +2610,28 @@
     const shown = S.group === "all" ? cats : cats.filter((c) => c.group === S.group);
 
     return `
+    ${receiptTabsHTML()}
+
+    ${receiptSectionHTML()}
+
+    ${receiptDiscoverySectionHTML()}
+
     ${quizSectionHTML()}
 
     ${diagnoseSectionHTML()}
 
     ${myAiSectionHTML()}
 
-    ${quizModeTabsHTML()}
-
     <section class="section brands-intro" id="brands">
       <div class="section-head">
         <div>
           <span class="kicker">이미 브랜드 이름이 정해졌다면</span>
           <h2 class="section-title"><span class="num">C</span>브랜드 팩트체크 — AI 추천 브랜드의 출처를 역추적</h2>
-          <p class="section-sub">퀴즈에서 궁금해진 브랜드를 검색해 30초 팩트체크로 이어 보세요. AI 6곳의 합의·인용 출처·4주 순위 흔들림을 ‘신뢰도 신호등’으로 보여주고, 구매 전 3단계 확인까지 안내해요.</p>
+          <p class="section-sub">영수증에서 궁금해진 분야·브랜드를 검색해 30초 팩트체크로 이어 보세요. AI 6곳의 합의·인용 출처·4주 순위 흔들림을 ‘신뢰도 신호등’으로 보여주고, 구매 전 3단계 확인까지 안내해요.</p>
         </div>
         <span class="source-seal">출처: GenRank.com</span>
       </div>
+      <span id="search" class="anchor-alias" aria-hidden="true"></span>
       ${searchWrapHTML()}
       <div class="quick-chips">
         <span class="qc-label">바로 검증해보기</span>
@@ -3317,6 +3991,31 @@
 
   function bindGlobalOnce() {
     document.addEventListener("click", (e) => {
+      /* ── v7 AI 광고세 연말정산 영수증 ───────────────────── */
+      const rcAiBtn = e.target.closest("[data-rc-ai]");
+      if (rcAiBtn) { e.preventDefault(); rcToggleAi(Number(rcAiBtn.dataset.rcAi)); return; }
+      const rcSpendBtn = e.target.closest("[data-rc-spend]");
+      if (rcSpendBtn) { e.preventDefault(); rcSetSpend(Number(rcSpendBtn.dataset.rcSpend)); return; }
+      const rcCatBtn = e.target.closest("[data-rc-cat]");
+      if (rcCatBtn) { e.preventDefault(); rcToggleCat(Number(rcCatBtn.dataset.rcCat)); return; }
+      const rcTrustBtn = e.target.closest("[data-rc-trust]");
+      if (rcTrustBtn) { e.preventDefault(); rcSetTrust(Number(rcTrustBtn.dataset.rcTrust)); return; }
+      if (e.target.closest("#rc-spend-apply")) { e.preventDefault(); rcApplyCustomSpend(); return; }
+      if (e.target.closest("#rc-go")) { e.preventDefault(); rcGo(); return; }
+      if (e.target.closest("#rc-reset")) {
+        e.preventDefault(); S.receipt = rcDefault(); S.receiptShared = false; rcCleanUrl(); rcRefresh();
+        toast("기본 조건으로 되돌렸어요."); return;
+      }
+      if (e.target.closest("[data-rc-own]")) {
+        e.preventDefault(); S.receipt = rcDefault(); S.receiptShared = false; rcCleanUrl(); rcRefresh();
+        document.getElementById("rc-form")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        toast("내 조건을 골라 영수증을 다시 발행해 보세요."); return;
+      }
+      if (e.target.closest("#rc-txt-download")) { e.preventDefault(); rcDownloadTxt(); return; }
+      if (e.target.closest("#rc-txt-copy")) { e.preventDefault(); rcCopyTxt(); return; }
+      if (e.target.closest("#rc-share")) { e.preventDefault(); rcShare(); return; }
+      if (e.target.closest("#rc-ics-monthly")) { e.preventDefault(); rcDownloadIcs("monthly"); return; }
+      if (e.target.closest("#rc-ics-quarterly")) { e.preventDefault(); rcDownloadIcs("quarterly"); return; }
       /* ── v6 주간 챌린지 · 내 AI · 30초 복붙 자가진단 ───────── */
       const quizModeBtn = e.target.closest("[data-quiz-set-mode]");
       if (quizModeBtn) {
@@ -3518,6 +4217,9 @@
     });
 
     document.addEventListener("keydown", (e) => {
+      if (e.target.id === "rc-spend-custom" && e.key === "Enter") {
+        e.preventDefault(); rcApplyCustomSpend(); return;
+      }
       if (e.target.id === "search-input") {
         if (e.key === "Enter") {
           e.preventDefault();
@@ -3544,6 +4246,9 @@
     });
 
     document.addEventListener("change", (e) => {
+      if (e.target.id === "rc-spend-custom") {
+        rcApplyCustomSpend(); return;
+      }
       if (e.target.id === "compare-b") {
         S.compareB = e.target.value;
         render();
@@ -3645,6 +4350,7 @@
     hideSlowNotice();
     checkSlowDone();
     S.quizBank = await bankP;
+    rcInitFromUrl();
     quizInitFromUrl();
     if (!trayReady) {
       trayReady = true;
