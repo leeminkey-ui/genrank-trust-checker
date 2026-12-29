@@ -253,6 +253,12 @@ v3 재심사에서 독창성 0/10점(“브랜드 검색→리포트 형식이 �
 
 ## 스크린샷
 
+### v8 (2026-12-29) — AI 현장 판독기 · 북마클릿 · Shadow DOM 시뮬레이터 · AI 질문 세탁기
+- 첫 화면(라이브): `docs/screenshots/v8-home.png` · 모바일 375: `docs/screenshots/v8-mobile.png`
+- 샘플 페이지 위 Shadow DOM 배지(모바일): `docs/screenshots/v8-mobile-badge.png`
+- 시뮬레이터: `docs/screenshots/v8-simulator.png` · AI 질문 세탁기: `docs/screenshots/v8-launder.png` · 주간 변화·기록: `docs/screenshots/v8-return.png`
+- v8 공유 그림: `docs/screenshots/v8-og-image.png`
+
 ### v7 (2026-12-28) — AI 광고세 연말정산 영수증 · 광고 0% 커스텀 지침 · 발견 표 · 브랜드 페이지
 
 | | |
