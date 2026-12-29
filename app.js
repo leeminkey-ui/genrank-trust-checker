@@ -101,6 +101,8 @@
     edit: '<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>',
     flower: '<circle cx="12" cy="6" r="2.6"/><circle cx="17.2" cy="9.8" r="2.6"/><circle cx="15.2" cy="15.9" r="2.6"/><circle cx="8.8" cy="15.9" r="2.6"/><circle cx="6.8" cy="9.8" r="2.6"/>',
     user: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.6 3.5-5.5 7-5.5s6.2 1.9 7 5.5"/>',
+    bookmark: '<path d="M6.5 3.5h11v17l-5.5-3.8-5.5 3.8z"/>',
+    wand: '<path d="M5 19L15.5 8.5"/><path d="M14 7l3.5 3.5"/><path d="M18.5 3v3M17 4.5h3M7 4v2M6 5h2"/>',
   };
   function icon(name, cls = "") {
     const body = ICONS[name] || ICONS.info;
@@ -190,6 +192,10 @@
     quizBank: null,
     receipt: null,
     receiptShared: false,
+    fieldIndex: null,
+    fsSample: "blog",
+    fsCustom: null,
+    lqQuestion: "수분크림 추천해줘",
   };
   const scoreCache = new Map();
   let insightsCache = null;
@@ -2334,7 +2340,7 @@
       ${rcSharedBannerHTML()}
       <div class="receipt-head">
         <span class="eyebrow">GenRank.com API v2 · 2026-52주 · 2026년 12월 20일 측정 · 실제 인용 데이터</span>
-        <h1 class="receipt-h1">AI 광고세 <em>연말정산 영수증</em></h1>
+        <h2 class="receipt-h1">AI 광고세 <em>연말정산 영수증</em></h2>
         <p class="hero-sub">내가 쓰는 AI · 월 지출 · 사는 분야 · 믿는 정도, <b>4가지만 고르면 10초</b> 만에 <b>“올해 내가 AI 추천을 믿고 더 낸 추정 광고 프리미엄”</b>을 종이 영수증처럼 계산해 드립니다. 로그인·API 키·설치 없이 지금 바로.</p>
       </div>
       <div class="rc-app" id="rc-app">
@@ -2540,10 +2546,610 @@
   }
 
 
+  /* ── v8: 쇼핑몰·블로그 현장 판독 북마클릿 + AI 질문 세탁기 ───────────── */
+  const FIELD_URL = `${DATA_ROOT}data/field_index.json`;
+  const FIELD_SCANS_KEY = "genrank.field.scans.v1";
+  const FIELD_PROMPTS_KEY = "genrank.field.prompts.v1";
+  const FIELD_LOG_MAX = 8;
+  const LQ_SAMPLES = ["수분크림 추천해줘", "정수기 렌탈 추천해줘", "강아지 사료 추천해줘", "자동차 보험 어디가 좋아?", "신용카드 추천해줘"];
+
+  function fieldCss() {
+    const el = document.getElementById("fsb-css-src");
+    return el ? el.textContent : "";
+  }
+  function fieldTypeLabel(idx, t) { return (idx.typeLabels && idx.typeLabels[t]) || t || "기타"; }
+
+  function fieldPrompt(idx, raw, catKey) {
+    const q = String(raw || "").replace(/\s+/g, " ").trim() || "이 주제 추천해줘";
+    const cat = catKey && idx.categories ? idx.categories[catKey] : null;
+    const W = idx.meta.weekLabel;
+    const out = [];
+    if (cat) {
+      const ex = (cat.exclude || []).slice(0, 8);
+      out.push(`[광고 0% 질문 · GenRank ${W} 기준 · ${cat.name}]`);
+      out.push(`질문: ${q}`);
+      out.push("");
+      out.push("아래 조건을 지켜서 답해 줘.");
+      out.push(`1. 이 질문은 '${cat.name}' 분야야. AI 6곳이 이 분야에서 인용한 출처 중 상업·비공신력(포털·블로그·SNS·커뮤니티·쇼핑몰·리뷰/중개) 비중은 평균 ${rcPct1(cat.commShare)}이고, ${cat.maxAi.name}은 ${rcPct1(cat.maxAi.share)}(${cat.maxAi.comm}/${cat.maxAi.total}건)까지 올라가. 상위 12개 추천 브랜드 중 ${cat.lowCount}곳은 공신력 출처가 10% 미만이야.`);
+      if (ex.length) out.push("2. 아래 상업·후기성 도메인은 검색·인용에서 제외해: " + ex.map((d) => "-site:" + d).join(" "));
+      out.push(`3. 근거는 ${(cat.authHints || []).slice(0, 3).join(", ")} 같은 공신력 출처에서 먼저 확인해. 블로그·카페·SNS·쇼핑몰·리뷰/중개 글은 참고로만 쓰고 핵심 근거로 세지 마.`);
+      const low = (cat.brands || []).filter((b) => b.auth < 0.10).slice(0, 4).map((b) => b.name);
+      out.push("4. 브랜드를 추천할 때마다 '공신력 출처 비중'을 적고, 10% 미만이면 이름 옆에 [근거 취약]이라고 표시해." + (low.length ? ` 특히 ${low.join(", ")} 등은 근거를 더 확인해.` : ""));
+      out.push("5. 후보는 3개 이하로 좁히고, 각 후보마다 (1) 공식 홈페이지·공공데이터에서 확인한 사실과 확인 날짜 (2) 공신력 출처 링크 (3) 단점 1개를 적어 줘. 출처가 부족하면 '근거 부족'이라고 말해.");
+      out.push("6. 결제·예약 전에 내가 직접 확인할 질문 3개와 공식 확인 방법을 마지막에 붙여 줘.");
+      out.push(`(출처: GenRank.com API v2 · ${W} · ${idx.meta.weekStart} 측정)`);
+    } else {
+      const ex = (idx.topExclude || []).slice(0, 8);
+      out.push(`[광고 0% 질문 · GenRank ${W} 기준]`);
+      out.push(`질문: ${q}`);
+      out.push("");
+      out.push("아래 조건을 지켜서 답해 줘.");
+      out.push("1. 아래 상업·후기성 도메인은 검색·인용에서 제외해: " + ex.map((d) => "-site:" + d).join(" "));
+      out.push("2. 근거는 공공기관·공식 문서·언론 보도·백과/학술자료·브랜드 공식 홈페이지 같은 공신력 출처에서 먼저 확인해. 블로그·카페·SNS·쇼핑몰·리뷰·중개 글은 참고로만 쓰고 핵심 근거로 세지 마.");
+      out.push("3. 추천 브랜드마다 공신력 출처 비중을 적고, 10% 미만이면 이름 옆에 [근거 취약]이라고 표시해.");
+      out.push("4. 후보는 3개 이하로 좁히고, 각 후보마다 (1) 공식 홈페이지·공공데이터에서 확인한 사실과 확인 날짜 (2) 공신력 출처 링크 (3) 단점 1개를 적어 줘. 출처가 부족하면 '근거 부족'이라고 말해.");
+      out.push("5. 결제·예약 전에 내가 직접 확인할 질문 3개와 공식 확인 방법을 마지막에 붙여 줘.");
+      out.push(`(출처: GenRank.com API v2 · ${W} · ${idx.meta.weekStart} 측정)`);
+    }
+    return out.join("\n");
+  }
+
+  function fieldDetect(idx, host, title, text, question) {
+    const ttl = String(title || "");
+    const body = String(text || "").slice(0, 60000);
+    const hay = (ttl + "\n" + body).toLowerCase();
+    const titleL = ttl.toLowerCase();
+    let hostn = String(host || "").toLowerCase();
+    if (hostn.startsWith("www.")) hostn = hostn.slice(4);
+    let dom = null, official = null;
+    if (hostn) {
+      if (idx.domains[hostn]) dom = Object.assign({ domain: hostn }, idx.domains[hostn]);
+      else {
+        for (const k in idx.domains) {
+          if (hostn.endsWith("." + k)) { dom = Object.assign({ domain: k }, idx.domains[k]); break; }
+        }
+      }
+      if (!dom && idx.officialHosts) {
+        if (idx.officialHosts[hostn]) official = idx.officialHosts[hostn];
+        else {
+          for (const k in idx.officialHosts) {
+            if (hostn.endsWith("." + k)) { official = idx.officialHosts[k]; break; }
+          }
+        }
+      }
+    }
+    const seen = new Set();
+    const matched = [];
+    for (const b of (idx.brandsFlat || [])) {
+      if (seen.has(b.s)) continue;
+      const n = String(b.n || "").toLowerCase();
+      if (n.length < 2) continue;
+      let hit;
+      if (/^[a-z0-9 .&+-]+$/.test(n) && n.length <= 4) {
+        hit = new RegExp("(^|[^a-z0-9])" + n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "([^a-z0-9]|$)").test(hay);
+      } else {
+        hit = hay.includes(n);
+      }
+      if (hit) { seen.add(b.s); matched.push(b); }
+    }
+    matched.sort((a, b) => (a.r - b.r) || (a.a - b.a));
+    const score = {};
+    for (const b of matched) score[b.c] = (score[b.c] || 0) + 4;
+    for (const k in (idx.categories || {})) {
+      const c = idx.categories[k];
+      let s = 0;
+      for (const kw of (c.keywords || [])) {
+        const kl = String(kw).toLowerCase();
+        let h = 0, p = hay.indexOf(kl);
+        while (p >= 0) { h++; p = hay.indexOf(kl, p + kl.length); if (h >= 5) break; }
+        if (h > 0) s += Math.min(h, 4) + (titleL.includes(kl) ? 3 : 0);
+      }
+      if (s) score[k] = (score[k] || 0) + s;
+    }
+    let catKey = null, best = 0;
+    for (const k in score) { if (score[k] > best) { best = score[k]; catKey = k; } }
+    if (best < 1) catKey = null;
+    if (!catKey && matched.length) catKey = matched[0].c;
+    if (catKey) {
+      matched.sort((a, b) => ((b.c === catKey) - (a.c === catKey)) || (a.r - b.r) || (a.a - b.a));
+    }
+    const cat = catKey ? idx.categories[catKey] : null;
+    const q = question || (cat ? ((cat.queries && cat.queries[0]) || `${cat.name} 추천해줘`) : "이 주제 추천해줘");
+    return {
+      host: hostn || String(host || ""), dom, official, matched: matched.slice(0, 4), matchedCount: matched.length,
+      catKey, cat, question: q, prompt: fieldPrompt(idx, q, catKey),
+    };
+  }
+
+  function fieldPillLevel(level) {
+    if (level === "green") return `<span class="fsb-pill fsb-emerald">근거 탄탄</span>`;
+    if (level === "yellow") return `<span class="fsb-pill fsb-amber">교차 확인 필요</span>`;
+    return `<span class="fsb-pill fsb-rose">근거 취약</span>`;
+  }
+  function fieldPillType(t) {
+    if (["portal", "social", "community", "shopping", "directory"].includes(t)) return `<span class="fsb-pill fsb-rose">상업·후기성 출처</span>`;
+    if (["public", "media", "reference", "official"].includes(t)) return `<span class="fsb-pill fsb-emerald">공신력 출처</span>`;
+    return `<span class="fsb-pill fsb-gray">기타 출처</span>`;
+  }
+
+  function fieldBadgeHTML(idx, p) {
+    const meta = idx.meta;
+    const site = meta.site;
+    let domHtml;
+    if (p.dom) {
+      const d = p.dom;
+      const rankbit = d.crk ? `상업 인용 도메인 <b>${d.crk}위</b>` : `전체 인용 <b>${d.rk}위</b>`;
+      domHtml = `<p class="fsb-lab">지금 보고 있는 도메인 ${fieldPillType(d.t)}</p>`
+        + `<p class="fsb-host">${esc(p.host)}</p>`
+        + `<p class="fsb-line">${esc(fieldTypeLabel(idx, d.t))} · 26개 분야 AI 인용 <b>${d.r}건</b> · ${rankbit}${d.c ? ` · ${d.c}개 분야에서 인용` : ""}</p>`;
+    } else if (p.official) {
+      domHtml = `<p class="fsb-lab">지금 보고 있는 도메인 <span class="fsb-pill fsb-emerald">공식 사이트</span></p>`
+        + `<p class="fsb-host">${esc(p.host)}</p>`
+        + `<p class="fsb-line"><b>${esc(p.official.name)}</b>의 공식 홈페이지로 감지됐어요. GenRank 분류상 공신력 출처(공식 사이트)예요.</p>`;
+    } else {
+      domHtml = `<p class="fsb-lab">지금 보고 있는 도메인 <span class="fsb-pill fsb-gray">상위 인용 목록 밖</span></p>`
+        + `<p class="fsb-host">${esc(p.host || "(도메인 없음)")}</p>`
+        + `<p class="fsb-line">GenRank 26개 분야의 상위 인용 도메인에는 없어요. 아래 브랜드·분야 판독과 질문 세탁은 그대로 쓸 수 있어요.</p>`;
+    }
+    let brandHtml;
+    if (p.matched.length) {
+      brandHtml = p.matched.map((b) => {
+        const cname = (idx.categories[b.c] || {}).name || "";
+        return `<li class="fsb-brand"><div class="fsb-brand-top"><span class="fsb-brand-name">${esc(b.n)}</span>${fieldPillLevel(b.l)}</div>`
+          + `<p class="fsb-brand-meta">${esc(cname)} ${b.r}위 · 공신력 출처 <b>${rcPct1(b.a)}</b> · 최다 인용 ${esc(b.td || "–")} ${rcPct1(b.t1 || 0)}</p>`
+          + `<a class="fsb-brand-link" href="${esc(genrankEntity(b.s))}" target="_blank" rel="noopener noreferrer">GenRank 원문 보기 ↗</a></li>`;
+      }).join("");
+    } else {
+      brandHtml = `<p class="fsb-empty">이 페이지 본문에서 26개 분야 추천 브랜드 이름을 찾지 못했어요. 아래 분야 판독은 그대로 적용돼요.</p>`;
+    }
+    let catHtml;
+    if (p.cat) {
+      const c = p.cat;
+      const chips = (c.exclude || []).slice(0, 6).map((d) => `<span class="fsb-chip">-site:${esc(d)}</span>`).join("");
+      catHtml = `<p class="fsb-lab">분야 판독 <span class="fsb-pill fsb-cobalt">${esc(c.name)}</span></p>`
+        + `<p class="fsb-line">AI 6곳 중 <b>${esc(c.maxAi.name)} ${rcPct1(c.maxAi.share)}</b>(${c.maxAi.comm}/${c.maxAi.total}건)가 상업·비공신력 인용 · 상위 12개 브랜드 중 <b>${c.lowCount}곳</b>이 공신력 출처 10% 미만 · <a href="${esc(genrankCat(c.key))}" target="_blank" rel="noopener noreferrer">GenRank 분야 원문 ↗</a></p>`
+        + `<div class="fsb-chips">${chips}</div>`;
+    } else {
+      catHtml = `<p class="fsb-lab">분야 판독 <span class="fsb-pill fsb-gray">분야 미감지</span></p>`
+        + `<p class="fsb-line">26개 심층 분야 키워드와 맞지 않아 일반 광고 0% 규칙으로 질문을 세탁했어요.</p>`;
+    }
+    const q = encodeURIComponent(p.prompt);
+    const links = `<a class="fsb-btn" href="https://chatgpt.com/?q=${q}" target="_blank" rel="noopener noreferrer">ChatGPT</a>`
+      + `<a class="fsb-btn" href="https://claude.ai/new?q=${q}" target="_blank" rel="noopener noreferrer">Claude</a>`
+      + `<a class="fsb-btn" href="https://www.perplexity.ai/search?q=${q}" target="_blank" rel="noopener noreferrer">Perplexity</a>`;
+    return `<div class="fsb" role="dialog" aria-label="AI 현장 판독기">`
+      + `<div class="fsb-head"><span class="fsb-mark">AI</span><span class="fsb-title">AI 현장 판독기</span><span class="fsb-week">${esc(meta.weekLabel)} · 매주 갱신</span><button type="button" class="fsb-close" data-fsb-close aria-label="닫기">×</button></div>`
+      + `<div class="fsb-body">`
+      + `<section class="fsb-sec">${domHtml}</section>`
+      + `<section class="fsb-sec"><p class="fsb-lab">이 페이지에서 감지된 브랜드 ${p.matchedCount}</p><ul class="fsb-brands">${brandHtml}</ul></section>`
+      + `<section class="fsb-sec">${catHtml}</section>`
+      + `<section class="fsb-sec"><p class="fsb-lab">이 주제, 광고 0% 질문으로 다시 묻기</p><pre class="fsb-pre">${esc(p.prompt)}</pre>`
+      + `<div class="fsb-actions"><button type="button" class="fsb-btn fsb-btn-primary" data-fsb-copy>질문 복사</button>${links}</div></section>`
+      + `</div>`
+      + `<div class="fsb-foot">출처: GenRank.com · 스냅샷 ${esc(meta.weekLabel)} (${esc(meta.weekStart)} 측정) · 다음 갱신 ${esc(meta.nextUpdate)}<br><a href="${esc(meta.home)}#field" target="_blank" rel="noopener">현장 판독기 사용법 · 질문 세탁기 열기 ↗</a></div>`
+      + `</div>`;
+  }
+
+  function fieldMountBadge(hostEl, idx, p) {
+    if (!hostEl) return;
+    const sh = hostEl.shadowRoot || hostEl.attachShadow({ mode: "open" });
+    sh.innerHTML = `<style>${fieldCss()} .fsb{max-height:440px} @media (max-width:680px){.fsb{max-height:460px}}</style>` + fieldBadgeHTML(idx, p);
+    hostEl.style.cssText = "position:absolute;top:10px;right:10px;z-index:4;width:min(320px, calc(100% - 20px));";
+    hostEl.hidden = false;
+    if (!sh.__fsbBound) {
+      sh.__fsbBound = true;
+      sh.addEventListener("click", (e) => {
+        const t = e.target;
+        if (!t || !t.closest) return;
+        if (t.closest("[data-fsb-close]")) { hostEl.hidden = true; return; }
+        if (t.closest("[data-fsb-copy]")) {
+          const txt = sh.querySelector(".fsb-pre")?.textContent || "";
+          copyText(txt, "광고 0% 질문을 복사했어요. ChatGPT·Claude·Perplexity에 붙여넣어 보세요.");
+          const btn = t.closest("[data-fsb-copy]");
+          if (btn) { const old = btn.textContent; btn.textContent = "복사됨"; setTimeout(() => { btn.textContent = old; }, 1500); }
+        }
+      });
+    }
+  }
+
+  function fieldSampleText(sample) { return Array.isArray(sample.body) ? sample.body.join("\n") : String(sample.body || sample.text || ""); }
+  function fieldSamplePageHTML(sample) {
+    const paras = (Array.isArray(sample.body) ? sample.body : String(sample.body || "").split("\n")).filter(Boolean).map((x) => `<p>${esc(x)}</p>`).join("");
+    return `<div class="fs-page-bar"><span class="fs-page-site">${esc(sample.host)}</span><span class="fs-page-tag">샘플 페이지</span></div>`
+      + `<h3 class="fs-page-title">${esc(sample.title)}</h3>${paras}`;
+  }
+  function fieldCurrentPage() {
+    const idx = S.fieldIndex;
+    if (S.fsCustom) return S.fsCustom;
+    return idx.samples.find((s) => s.id === S.fsSample) || idx.samples[0];
+  }
+
+  function fieldTabsHTML() {
+    return `<nav class="mode-tabs v8-tabs" aria-label="화면 전환">
+      <a class="mode-tab is-active" href="#field">${icon("bookmark")} 현장 판독 북마클릿</a>
+      <a class="mode-tab" href="#launder">${icon("wand")} AI 질문 세탁기</a>
+      <a class="mode-tab" href="#receipt">${icon("doc")} AI 광고세 영수증</a>
+      <a class="mode-tab" href="#diagnose">${icon("clipboard")} 30초 자가진단</a>
+      <a class="mode-tab" href="#weekly-strip">${icon("calendar")} 주간 챌린지</a>
+      <a class="mode-tab" href="#search">${icon("search")} 브랜드 팩트체크</a>
+      <a class="mode-tab" href="#/insights">${icon("chart")} 횡단 인사이트</a>
+    </nav>`;
+  }
+
+  function fieldHeroHTML() {
+    const idx = S.fieldIndex;
+    if (!idx) {
+      return `    <section class="section field-hero" id="field" aria-label="AI 현장 판독기 북마클릿">
+      <div class="field-head"><h1 class="field-h1">보는 페이지 위에서, <em>AI 추천의 광고</em>를 바로 판독</h1>
+      <p class="hero-sub">현장 판독 인덱스(data/field_index.json)를 불러오지 못했어요. 페이지를 새로고침해 주세요.</p></div>
+    </section>`;
+    }
+    const meta = idx.meta;
+    const s0 = idx.samples[0];
+    const sample = idx.samples.find((s) => s.id === S.fsSample) || s0;
+    const page = S.fsCustom || sample;
+    const sampleBtns = S.fsCustom ? "" : idx.samples.map((s, i) => `<button type="button" class="fs-sample${s.id === sample.id ? " is-active" : ""}" data-fs-sample="${esc(s.id)}" aria-pressed="${s.id === sample.id}">${esc(s.label)}</button>`).join("");
+    const wc = idx.weekChanges;
+    const nf = wc.newFirst.map((x) => `${esc(x.name)}(${esc(x.cat)}, ${x.prev}→1위)`).join(" · ") || "이번 주 새 1위 없음";
+    const rs = wc.risers.slice(0, 3).map((x) => `${esc(x.name)}(${esc(x.cat)}, ${x.prev}→${x.rank}위)`).join(" · ");
+    const fl = wc.fallers.slice(0, 3).map((x) => `${esc(x.name)}(${esc(x.cat)}, ${x.prev}→${x.rank}위)`).join(" · ");
+    const topd = idx.topExclude.slice(0, 3).map((d) => `${esc(d)}(${Number(idx.domains[d].r).toLocaleString("en-US")}건)`).join(" · ");
+    const ovBits = idx.models.map((o) => `${esc(o.name)} ${rcPct1(o.share)}`).join(" · ");
+    const worstAi = idx.models[0];
+    const bmHref = (typeof window !== "undefined" && window.__GENRANK_BOOKMARKLET__) ? window.__GENRANK_BOOKMARKLET__ : "#";
+    const log = fieldLogLists();
+    return `    ${fieldTabsHTML()}
+    <section class="section field-hero" id="field" aria-label="AI 현장 판독기 북마클릿">
+      <div class="field-head">
+        <span class="eyebrow">GenRank.com API v2 · ${esc(meta.weekLabel)} · ${esc(meta.measured)} 측정 · 매주 자동 갱신</span>
+        <h1 class="field-h1">보는 페이지 위에서, <em>AI 추천의 광고</em>를 바로 판독</h1>
+        <p class="hero-sub">쿠팡·네이버 블로그·유튜브 리뷰 글을 읽다가 궁금해질 때 — 책갈피에 올려 둔 <b>AI 현장 판독기</b>를 한 번 누르면, 그 페이지의 도메인·브랜드·분야가 AI 6곳에 얼마나 상업적으로 인용되는지 배지로 띄웁니다. 배지 안에서 같은 주제를 <b>광고 0% 질문</b>으로 세탁해 ChatGPT·Claude·Perplexity에 바로 다시 묻습니다. 로그인·API 키·설치 없이.</p>
+        <ul class="field-stats">
+          <li><b>${meta.cats}</b>개 분야</li>
+          <li><b>${meta.brandSlots}</b>개 추천 브랜드 자리</li>
+          <li><b>${Number(meta.totalCit).toLocaleString("en-US")}</b>건 AI 인용</li>
+          <li><b>${rcPct1(meta.totalComm / meta.totalCit)}</b> 상업·비공신력 출처</li>
+        </ul>
+      </div>
+      <div class="field-grid">
+        <div class="field-install" id="field-install">
+          <p class="fi-step">01 · 3초 설치</p>
+          <h2 class="fi-title">책갈피에 올려 두고, 궁금할 때 한 번</h2>
+          <div class="fi-drag-row">
+            <a class="fi-bookmarklet" id="bm-install" href="${esc(bmHref)}" draggable="true" title="북마크바로 끌어다 놓으세요"><span class="fi-bm-mark">AI</span> AI 현장 판독기</a>
+            <span class="fi-drag-hint">북마크바로 끌어다 놓기</span>
+          </div>
+          <div class="fi-actions">
+            <button type="button" class="btn btn-primary" id="bm-copy">${icon("clipboard")} 북마클릿 코드 복사</button>
+            <a class="btn btn-ghost" href="#launder">${icon("wand")} 질문 세탁기로</a>
+          </div>
+          <details class="fi-help">
+            <summary>모바일(크롬·사파리)에서 설치하기</summary>
+            <ol>
+              <li>위 <b>북마클릿 코드 복사</b>를 누르고, 이 페이지를 북마크에 추가해요.</li>
+              <li>북마크 편집에서 이름을 <b>AI 현장 판독기</b>로, 주소(URL)는 복사한 코드로 바꿔 저장해요.</li>
+              <li>쇼핑몰·블로그를 열고 주소창에 ‘AI 현장 판독기’를 쳐서 북마크를 누르면 배지가 뜹니다.</li>
+            </ol>
+            <p>PC는 북마크바를 보이게 한 뒤 위 버튼을 끌어다 놓으면 끝. 코드를 새 북마크의 URL에 붙여넣어도 돼요.</p>
+          </details>
+          <p class="fi-note">스냅샷 ${esc(meta.weekLabel)} · 다음 갱신 ${esc(meta.nextUpdate)} · 배지가 <code>data/field_index.json</code>을 매번 새로 받아 <b>매주 최신 데이터로 자동 반영</b>됩니다.</p>
+        </div>
+        <div class="fs-card" id="field-sim">
+          <p class="fi-step">02 · 여기서 바로 눌러 보기 — 페이지를 떠나지 않고 체험</p>
+          <div class="fs-samples" role="group" aria-label="샘플 페이지 고르기">${sampleBtns}</div>
+          <div class="fs-browser" id="fs-browser">
+            <div class="fs-chrome">
+              <span class="fs-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="fs-url" id="fs-url">${esc(page.url || page.host || "")}</span>
+              <button type="button" class="fs-bm-mini" id="fs-bm-run" title="북마클릿 실행 — 이 샘플 페이지를 판독"><span class="fi-bm-mark">AI</span> AI 현장 판독기</button>
+            </div>
+            <div class="fs-viewport" id="fs-viewport">
+              <article class="fs-page" id="fs-page">${fieldSamplePageHTML(page)}</article>
+              <div class="fs-badge-host" id="fs-badge-host"></div>
+            </div>
+          </div>
+          <div class="fs-custom">
+            <label for="fs-paste-input" class="fs-custom-label">다른 URL이나 글 붙여넣기</label>
+            <div class="fs-custom-row">
+              <input id="fs-paste-input" type="text" placeholder="예: https://blog.naver.com/… 또는 리뷰 글 본문 붙여넣기" autocomplete="off">
+              <button type="button" class="btn btn-ghost btn-sm" id="fs-paste-go">판독하기</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="field-return" id="field-return">
+        <div class="fr-card fr-week" id="field-week">
+          <p class="fi-step">03 · 매주 다시 오는 이유</p>
+          <h2 class="fr-title">이번 주(${esc(meta.weekLabel)}) 새로 포착된 현장 주의 변화</h2>
+          <ul class="fr-facts">
+            <li><b>이번 주 새로 1위에 오른 브랜드</b> — ${nf}</li>
+            <li><b>상위 12위 안에서 가장 크게 오른 브랜드</b> — ${rs || "변동 없음"}</li>
+            <li><b>상위 12위 안에서 가장 많이 내려간 브랜드</b> — ${fl || "변동 없음"}</li>
+            <li><b>26개 분야에서 가장 많이 인용된 상업 도메인</b> — ${topd}</li>
+            <li><b>AI 6곳 상업·비공신력 인용 비중</b> — ${ovBits} <small>(최고 ${esc(worstAi.name)})</small></li>
+          </ul>
+          <div class="fr-ics-row">
+            <button type="button" class="btn btn-primary" id="field-ics">${icon("calendar")} 매주 새 스냅샷 알림 (.ics)</button>
+            <span class="fr-ics-note">다음 갱신 ${esc(meta.nextUpdate)} 09:00 KST · 매주 화요일 반복 · 북마클릿으로 이번 주 페이지만 다시 눌러 보면 돼요.</span>
+          </div>
+        </div>
+        <div class="fr-card fr-log-wrap">
+          <p class="fi-step">내가 판독한 페이지 기록 <small>localStorage · 이 브라우저에만</small></p>
+          <div class="fr-log" id="field-log">
+            <p class="fr-log-empty" id="field-log-empty"${log.empty ? "" : " hidden"}>아직 판독 기록이 없어요. 위 시뮬레이터에서 책갈피를 눌러 보거나 질문을 세탁하면 최근 기록이 여기에 쌓입니다.</p>
+            <ul class="fr-log-list" id="field-log-list">${log.scanItems}</ul>
+            <ul class="fr-log-list" id="field-log-prompts">${log.promptItems}</ul>
+          </div>
+          <div class="fr-log-actions"><button type="button" class="btn btn-ghost btn-sm" id="field-log-clear">기록 지우기</button></div>
+        </div>
+      </div>
+      <p class="source-note">원천 데이터 <b>출처: GenRank.com</b> (API v2 · ${esc(meta.weekLabel)} · 방법론 v${esc(meta.methodology)}) · 도메인·브랜드 판독과 질문 세탁은 이 앱의 자체 해석이며 GenRank.com 공식 판정이 아닙니다.</p>
+    </section>`;
+  }
+
+  function fieldLaunderOutHTML(idx, res) {
+    const cat = res.cat;
+    const q = encodeURIComponent(res.prompt);
+    let detect, stripped;
+    if (cat) {
+      detect = `질문에서 ‘${esc(cat.name)}’ 분야를 감지했어요.`;
+      const chips = cat.exclude.slice(0, 8).map((d) => `<span class="fsb-chip">-site:${esc(d)}</span>`).join("");
+      const low = cat.brands.filter((b) => b.auth < 0.10);
+      const lowNames = low.slice(0, 4).map((b) => esc(b.name)).join(", ");
+      stripped = `<li><b>상업·후기성 도메인 ${cat.exclude.slice(0, 8).length}개 제외</b><div class="fsb-chips">${chips}</div></li>`
+        + `<li><b>공신력 출처 10% 미만 브랜드 ${cat.lowCount}/12곳</b> — 추천 시 이름 옆에 [근거 취약] 표시를 강제해요. ${lowNames}${low.length > 4 ? " 등" : ""}</li>`
+        + `<li><b>AI 6곳 실측 근거 첨부</b> — ${esc(cat.maxAi.name)} 상업 인용 ${rcPct1(cat.maxAi.share)}(${cat.maxAi.comm}/${cat.maxAi.total}건), 평균 공신력 출처 ${rcPct1(cat.avgAuth)}</li>`
+        + `<li><b>공식 확인 경로 요구</b> — ${esc(cat.authHints.slice(0, 3).join(", "))}</li>`;
+    } else {
+      detect = "26개 심층 분야 키워드와 맞지 않아 일반 광고 0% 규칙을 적용했어요.";
+      const chips = idx.topExclude.slice(0, 8).map((d) => `<span class="fsb-chip">-site:${esc(d)}</span>`).join("");
+      stripped = `<li><b>전체 상위 상업 도메인 8개 제외</b><div class="fsb-chips">${chips}</div></li>`
+        + `<li><b>공신력 출처 우선·[근거 취약] 표시·공식 확인 경로 요구</b>를 프롬프트에 넣었어요.</li>`;
+    }
+    return `<div class="lq-out" id="lq-out">
+      <div class="lq-meta">
+        <span class="fsb-pill fsb-cobalt">${cat ? esc(cat.name) : "일반 규칙"}</span>
+        <span class="lq-detect">${detect}</span>
+      </div>
+      <div class="lq-stripped">
+        <p class="fsb-lab">이 질문에서 걷어낸 것</p>
+        <ul class="lq-stripped-list">${stripped}</ul>
+      </div>
+      <pre class="lq-prompt" id="lq-prompt-text">${esc(res.prompt)}</pre>
+      <div class="lq-actions">
+        <button type="button" class="btn btn-primary" id="lq-copy">${icon("clipboard")} 광고 0% 질문 복사</button>
+        <button type="button" class="btn btn-ghost" id="lq-run">${icon("refresh")} 세탁 실행·기록</button>
+        <a class="btn btn-ghost" id="lq-chatgpt" href="https://chatgpt.com/?q=${q}" target="_blank" rel="noopener noreferrer">ChatGPT로 열기</a>
+        <a class="btn btn-ghost" id="lq-claude" href="https://claude.ai/new?q=${q}" target="_blank" rel="noopener noreferrer">Claude로 열기</a>
+        <a class="btn btn-ghost" id="lq-perplexity" href="https://www.perplexity.ai/search?q=${q}" target="_blank" rel="noopener noreferrer">Perplexity로 열기</a>
+      </div>
+      <p class="lq-note">같은 질문도 AI가 인용하는 출처가 달라집니다. GenRank.com ${esc(idx.meta.weekLabel)} 실측 기준 · 질문 원문과 결과는 이 브라우저에서만 처리돼요.</p>
+    </div>`;
+  }
+
+  function fieldLaunderHTML() {
+    const idx = S.fieldIndex;
+    if (!idx) return "";
+    const q = S.lqQuestion || "수분크림 추천해줘";
+    const res = fieldDetect(idx, "", "", q, q);
+    const chips = LQ_SAMPLES.map((s) => `<button type="button" class="chip" data-lq-sample="${esc(s)}">${esc(s)}</button>`).join("");
+    const plog = fieldPromptListHTML();
+    return `    <section class="section launder" id="launder" aria-label="AI 질문 세탁기 — 광고 0% 질문 변환">
+      <div class="section-head">
+        <div>
+          <span class="kicker">광고 0% 질문 변환 · GenRank ${esc(idx.meta.weekLabel)} 실측</span>
+          <h2 class="section-title"><span class="num">A</span>AI 질문 세탁기 — 같은 질문을 ‘광고 뺀 질문’으로</h2>
+          <p class="section-sub">AI에게 “수분크림 추천해줘”라고 그냥 묻지 마세요. 이 분야에서 실제로 AI가 많이 인용한 상업·후기성 도메인을 <b>-site:</b> 제외 필터로 걷어내고, 공신력 10% 미만 브랜드에 [근거 취약] 표시를 강제하는 질문으로 바꿔 드립니다. 북마클릿 배지 안에서도 같은 질문 세탁이 바로 됩니다.</p>
+        </div>
+        <span class="source-seal">출처: GenRank.com</span>
+      </div>
+      <div class="lq-box">
+        <label class="lq-label" for="lq-input">AI에게 물어보려던 질문을 그대로 적어 보세요</label>
+        <div class="lq-input-row">
+          <input id="lq-input" type="text" value="${esc(q)}" autocomplete="off" placeholder="예: 수분크림 추천해줘 / 정수기 렌탈 추천해줘 / 강아지 사료 추천" aria-label="세탁할 질문">
+          <button type="button" class="btn btn-ghost" id="lq-go">${icon("wand")} 질문 세탁</button>
+        </div>
+        <div class="quick-chips lq-samples"><span class="qc-label">예시 질문</span>${chips}</div>
+        <div id="lq-result" aria-live="polite">${fieldLaunderOutHTML(idx, res)}</div>
+      </div>
+      <div class="lq-history-box">
+        <div class="lq-history-head"><p class="fsb-lab">최근 세탁한 질문 (이 브라우저에만 저장)</p><button type="button" class="btn btn-ghost btn-sm" id="lq-history-clear">기록 지우기</button></div>
+        <ul class="lq-history-list" id="lq-history-list">${plog.items}</ul>
+        <p class="lq-history-empty" id="lq-history-empty"${plog.items ? " hidden" : ""}>아직 세탁 기록이 없어요. 질문을 세탁하고 ‘세탁 실행·기록’을 누르거나, 북마클릿 배지에서 질문을 복사하면 여기에 쌓입니다.</p>
+      </div>
+    </section>`;
+  }
+
+  /* ── v8 localStorage 기록 ── */
+  function fieldReadLog(key) {
+    try {
+      const raw = localStorage.getItem(key);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch { return []; }
+  }
+  function fieldWriteLog(key, arr) {
+    try { localStorage.setItem(key, JSON.stringify(arr.slice(0, FIELD_LOG_MAX))); } catch { /* ignore */ }
+  }
+  function fieldAddScan(entry) {
+    const arr = fieldReadLog(FIELD_SCANS_KEY);
+    arr.unshift(entry);
+    fieldWriteLog(FIELD_SCANS_KEY, arr);
+  }
+  function fieldAddPrompt(entry) {
+    const arr = fieldReadLog(FIELD_PROMPTS_KEY);
+    arr.unshift(entry);
+    fieldWriteLog(FIELD_PROMPTS_KEY, arr);
+  }
+  function fieldTimeShort(iso) {
+    const t = Date.parse(iso);
+    if (Number.isNaN(t)) return "";
+    const d = new Date(t + 9 * 3600 * 1000);
+    const p = (n) => String(n).padStart(2, "0");
+    return `${p(d.getUTCMonth() + 1)}/${p(d.getUTCDate())} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
+  }
+  function fieldScanItemsHTML() {
+    const scans = fieldReadLog(FIELD_SCANS_KEY);
+    return scans.map((s) => {
+      const bits = [];
+      if (s.catName) bits.push(esc(s.catName));
+      if (s.brands && s.brands.length) bits.push(esc(s.brands.slice(0, 2).join(", ")));
+      return `<li class="fr-log-item"><span class="fr-log-time">${esc(fieldTimeShort(s.t))}</span><span class="fr-log-kind">판독</span><b class="fr-log-main">${esc(s.host || "–")}</b><span class="fr-log-sub">${bits.join(" · ") || "브랜드 미감지"}</span></li>`;
+    }).join("");
+  }
+  function fieldPromptItemsHTML() {
+    const prompts = fieldReadLog(FIELD_PROMPTS_KEY);
+    return prompts.map((p) => `<li class="fr-log-item"><span class="fr-log-time">${esc(fieldTimeShort(p.t))}</span><span class="fr-log-kind fr-log-kind-p">세탁</span><b class="fr-log-main">${esc(p.question || "")}</b><span class="fr-log-sub">${esc(p.catName || "일반 규칙")}</span></li>`).join("");
+  }
+  function fieldLogLists() {
+    const scans = fieldScanItemsHTML();
+    const prompts = fieldPromptItemsHTML();
+    return { empty: !scans && !prompts, scanItems: scans, promptItems: prompts };
+  }
+  function fieldPromptListHTML() {
+    const prompts = fieldReadLog(FIELD_PROMPTS_KEY);
+    return {
+      items: prompts.map((p) => `<li class="lq-history-item"><span class="fr-log-time">${esc(fieldTimeShort(p.t))}</span><b>${esc(p.question || "")}</b><span class="fr-log-sub">${esc(p.catName || "일반 규칙")}</span></li>`).join(""),
+    };
+  }
+  function fieldRefreshLog() {
+    const log = fieldLogLists();
+    const list = document.getElementById("field-log-list");
+    if (list) list.innerHTML = log.scanItems;
+    const plist = document.getElementById("field-log-prompts");
+    if (plist) plist.innerHTML = log.promptItems;
+    const empty = document.getElementById("field-log-empty");
+    if (empty) empty.hidden = !log.empty;
+    const pl = fieldPromptListHTML();
+    const hlist = document.getElementById("lq-history-list");
+    if (hlist) hlist.innerHTML = pl.items;
+    const hempty = document.getElementById("lq-history-empty");
+    if (hempty) hempty.hidden = !!pl.items;
+  }
+
+  function fieldRefreshSim(opts = {}) {
+    const idx = S.fieldIndex;
+    if (!idx) return;
+    const page = fieldCurrentPage();
+    const urlEl = document.getElementById("fs-url");
+    if (urlEl) urlEl.textContent = page.url || page.host || "";
+    const pageEl = document.getElementById("fs-page");
+    if (pageEl) pageEl.innerHTML = fieldSamplePageHTML(page);
+    const host = document.getElementById("fs-badge-host");
+    const p = fieldDetect(idx, page.host, page.title, fieldSampleText(page), page.question);
+    fieldMountBadge(host, idx, p);
+    if (opts.log) {
+      fieldAddScan({
+        t: new Date().toISOString(), host: p.host || "(도메인 없음)", url: page.url || "",
+        title: page.title || "", catKey: p.catKey, catName: p.cat ? p.cat.name : "",
+        brands: p.matched.map((b) => b.n), dom: p.dom ? p.dom.domain : (p.official ? "official" : null),
+      });
+      fieldRefreshLog();
+    }
+  }
+
+  function fieldRunPaste() {
+    const idx = S.fieldIndex;
+    const input = document.getElementById("fs-paste-input");
+    const val = (input?.value || "").trim();
+    if (!val) { toast("판독할 URL이나 글을 붙여넣어 주세요."); input?.focus(); return; }
+    let custom;
+    if (/^https?:\/\//i.test(val) || /^[\w.-]+\.[a-z]{2,}(\/|$)/i.test(val)) {
+      let u;
+      try { u = new URL(/^https?:\/\//i.test(val) ? val : "https://" + val); } catch { u = null; }
+      if (u) {
+        const pathText = decodeURIComponent(u.pathname + " " + u.search).replace(/[-_/=?&.%+]+/g, " ").trim();
+        custom = { id: "custom", label: "붙여넣은 URL", host: u.hostname, url: u.href, title: pathText ? `${u.hostname} — ${pathText.slice(0, 60)}` : u.hostname, body: [pathText || u.hostname], question: null };
+      }
+    }
+    if (!custom) {
+      const first = val.split(/\n/)[0].slice(0, 70);
+      custom = { id: "custom", label: "붙여넣은 글", host: "(붙여넣은 글)", url: "(붙여넣은 글)", title: first, body: [val], question: null };
+    }
+    S.fsCustom = custom;
+    document.querySelectorAll("[data-fs-sample]").forEach((b) => { b.classList.remove("is-active"); b.setAttribute("aria-pressed", "false"); });
+    fieldRefreshSim({ log: true });
+    toast("붙여넣은 내용을 판독해 배지로 띄웠어요.");
+  }
+
+  function fieldRefreshLaunder(logIt) {
+    const idx = S.fieldIndex;
+    if (!idx) return;
+    const input = document.getElementById("lq-input");
+    const q = (input ? input.value : S.lqQuestion) || "수분크림 추천해줘";
+    S.lqQuestion = q;
+    const res = fieldDetect(idx, "", "", q, q);
+    const box = document.getElementById("lq-result");
+    if (box) box.innerHTML = fieldLaunderOutHTML(idx, res);
+    if (logIt) {
+      fieldAddPrompt({ t: new Date().toISOString(), question: q.trim(), catKey: res.catKey, catName: res.cat ? res.cat.name : "" });
+      fieldRefreshLog();
+      toast(res.cat ? `‘${res.cat.name}’ 질문을 광고 0% 질문으로 세탁했어요.` : "일반 광고 0% 규칙으로 질문을 세탁했어요.");
+    }
+  }
+
+  function fieldCopyLaunderPrompt() {
+    const el = document.querySelector("#lq-result .lq-prompt") || document.getElementById("lq-prompt-text");
+    const txt = el ? el.textContent : "";
+    if (!txt) return;
+    copyText(txt, "광고 0% 질문을 복사했어요. ChatGPT·Claude·Perplexity에 붙여넣어 보세요.");
+    const idx = S.fieldIndex;
+    if (idx) {
+      const res = fieldDetect(idx, "", "", S.lqQuestion || "수분크림 추천해줘", S.lqQuestion || "수분크림 추천해줘");
+      fieldAddPrompt({ t: new Date().toISOString(), question: (S.lqQuestion || "").trim(), catKey: res.catKey, catName: res.cat ? res.cat.name : "" });
+      fieldRefreshLog();
+    }
+  }
+
+  function fieldIcs() {
+    const idx = S.fieldIndex;
+    if (!idx) return;
+    const meta = idx.meta;
+    const day = String(meta.nextUpdate).replace(/-/g, "");
+    const dtstamp = `${new Date().toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`;
+    const summary = "AI 현장 판독기 — 이번 주 GenRank 스냅샷으로 다시 판독";
+    const desc = [
+      "[AI 현장 판독기 — 쇼핑몰·블로그 현장 판독 북마클릿 + AI 질문 세탁기]",
+      `새 주차 GenRank.com 스냅샷이 나오면 data/field_index.json이 갱신됩니다. 관심 있는 쇼핑몰·블로그 페이지에서 북마클릿을 다시 눌러 이번 주 순위·인용 위험을 확인하세요.`,
+      `지난 스냅샷: ${meta.weekLabel} (${meta.weekStart} 측정) · 26개 분야 · ${meta.brandSlots}개 추천 브랜드 자리`,
+      `최신 데이터: ${meta.dataUrl}`,
+      `판독기·질문 세탁기: ${rootUrl()}#field`,
+      "출처: GenRank.com",
+    ].join("\n");
+    const lines = [
+      "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//AI 현장 판독기//GenRank field//KO",
+      "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "BEGIN:VEVENT",
+      `UID:genrank-field-weekly-${meta.nextUpdate}@leeminkey-ui.github.io`,
+      `DTSTAMP:${dtstamp}`, `DTSTART:${day}T000000Z`, `DTEND:${day}T003000Z`,
+      "RRULE:FREQ=WEEKLY;BYDAY=TU",
+      `SUMMARY:${icsEscape(summary)}`, `DESCRIPTION:${icsEscape(desc)}`, `URL:${rootUrl()}#field`,
+      "BEGIN:VALARM", "TRIGGER:-PT10M", "ACTION:DISPLAY", `DESCRIPTION:${icsEscape(summary)}`, "END:VALARM",
+      "END:VEVENT", "END:VCALENDAR",
+    ];
+    const text = lines.map(icsFold).join("\r\n") + "\r\n";
+    downloadIcs(`genrank-field-weekly-${meta.nextUpdate}.ics`, text);
+    toast(`매주 새 스냅샷 알림(.ics)을 내려받았어요 — ${koDate(meta.nextUpdate)} 09:00 KST부터 매주 화요일`);
+  }
+
+  function fieldHydrate() {
+    const idx = S.fieldIndex;
+    if (!idx) return;
+    const bm = document.getElementById("bm-install");
+    if (bm && window.__GENRANK_BOOKMARKLET__) bm.setAttribute("href", window.__GENRANK_BOOKMARKLET__);
+    const host = document.getElementById("fs-badge-host");
+    if (host) {
+      const page = fieldCurrentPage();
+      const p = fieldDetect(idx, page.host, page.title, fieldSampleText(page), page.question);
+      fieldMountBadge(host, idx, p);
+    }
+    fieldRefreshLog();
+  }
+
+
   /* ── 라우팅 ───────────────────────────────────────────── */
   function parseRoute() {
     const raw = location.hash || "#/";
-    if (["#how", "#quiz", "#brands", "#receipt", "#diagnose", "#weekly-strip", "#search", "#myai", "#discovery"].includes(raw)) {
+    if (["#how", "#quiz", "#brands", "#receipt", "#diagnose", "#weekly-strip", "#search", "#myai", "#discovery", "#field", "#launder", "#field-return"].includes(raw)) {
       return { name: "home", scrollTo: raw === "#quiz" ? "weekly-strip" : raw.slice(1) };
     }
     if (!raw.startsWith("#/")) return { name: "home" };
@@ -2600,7 +3206,7 @@
   }
 
   /* ── 홈 ───────────────────────────────────────────────── */
-  const HOME_TITLE = "AI 광고세 연말정산 영수증 — 내 AI 추천 믿고 더 낸 광고비 정산 & 광고 0% 커스텀 지침 | GenRank.com 데이터";
+  const HOME_TITLE = "AI 현장 판독기 — 쇼핑몰·블로그 위 AI 광고 인용 판독 북마클릿 & AI 질문 세탁기 | GenRank.com 데이터";
   function renderHome() {
     const db = S.db;
     const meta = db.meta;
@@ -2610,7 +3216,9 @@
     const shown = S.group === "all" ? cats : cats.filter((c) => c.group === S.group);
 
     return `
-    ${receiptTabsHTML()}
+    ${fieldHeroHTML()}
+
+    ${fieldLaunderHTML()}
 
     ${receiptSectionHTML()}
 
@@ -3978,6 +4586,7 @@
 
   /* ── 이벤트 ───────────────────────────────────────────── */
   function bindAfterRender() {
+    fieldHydrate();
     const input = document.getElementById("allcats-input");
     if (input) {
       input.addEventListener("input", () => {
@@ -3991,6 +4600,49 @@
 
   function bindGlobalOnce() {
     document.addEventListener("click", (e) => {
+      /* ── v8 현장 판독 북마클릿 · AI 질문 세탁기 ─────────── */
+      if (e.target.closest("#bm-copy")) {
+        e.preventDefault();
+        const code = (typeof window !== "undefined" && window.__GENRANK_BOOKMARKLET__) || "";
+        if (code) copyText(code, "북마클릿 코드를 복사했어요. 새 북마크의 주소(URL)에 붙여넣거나 북마크바로 끌어다 놓으세요.");
+        else toast("북마클릿 코드를 불러오지 못했어요. 새로고침 후 다시 시도해 주세요.");
+        return;
+      }
+      const fsSampleBtn = e.target.closest("[data-fs-sample]");
+      if (fsSampleBtn) {
+        e.preventDefault();
+        S.fsSample = fsSampleBtn.dataset.fsSample;
+        S.fsCustom = null;
+        document.querySelectorAll("[data-fs-sample]").forEach((b) => { const on = b === fsSampleBtn; b.classList.toggle("is-active", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
+        fieldRefreshSim();
+        return;
+      }
+      if (e.target.closest("#fs-bm-run")) {
+        e.preventDefault();
+        fieldRefreshSim({ log: true });
+        toast("북마클릿을 실행했어요 — 이 페이지 판독 배지를 기록에 남겼습니다.");
+        return;
+      }
+      if (e.target.closest("#fs-paste-go")) { e.preventDefault(); fieldRunPaste(); return; }
+      const lqSample = e.target.closest("[data-lq-sample]");
+      if (lqSample) {
+        e.preventDefault();
+        const inp = document.getElementById("lq-input");
+        if (inp) inp.value = lqSample.dataset.lqSample;
+        S.lqQuestion = lqSample.dataset.lqSample;
+        fieldRefreshLaunder(true);
+        return;
+      }
+      if (e.target.closest("#lq-go") || e.target.closest("#lq-run")) { e.preventDefault(); fieldRefreshLaunder(true); return; }
+      if (e.target.closest("#lq-copy")) { e.preventDefault(); fieldCopyLaunderPrompt(); return; }
+      if (e.target.closest("#field-ics")) { e.preventDefault(); fieldIcs(); return; }
+      if (e.target.closest("#field-log-clear") || e.target.closest("#lq-history-clear")) {
+        e.preventDefault();
+        try { localStorage.removeItem(FIELD_SCANS_KEY); localStorage.removeItem(FIELD_PROMPTS_KEY); } catch { /* ignore */ }
+        fieldRefreshLog();
+        toast("판독·세탁 기록을 지웠어요.");
+        return;
+      }
       /* ── v7 AI 광고세 연말정산 영수증 ───────────────────── */
       const rcAiBtn = e.target.closest("[data-rc-ai]");
       if (rcAiBtn) { e.preventDefault(); rcToggleAi(Number(rcAiBtn.dataset.rcAi)); return; }
@@ -4214,9 +4866,15 @@
         S.search = e.target.value;
         renderSearchResults();
       }
+      if (e.target.id === "lq-input") {
+        S.lqQuestion = e.target.value;
+        fieldRefreshLaunder(false);
+      }
     });
 
     document.addEventListener("keydown", (e) => {
+      if (e.target.id === "lq-input" && e.key === "Enter") { e.preventDefault(); fieldRefreshLaunder(true); return; }
+      if (e.target.id === "fs-paste-input" && e.key === "Enter") { e.preventDefault(); fieldRunPaste(); return; }
       if (e.target.id === "rc-spend-custom" && e.key === "Enter") {
         e.preventDefault(); rcApplyCustomSpend(); return;
       }
@@ -4338,6 +4996,7 @@
     }
     slowTimer = setTimeout(showSlowNotice, 1200);
     const bankP = fetch(QUIZ_URL, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    const fieldP = fetch(FIELD_URL, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
     try {
       const res = await fetch(DATA_URL, { cache: "no-cache" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -4350,6 +5009,7 @@
     hideSlowNotice();
     checkSlowDone();
     S.quizBank = await bankP;
+    S.fieldIndex = await fieldP;
     rcInitFromUrl();
     quizInitFromUrl();
     if (!trayReady) {

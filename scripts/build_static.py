@@ -23,7 +23,8 @@ import math
 import re
 import shutil
 import urllib.parse
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
+from urllib.parse import quote
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
@@ -121,6 +122,8 @@ ICONS = {
     "edit": '<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>',
     "flower": '<circle cx="12" cy="6" r="2.6"/><circle cx="17.2" cy="9.8" r="2.6"/><circle cx="15.2" cy="15.9" r="2.6"/><circle cx="8.8" cy="15.9" r="2.6"/><circle cx="6.8" cy="9.8" r="2.6"/>',
     "user": '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.6 3.5-5.5 7-5.5s6.2 1.9 7 5.5"/>',
+    "bookmark": '<path d="M6.5 3.5h11v17l-5.5-3.8-5.5 3.8z"/>',
+    "wand": '<path d="M5 19L15.5 8.5"/><path d="M14 7l3.5 3.5"/><path d="M18.5 3v3M17 4.5h3M7 4v2M6 5h2"/>',
 }
 
 
@@ -1326,6 +1329,9 @@ def head_block(*, title: str, desc: str, canonical: str, css_href: str, jsonld: 
 
 def topbar(root: str) -> str:
     home = f"{root}" if root else "#/"
+    field = f"{root}#field" if root else "#field"
+    launder = f"{root}#launder" if root else "#launder"
+    receipt = f"{root}#receipt" if root else "#receipt"
     quiz = f"{root}#weekly-strip" if root else "#weekly-strip"
     diagnose = f"{root}#diagnose" if root else "#diagnose"
     brands = f"{root}#search" if root else "#search"
@@ -1336,36 +1342,37 @@ def topbar(root: str) -> str:
 
   <header class="topbar">
     <div class="topbar-inner">
-      <a class="brand" href="{home}" aria-label="AI 광고세 연말정산 영수증 홈">
+      <a class="brand" href="{home}" aria-label="AI 현장 판독기 홈">
         <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
-          <rect width="64" height="64" rx="16" fill="#C2401F"></rect>
-          <g fill="#FFF6E8">
+          <rect width="64" height="64" rx="16" fill="#1D4ED8"></rect>
+          <g fill="#F8FAFC">
             <circle cx="32" cy="18" r="8"></circle><circle cx="45" cy="29" r="8"></circle>
             <circle cx="40" cy="46" r="8"></circle><circle cx="24" cy="46" r="8"></circle>
             <circle cx="19" cy="29" r="8"></circle>
           </g>
-          <circle cx="32" cy="33" r="7" fill="#F2B544"></circle>
+          <circle cx="32" cy="33" r="7" fill="#93C5FD"></circle>
         </svg>
         <span class="brand-text">
-          <strong>AI 광고세 연말정산 영수증</strong>
-          <small>AI 추천 광고비 정산 · 광고 0% 지침 · 꽃한소담</small>
+          <strong>AI 현장 판독기</strong>
+          <small>쇼핑몰·블로그 현장 판독 · AI 질문 세탁기 · 꽃한소담</small>
         </span>
       </a>
       <div class="topbar-right">
-        <a class="topbar-link" href="{home}">영수증</a>
+        <a class="topbar-link" href="{field}">현장 판독</a>
+        <a class="topbar-link" href="{launder}">질문 세탁기</a>
+        <a class="topbar-link" href="{receipt}">광고세 영수증</a>
         <a class="topbar-link" href="{diagnose}">30초 진단</a>
-        <a class="topbar-link" href="{quiz}">주간 챌린지</a>
         <a class="topbar-link" href="{brands}">팩트체크</a>
         <a class="topbar-link" href="{insights}">인사이트</a>
         <a class="topbar-link topbar-tray" href="{tray}" aria-label="관심 브랜드 보관함">보관함 <span class="tray-count" id="tray-count" hidden>0</span></a>
         <a class="topbar-link" href="{how}">판단 기준</a>
-        <a class="topbar-link" href="https://www.genrank.com/ko-kr/sources" target="_blank" rel="noopener">GenRank 원본 ↗</a>
         <span class="source-seal" aria-label="출처: GenRank.com">출처: GenRank.com</span>
       </div>
     </div>
     <nav class="topbar-mobile" aria-label="주요 메뉴">
-      <a href="{home}">영수증</a>
-      <a href="{diagnose}">30초 진단</a>
+      <a href="{field}">현장 판독</a>
+      <a href="{launder}">질문 세탁기</a>
+      <a href="{receipt}">광고세 영수증</a>
       <a href="{quiz}">주간 챌린지</a>
       <a href="{brands}">팩트체크</a>
       <a href="{insights}">인사이트</a>
@@ -1380,8 +1387,8 @@ def footer(root: str, data_info: str) -> str:
     return f'''  <footer class="site-footer">
     <div class="footer-inner">
       <div class="footer-brand">
-        <strong>AI 광고세 연말정산 영수증 — 내 AI 추천 믿고 더 낸 광고비 정산</strong>
-        <p>내가 쓰는 AI·월 지출·사는 분야·믿는 정도 4가지만 고르면 GenRank.com의 실제 인용 데이터로 올해 추정 광고 프리미엄을 영수증으로 계산하고, AI 광고 0% 커스텀 지침(.txt)을 만들어 드립니다.<br>GenRank.com이 매주 AI 서비스 6곳에 같은 질문을 하고 모은 답변·인용 데이터를 역추적합니다.</p>
+        <strong>AI 현장 판독기 — 쇼핑몰·블로그 위에서 AI 광고 인용을 바로 판독</strong>
+        <p>책갈피에 올려 둔 북마클릿을 쇼핑몰·블로그·유튜브 페이지에서 한 번 누르면 도메인·브랜드·분야의 AI 인용 위험을 배지로 띄우고, 같은 주제를 광고 0% 질문으로 세탁해 AI에게 다시 묻습니다. GenRank.com이 매주 AI 서비스 6곳에 같은 질문을 하고 모은 답변·인용 데이터를 추적합니다.</p>
       </div>
       <div class="footer-links">
         <a href="https://www.genrank.com/ko-kr" target="_blank" rel="noopener">GenRank.com 홈 ↗</a>
@@ -1624,11 +1631,12 @@ def home_action_section() -> str:
 # ── v5: AI 낚시 판별력 퀴즈 (정적 프리렌더) ──────────────────────────────────
 import quiz_bank as qbank  # noqa: E402  (same directory as this script)
 
-HOME_TITLE = "AI 광고세 연말정산 영수증 — 내 AI 추천 믿고 더 낸 광고비 정산 & 광고 0% 커스텀 지침 | GenRank.com 데이터"
+HOME_TITLE = "AI 현장 판독기 — 쇼핑몰·블로그 위 AI 광고 인용 판독 북마클릿 & AI 질문 세탁기 | GenRank.com 데이터"
 HOME_DESC = (
-    "내가 주로 쓰는 AI·월간 AI 참고 지출·자주 묻고 사는 분야·AI 추천 신뢰도 4가지만 고르면 10초 만에 ‘올해 내가 AI 추천을 믿고 더 낸 추정 광고 프리미엄’과 월별 광고 노출 리스크를 종이 영수증으로 계산합니다. "
-    "GenRank.com API v2 2026-52주 스냅샷의 26개 분야·312개 추천 브랜드·AI 6곳의 실제 인용 유형과 공신력 출처 비중으로 계산하고, 선택한 AI와 약한 분야·상업 도메인을 막아 주는 ‘AI 광고 0% 커스텀 지침(.txt)’ 1클릭 다운로드·복사, "
-    "영수증 공유 링크, 결제 전 점검 .ics 일정을 바로 내려받습니다. 로그인·API 키·설치 없이 시작하고, 30초 답변 자가진단·주간 블라인드스팟 챌린지·브랜드 팩트체크·26개 분야·305개 브랜드별 공신력 출처 리포트까지 이어집니다."
+    "쿠팡·네이버 블로그·유튜브 리뷰를 보다가 책갈피의 ‘AI 현장 판독기’ 북마클릿을 한 번 누르면, 그 페이지의 도메인·브랜드·분야가 AI 6곳에 얼마나 상업적으로 인용되는지 Shadow DOM 배지로 띄웁니다. "
+    "배지 안에서 같은 주제를 상업·후기성 도메인을 -site:로 제외한 ‘광고 0% 질문’으로 세탁해 ChatGPT·Claude·Perplexity에 바로 다시 묻고, 질문 세탁기에서는 어떤 질문이든 같은 변환을 즉시 해 줍니다. "
+    "GenRank.com API v2 2026-W52 스냅샷의 26개 분야·312개 추천 브랜드 자리·AI 6곳의 실제 인용 유형과 공신력 출처 비중으로 판독하며, 첫 화면 시뮬레이터에서 설치 없이 바로 눌러 볼 수 있습니다. "
+    "판독 기록·질문 기록(localStorage), 이번 주 새 1위·상승·하락 브랜드 변화, 매주 새 스냅샷 알림(.ics)을 제공하고, AI 광고세 연말정산 영수증·30초 자가진단·주간 챌린지·브랜드 팩트체크·305개 브랜드 리포트까지 이어집니다."
 )
 CAT_FIELD_MAP = {k: fd["id"] for fd in qbank.FIELD_DEFS if fd["cats"] for k in fd["cats"]}
 
@@ -1915,6 +1923,10 @@ def home_app_html(db, bank) -> str:
     chat_cat = db["categories"]["software-ai"]
     chat_ctx = compute_score(db, chat_cat, "chatgpt-2", baseline)
     return f'''
+    {field_section_static(db)}
+
+    {field_launder_section_static(build_field_index(db))}
+
     {receipt_section_static(db)}
 
     {receipt_discovery_static(db)}
@@ -2506,15 +2518,14 @@ def insights_page(db) -> str:
 # ── og-image.png (1200×630) ──────────────────────────────────────────────────
 def build_og_image(db) -> None:
     W, H = 1200, 630
-    paper = (246, 241, 231)
-    ink = (43, 36, 27)
-    ink2 = (92, 80, 63)
-    accent = (200, 71, 43)
-    gold = (242, 181, 68)
-    green = (31, 107, 74)
+    paper = (250, 249, 245)
+    ink = (17, 24, 39)
+    ink2 = (55, 65, 81)
+    accent = (29, 78, 216)
+    rose = (190, 18, 60)
+    emerald = (4, 120, 87)
+    amber = (180, 83, 9)
     stats = receipt_stats(db)
-    dcalc = receipt_calc(stats, RECEIPT_DEFAULT["ais"], RECEIPT_DEFAULT["spend"], RECEIPT_DEFAULT["cats"], RECEIPT_DEFAULT["trust"])
-    wcat = stats["worst"]
 
     img = Image.new("RGB", (W, H), paper)
     d = ImageDraw.Draw(img)
@@ -2527,86 +2538,94 @@ def build_og_image(db) -> None:
 
     sans = "/usr/share/fonts/pickle-hwp/NotoSansCJKkr-Regular.ttf"
     serif = "/usr/share/fonts/pickle-hwp/NotoSerifCJKkr-Regular.ttf"
-    f_title = font(serif, 50)
-    f_title2 = font(serif, 38)
-    f_brand = font(serif, 25)
-    f_sub = font(sans, 20)
+    f_title = font(sans, 54)
+    f_title2 = font(sans, 40)
+    f_brand = font(sans, 26)
+    f_sub = font(sans, 21)
     f_small = font(sans, 17)
     f_chip = font(sans, 18)
     f_url = font(sans, 18)
-    f_rc_label = font(sans, 16)
-    f_rc_total = font(serif, 38)
-    f_rc_mono = font(sans, 17)
+    f_lab = font(sans, 14)
+    f_bhost = font(sans, 24)
+    f_bline = font(sans, 15)
+    f_bname = font(sans, 17)
+    f_bmeta = font(sans, 13)
 
-    d.rounded_rectangle([24, 24, W - 24, H - 24], radius=28, outline=(222, 211, 192), width=2)
-    d.rounded_rectangle([24, 24, 42, H - 24], radius=10, fill=accent)
+    d.rounded_rectangle([24, 24, W - 24, H - 24], radius=28, outline=(229, 231, 235), width=2)
+    d.rounded_rectangle([24, 24, 44, H - 24], radius=10, fill=accent)
 
-    bx, by = 92, 84
+    bx, by = 100, 86
     d.rounded_rectangle([bx - 32, by - 32, bx + 32, by + 32], radius=14, fill=accent)
     for dx, dy in [(0, -16), (16, -5), (11, 14), (-11, 14), (-16, -5)]:
-        d.ellipse([bx + dx - 7, by + dy - 7, bx + dx + 7, by + dy + 7], fill=(255, 246, 232))
-    d.ellipse([bx - 7, by - 7, bx + 7, by + 7], fill=gold)
-    d.text((bx + 48, by - 28), "AI 광고세 연말정산 영수증", font=f_brand, fill=ink)
-    d.text((bx + 48, by + 5), "GenRank.com 개발 공모전 2027 · 꽃한소담", font=f_small, fill=ink2)
+        d.ellipse([bx + dx - 7, by + dy - 7, bx + dx + 7, by + dy + 7], fill=(248, 250, 252))
+    d.ellipse([bx - 7, by - 7, bx + 7, by + 7], fill=(147, 197, 253))
+    d.text((bx + 48, by - 28), "AI 현장 판독기", font=f_brand, fill=ink)
+    d.text((bx + 48, by + 6), "GenRank.com 개발 공모전 2027 · 꽃한소담", font=f_small, fill=ink2)
 
-    d.text((92, 150), "AI 광고세 연말정산 영수증", font=f_title, fill=ink)
-    d.text((92, 218), "내 AI 추천 믿고 더 낸 광고비 정산", font=f_title2, fill=accent)
-    d.text((94, 286), "4가지만 고르면 10초, 올해 추정 광고 프리미엄 계산", font=f_sub, fill=ink2)
-    d.text((94, 318), "GenRank.com 실측 인용 · AI 광고 0% 커스텀 지침(.txt)", font=f_sub, fill=ink2)
+    d.text((92, 152), "보는 페이지 위에서,", font=f_title, fill=ink)
+    d.text((92, 220), "AI 추천의 광고를 바로 판독", font=f_title2, fill=accent)
+    d.text((94, 292), "북마클릿 한 번 → 페이지 위 배지 · 광고 0% 질문 세탁", font=f_sub, fill=ink2)
+    d.text((94, 324), "GenRank.com 실측 2026-W52 · 26개 분야 · 312개 추천 브랜드 자리", font=f_sub, fill=ink2)
 
-    # receipt mock (right)
-    rx0, ry0, rx1, ry1 = 806, 58, 1150, 540
-    d.rounded_rectangle([rx0, ry0, rx1, ry1], radius=8, fill=(253, 249, 240), outline=(210, 198, 176), width=2)
-    yy = ry0 + 16
-    x = rx0
-    while x < rx1:
-        d.rectangle([x, ry1 - 8, min(x + 8, rx1), ry1], fill=(210, 198, 176))
-        x += 16
-    d.text((rx0 + 20, yy), "AI 광고세 연말정산 영수증", font=f_rc_label, fill=ink)
+    # badge mock (right)
+    rx0, ry0, rx1, ry1 = 766, 58, 1150, 548
+    d.rounded_rectangle([rx0, ry0, rx1, ry1], radius=16, fill=(255, 255, 255), outline=(229, 231, 235), width=2)
+    d.rounded_rectangle([rx0, ry0, rx1, ry0 + 46], radius=16, fill=ink)
+    d.rounded_rectangle([rx0, ry0 + 30, rx1, ry0 + 46], radius=0, fill=ink)
+    d.rounded_rectangle([rx0 + 16, ry0 + 12, rx0 + 40, ry0 + 36], radius=6, fill=accent)
+    d.text((rx0 + 22, ry0 + 14), "AI", font=f_lab, fill=(255, 255, 255))
+    d.text((rx0 + 48, ry0 + 12), "AI 현장 판독기", font=f_bname, fill=(249, 250, 251))
+    d.text((rx1 - 18, ry0 + 14), "2026-W52 · 매주 갱신", font=f_bmeta, fill=(191, 219, 254), anchor="ra")
+    yy = ry0 + 62
+    d.text((rx0 + 18, yy), "지금 보고 있는 도메인", font=f_lab, fill=(107, 114, 128)); yy += 22
+    d.rounded_rectangle([rx0 + 18, yy, rx0 + 140, yy + 26], radius=13, fill=(255, 241, 242), outline=(254, 205, 211))
+    d.text((rx0 + 28, yy + 4), "상업·후기성 출처", font=f_bmeta, fill=rose)
     yy += 34
-    d.line([rx0 + 18, yy, rx1 - 18, yy], fill=(160, 148, 128), width=2)
-    yy += 14
-    d.text((rx0 + 20, yy), "ChatGPT · 월 700,000원", font=f_rc_mono, fill=ink2)
-    yy += 27
-    d.text((rx0 + 20, yy), "뷰티 및 퍼스널케어 · 2~3개 비교", font=f_rc_mono, fill=ink2)
-    yy += 30
-    d.line([rx0 + 18, yy, rx1 - 18, yy], fill=(160, 148, 128), width=2)
-    yy += 18
-    d.text((rx0 + 20, yy), "광고 노출 위험 R", font=f_rc_label, fill=ink2)
-    d.text((rx1 - 20, yy), rc_pct1(dcalc["R"]), font=f_rc_mono, fill=ink, anchor="ra")
-    yy += 26
-    d.text((rx0 + 20, yy), "상업·비공신력 인용 비중", font=f_rc_label, fill=ink2)
-    d.text((rx1 - 20, yy), rc_pct1(dcalc["cats"][0]["ai"][0]["share"]), font=f_rc_mono, fill=ink, anchor="ra")
-    yy += 28
-    d.line([rx0 + 18, yy, rx1 - 18, yy], fill=(160, 148, 128), width=2)
-    yy += 16
-    d.text((rx0 + 20, yy), "올해 추정 광고 프리미엄", font=f_rc_label, fill=ink2)
-    yy += 28
-    d.text((rx0 + 20, yy), rc_krw(dcalc["premiumYear"]), font=f_rc_total, fill=accent)
-    yy += 62
-    d.text((rx0 + 20, yy), f"월 노출 리스크 {rc_krw(dcalc['exposureMonth'])}/월", font=f_rc_label, fill=ink2)
-    yy += 26
-    d.text((rx0 + 20, yy), "자체 추정 산식 · GenRank 공식 지표 아님", font=f_rc_label, fill=ink2)
+    d.text((rx0 + 18, yy), "blog.naver.com", font=f_bhost, fill=ink); yy += 32
+    d.text((rx0 + 18, yy), "포털·블로그 · 26개 분야 AI 인용 786건 · 상업 인용 1위", font=f_bmeta, fill=ink2); yy += 28
+    d.line([rx0 + 18, yy, rx1 - 18, yy], fill=(229, 231, 235), width=1); yy += 14
+    d.text((rx0 + 18, yy), "이 페이지에서 감지된 브랜드 3", font=f_lab, fill=(107, 114, 128)); yy += 24
+    for name, pill, col, bg in [("Aestura", "근거 탄탄", emerald, (236, 253, 245)), ("라운드랩", "교차 확인 필요", amber, (255, 251, 235))]:
+        d.rounded_rectangle([rx0 + 18, yy, rx1 - 18, yy + 48], radius=10, fill=(250, 250, 248), outline=(229, 231, 235))
+        d.text((rx0 + 30, yy + 8), name, font=f_bname, fill=ink)
+        tw = int(d.textlength(pill, font=f_bmeta))
+        d.rounded_rectangle([rx1 - 30 - tw - 16, yy + 8, rx1 - 30, yy + 30], radius=11, fill=bg, outline=col)
+        d.text((rx1 - 38 - tw, yy + 11), pill, font=f_bmeta, fill=col)
+        d.text((rx0 + 30, yy + 30), "공신력 출처 비중 실측 · 최다 인용 도메인 표시", font=f_bmeta, fill=ink2)
+        yy += 54
+    yy += 6
+    d.line([rx0 + 18, yy, rx1 - 18, yy], fill=(229, 231, 235), width=1); yy += 12
+    d.text((rx0 + 18, yy), "이 주제, 광고 0% 질문으로 다시 묻기", font=f_lab, fill=(107, 114, 128)); yy += 22
+    d.rounded_rectangle([rx0 + 18, yy, rx1 - 18, yy + 46], radius=8, fill=(248, 250, 252), outline=(229, 231, 235))
+    d.text((rx0 + 28, yy + 8), "-site:blog.naver.com -site:glowpick.com …", font=f_bmeta, fill=(31, 41, 55))
+    d.text((rx0 + 28, yy + 24), "공신력 출처 우선 · [근거 취약] 표시 강제", font=f_bmeta, fill=(31, 41, 55))
+    yy += 52
+    d.rounded_rectangle([rx0 + 18, yy, rx0 + 100, yy + 28], radius=8, fill=accent)
+    d.text((rx0 + 30, yy + 6), "질문 복사", font=f_bmeta, fill=(255, 255, 255))
+    for i, nm in enumerate(["ChatGPT", "Claude", "Perplexity"]):
+        x0 = rx0 + 108 + i * 84
+        d.rounded_rectangle([x0, yy, x0 + 78, yy + 28], radius=8, fill=(255, 255, 255), outline=(203, 213, 225))
+        d.text((x0 + 8, yy + 6), nm, font=f_bmeta, fill=ink)
 
     chips = [
-        ("추정 광고 프리미엄 1클릭 계산", accent),
+        ("북마클릿 3초 설치 · 시뮬레이터", accent),
+        (f"blog.naver.com {stats['topDomain']['count']}건 1위", rose),
+        ("광고 0% 질문 세탁기", emerald),
         (f"공신력 10% 미만 브랜드 {stats['lowRows']}/{stats['brandRows']}", ink),
-        ("AI 광고 0% 커스텀 지침(.txt)", green),
-        (f"가장 심한 함정 {wcat['name']} {wcat['lowCount']}/12", ink),
     ]
-    x, y = 94, 392
+    x, y = 94, 398
     for label, col in chips:
         tw = d.textlength(label, font=f_chip)
         w = int(tw + 28)
         if x + w > rx0 - 24:
             x = 94
             y += 52
-        d.rounded_rectangle([x, y, x + w, y + 40], radius=12, fill=(255, 250, 242), outline=col, width=2)
+        d.rounded_rectangle([x, y, x + w, y + 40], radius=12, fill=(255, 255, 255), outline=col, width=2)
         d.text((x + 14, y + 8), label, font=f_chip, fill=col)
         x += w + 12
 
-    d.line([94, 548, W - 94, 548], fill=(222, 211, 192), width=2)
-    d.text((94, 566), "출처: GenRank.com · API v2 · 2026-52주", font=f_url, fill=ink2)
+    d.line([94, 548, W - 94, 548], fill=(229, 231, 235), width=2)
+    d.text((94, 566), "출처: GenRank.com · API v2 · 2026-W52", font=f_url, fill=ink2)
     url = "leeminkey-ui.github.io/genrank-trust-checker/"
     d.text((W - 94, 566), url, font=f_url, fill=accent, anchor="ra")
 
@@ -3171,12 +3190,11 @@ def receipt_section_static(db) -> str:
     stats = receipt_stats(db)
     state = RECEIPT_DEFAULT
     calc = receipt_calc(stats, state["ais"], state["spend"], state["cats"], state["trust"])
-    return f'''    {receipt_tabs_html()}
-    <section class="section receipt-hero" id="receipt" aria-label="AI 광고세 연말정산 영수증">
+    return f'''    <section class="section receipt-hero" id="receipt" aria-label="AI 광고세 연말정산 영수증">
       <div id="rc-shared-banner" class="rc-shared-banner" hidden role="status" aria-live="polite"></div>
       <div class="receipt-head">
         <span class="eyebrow">GenRank.com API v2 · 2026-52주 · 2026년 12월 20일 측정 · 실제 인용 데이터</span>
-        <h1 class="receipt-h1">AI 광고세 <em>연말정산 영수증</em></h1>
+        <h2 class="receipt-h1">AI 광고세 <em>연말정산 영수증</em></h2>
         <p class="hero-sub">내가 쓰는 AI · 월 지출 · 사는 분야 · 믿는 정도, <b>4가지만 고르면 10초</b> 만에 <b>“올해 내가 AI 추천을 믿고 더 낸 추정 광고 프리미엄”</b>을 종이 영수증처럼 계산해 드립니다. 로그인·API 키·설치 없이 지금 바로.</p>
       </div>
       <div class="rc-app" id="rc-app">
@@ -3249,6 +3267,688 @@ def receipt_discovery_static(db) -> str:
         </table>
       </div>
       <p class="source-note">출처: GenRank.com · 상업·비공신력 출처 = 포털·블로그, SNS·영상, 커뮤니티, 쇼핑몰, 리뷰·중개 유형 인용 · 공신력 출처 = 공공, 언론, 참고자료, 공식 홈페이지 · 브랜드 비중은 26개 분야 상위 12개 브랜드(총 312개 자리, 고유 305개) 기준입니다.</p>
+    </section>'''
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# v8: 쇼핑몰·블로그 현장 판독 북마클릿 + AI 질문 세탁기
+#   data/field_index.json (북마클릿이 불러오는 경량 인덱스)
+#   data/bookmarklet_url.js / data/bookmarklet_src.txt (북마클릿 코드)
+# ═══════════════════════════════════════════════════════════════════════════
+FIELD_URL = BASE_URL + "data/field_index.json"
+FIELD_HOME = BASE_URL
+FIELD_BUILD_DATE = date.today()
+FIELD_WEEK_LABEL = "2026-W52"
+
+FIELD_KEYWORDS = {
+    "services-restaurant-brands": ["치킨", "햄버거", "버거", "떡볶이", "프랜차이즈", "피자", "족발", "배달", "패스트푸드", "외식", "마라탕"],
+    "places-cafes": ["카페", "베이커리", "빵집", "디저트", "커피숍", "제과", "케이크", "마카롱", "브런치", "빵"],
+    "products-food-coffee": ["커피", "원두", "캡슐커피", "에스프레소", "아메리카노", "커피머신", "드립백", "콜드브루", "라떼"],
+    "services-financial-banks": ["은행", "예금", "적금", "금리", "파킹통장", "통장", "대출", "계좌", "카카오뱅크", "토스뱅크"],
+    "services-financial-creditcards": ["신용카드", "체크카드", "트래블카드", "카드 혜택", "카드 발급", "카드 추천", "연회비", "캐시백"],
+    "services-financial-insurance": ["보험", "자동차보험", "암보험", "실손", "어린이보험", "보험사", "보험료", "보장"],
+    "software-ai": ["AI", "인공지능", "챗봇", "자동화", "워크플로", "이미지 생성", "음성 생성", "프롬프트", "노코드", "생성형"],
+    "services-telecom-mobile": ["통신사", "요금제", "알뜰폰", "eSIM", "휴대폰 요금", "SKT", "LG유플러스", "멤버십", "통신"],
+    "software-ecommerce": ["쇼핑몰", "이커머스", "POS", "중고거래", "쇼핑몰 솔루션", "아임웹", "카페24", "오픈마켓", "스토어"],
+    "content-tv": ["넷플릭스", "티빙", "스트리밍", "OTT", "드라마", "시리즈", "예능", "웨이브", "디즈니플러스", "영화 추천"],
+    "products-beauty": ["수분크림", "스킨케어", "화장품", "뷰티", "세럼", "토너", "로션", "선크림", "썬크림", "샴푸", "향수", "메이크업",
+                         "쿠션", "립", "클렌저", "에센스", "아이크림", "마스크팩", "앰플", "미스트", "파운데이션", "컨실러", "블러셔",
+                         "립스틱", "틴트", "헤어", "바디", "핸드크림", "더마", "여드름", "주름", "미백", "모공", "보습", "각질", "탄력",
+                         "피부", "퍼스널케어", "네일", "제모", "면도", "드라이기", "고데기", "크림"],
+    "products-health-vitamins": ["유산균", "오메가3", "비타민", "영양제", "종합비타민", "프로바이오틱스", "콜라겐", "마그네슘", "아연", "홍삼",
+                                 "정관장", "루테인", "밀크씨슬", "건강기능식품"],
+    "products-home-vacuums": ["청소기", "로봇청소기", "무선청소기", "물걸레", "흡입력", "핸디청소기", "다이슨", "로보락", "올인원 청소기"],
+    "products-home-mattresses": ["매트리스", "침대", "토퍼", "베개", "침구", "시몬스", "템퍼", "에이스침대"],
+    "products-home-water-purifiers": ["정수기", "얼음정수기", "직수", "렌탈", "정수기 렌탈", "코웨이", "SK매직", "청호나이스"],
+    "products-pets-dog-food": ["강아지", "강아지 사료", "강아지 간식", "애견", "눈물자국", "견주", "퍼피", "반려견"],
+    "products-pets-cat-food": ["고양이", "고양이 사료", "고양이 간식", "고양이 모래", "냥이", "반려묘", "캣푸드"],
+    "places-accommodations": ["호텔", "숙소", "호캉스", "풀빌라", "리조트", "펜션", "숙박", "애견동반 숙소", "모텔", "게스트하우스"],
+    "services-travel-booking": ["항공권", "여행사", "예약 앱", "아고다", "스카이스캐너", "여기어때", "패키지여행", "야놀자", "트립닷컴", "숙박예약"],
+    "services-fitness-gyms": ["헬스장", "헬스", "PT", "퍼스널트레이닝", "필라테스", "요가", "크로스핏", "운동", "회원권"],
+    "services-health-checkup": ["건강검진", "검진", "검진센터", "위내시경", "대장내시경", "종합검진", "국가검진", "문진"],
+    "services-health-dental": ["치과", "사랑니", "발치", "임플란트", "교정", "충치", "치과대학병원", "스케일링", "신경치료", "치아"],
+    "places-study-cafes": ["스터디카페", "독서실", "스터디룸", "공부방", "수험생", "열람실", "자습"],
+    "services-auto-repair": ["정비소", "자동차 정비", "엔진오일", "타이어", "카센터", "블루핸즈", "공임나라", "서비스센터", "판금", "도색", "정비"],
+    "products-electronics-computers": ["노트북", "컴퓨터", "데스크탑", "게이밍 노트북", "맥북", "그램", "씽크패드", "모니터", "SSD"],
+    "products-electronics-phones": ["스마트폰", "휴대폰", "아이폰", "갤럭시", "태블릿", "아이패드", "핸드폰", "스마트워치"],
+}
+
+FIELD_AUTH_HINTS = {
+    "products-beauty": ["식품의약품안전처 화장품 성분·기능성 정보", "브랜드 공식 홈페이지 성분표", "한국소비자원"],
+    "products-health-vitamins": ["식품의약품안전처 건강기능식품 인정 정보", "브랜드 공식 홈페이지", "한국소비자원"],
+    "services-financial-banks": ["금융감독원·은행연합회 금리 공시", "각 은행 공식 약관·금리표", "금융소비자보호 정보"],
+    "services-financial-creditcards": ["각 카드사 공식 상품 안내·약관", "여신금융협회", "금융감독원"],
+    "services-financial-insurance": ["각 보험사 공식 약관·보험료", "금융감독원·보험개발원", "소비자24"],
+    "products-home-water-purifiers": ["브랜드 공식 렌탈 약관·요금", "한국소비자원", "전자제품안전정보"],
+    "services-health-checkup": ["건강보험공단 국가검진 안내", "각 검진센터 공식 홈페이지", "보건복지부"],
+    "services-health-dental": ["건강보험심사평가원 병원 평가", "각 치과 공식 홈페이지", "보건복지부"],
+    "places-accommodations": ["각 호텔·리조트 공식 요금·약관", "한국관광공사", "소비자24"],
+    "services-travel-booking": ["각 예약사 공식 요금·약관", "한국소비자원", "국토교통부"],
+    "services-auto-repair": ["제조사 공식 서비스센터·정비 안내", "자동차리콜센터", "한국소비자원"],
+    "products-home-vacuums": ["브랜드 공식 홈페이지 스펙·보증", "한국소비자원", "전자제품안전정보"],
+    "products-home-mattresses": ["브랜드 공식 홈페이지 소재·보증", "한국소비자원"],
+    "products-electronics-computers": ["제조사 공식 홈페이지 스펙·보증", "한국소비자원"],
+    "products-electronics-phones": ["제조사 공식 홈페이지 스펙·보증", "한국소비자원"],
+    "products-pets-dog-food": ["농림축산검역본부 사료 정보", "브랜드 공식 홈페이지", "한국소비자원"],
+    "products-pets-cat-food": ["농림축산검역본부 사료 정보", "브랜드 공식 홈페이지", "한국소비자원"],
+    "software-ai": ["각 서비스 공식 요금·약관·문서", "개인정보보호위원회", "공개 벤치마크·학술자료"],
+}
+FIELD_AUTH_DEFAULT = ["브랜드 공식 홈페이지", "공공기관·공공데이터", "언론 보도", "백과·학술자료"]
+
+
+def field_next_update(today=None) -> str:
+    d = (today or FIELD_BUILD_DATE) + timedelta(days=1)
+    while d.weekday() != 6:  # next Sunday (week start)
+        d += timedelta(days=1)
+    return (d + timedelta(days=2)).isoformat()  # edition ready Tue
+
+
+def field_week_label(week_start: str) -> str:
+    y, n = week_no(week_start).split("-")
+    return f"{y}-W{n}"
+
+
+def field_samples() -> list:
+    return [
+        {
+            "id": "blog", "label": "네이버 블로그 수분크림 후기",
+            "host": "blog.naver.com",
+            "url": "https://blog.naver.com/skinlab_note/224518901234",
+            "title": "[협찬] 수분크림 3종 솔직 비교 — 일리윤 · 라운드랩 · 토리든",
+            "question": "수분크림 추천해줘. 협찬 후기 말고 성분 근거로.",
+            "body": [
+                "환절기마다 당겨서 수분크림을 갈아타는 중이에요. 이번에 써 본 3종을 솔직하게 비교해 봅니다. 첫 번째는 일리윤 히알루론 모이스춰 수분크림, 두 번째는 라운드랩 1025 독도 토너와 크림 조합, 세 번째는 토리든 다이브인 세럼과 크림이에요.",
+                "보습력은 일리윤이 가장 무난했고, 토리든은 세럼이 끈적임 없이 흡수돼서 아침 메이크업 전에 좋았어요. 라운드랩은 토너가 수분 진정용으로 쓰기 편했습니다. Aestura 아토베리어365 크림도 써 봤는데 가격대가 좀 있어요.",
+                "제품을 고를 때는 글로우픽 랭킹과 화해 성분표를 참고했어요. 쿠팡 로켓배송 최저가도 함께 적어 두었으니 구매 전에 비교해 보세요. 사용한 제품 리스트는 아래에 정리했습니다.",
+            ],
+        },
+        {
+            "id": "shop", "label": "쿠팡·올리브영 상품 페이지",
+            "host": "www.oliveyoung.co.kr",
+            "url": "https://www.oliveyoung.co.kr/store/goods/getGoodsDetail.do?goodNo=A000000219657",
+            "title": "라운드랩 1025 독도 토너 200ml 기획 — 올리브영 베스트 스킨케어",
+            "question": "독도 토너 요즘 가성비 어떤지 알려줘.",
+            "body": [
+                "올리브영 스킨케어 베스트셀러 라운드랩 1025 독도 토너 200ml 기획 세트입니다. 쿠팡 실시간 최저가와 비교해 만족도 4.9점, 리뷰 12,482개를 기록한 인기 화장품이에요.",
+                "함께 많이 사는 상품으로는 토리든 다이브인 세럼, 일리윤 세라마이드 아토 로션, Aestura 아토베리어 크림이 있습니다. 수분 진정 토너로 검색량이 많은 제품이고, 오늘의 특가와 쿠폰 할인이 적용됩니다.",
+            ],
+        },
+        {
+            "id": "yt", "label": "유튜브 리뷰 요약 글",
+            "host": "www.youtube.com",
+            "url": "https://www.youtube.com/watch?v=genrank-demo-water",
+            "title": "[광고] 2026 정수기 렌탈 완전 비교 — 코웨이 · SK매직 · 청호나이스",
+            "question": "정수기 렌탈 추천해줘. 광고 말고 약관 기준으로.",
+            "body": [
+                "오늘은 정수기 렌탈 추천 순위를 정리해 봅니다. 코웨이 아이콘 정수기, SK매직 초소형 직수 정수기, 청호나이스 얼음정수기를 직접 써 보고 비교했어요. 렌탈료와 관리 주기까지 표로 정리했습니다.",
+                "영상에 소개한 제품은 모두 제휴 링크를 통해 구매할 수 있고, 얼음정수기 추천 순위는 쿠팡 랭킹을 참고했습니다. 정수기 브랜드 순위는 렌탈 기간과 위약금을 꼭 확인하세요.",
+            ],
+        },
+    ]
+
+
+FIELD_INDEX_CACHE = None
+
+
+def build_field_index(db, baseline=None) -> dict:
+    global FIELD_INDEX_CACHE
+    if FIELD_INDEX_CACHE is not None:
+        return FIELD_INDEX_CACHE
+    if baseline is None:
+        baseline = baseline_quality(db)
+    stats = receipt_stats(db, baseline)
+    meta = db["meta"]
+    week_start = meta["week_start"]
+
+    # 26개 분야 상위 인용 도메인 합산
+    dom_agg = {}
+    for key in RECEIPT_CATS:
+        cat = db["categories"][key]
+        for d in (cat.get("citations", {}).get("domains") or []):
+            name = d.get("domain")
+            if not name:
+                continue
+            a = dom_agg.setdefault(name, {"t": d.get("type") or "other", "r": 0, "c": 0})
+            a["r"] += d.get("responses") or 0
+            a["c"] += 1
+    dom_sorted_all = sorted(dom_agg.items(), key=lambda kv: (-kv[1]["r"], kv[0]))
+    comm_rank = 0
+    for i, (name, v) in enumerate(dom_sorted_all, 1):
+        v["rk"] = i
+        if v["t"] in COMM_TYPES:
+            comm_rank += 1
+            v["crk"] = comm_rank
+        else:
+            v["crk"] = None
+    domains = {k: v for k, v in dom_sorted_all}
+
+    # 브랜드 공식 홈페이지
+    official = {}
+    for key in RECEIPT_CATS:
+        cat = db["categories"][key]
+        for r in sorted_matrix(cat):
+            b = (cat.get("brands") or {}).get(r["slug"]) or {}
+            site = str(b.get("website") or "").strip().lower()
+            if not site:
+                continue
+            site = site.replace("https://", "").replace("http://", "").split("/")[0]
+            if site.startswith("www."):
+                site = site[4:]
+            if site and site not in official:
+                official[site] = {"name": r["name"], "slug": r["slug"], "key": key}
+
+    models = stats["models"]
+    categories = {}
+    brands_flat = []
+    for key in RECEIPT_CATS:
+        c = stats["cats"][key]
+        cat = db["categories"][key]
+        m_shares = [m["share"] for m in c["models"]]
+        comm_share = sum(m_shares) / len(m_shares) if m_shares else 0.0
+        hi = max(range(len(models)), key=lambda i: (c["models"][i]["share"], -i))
+        lo = min(range(len(models)), key=lambda i: (c["models"][i]["share"], i))
+        max_ai = {"name": models[hi]["name"], "share": c["models"][hi]["share"],
+                  "comm": c["models"][hi]["comm"], "total": c["models"][hi]["total"]}
+        min_ai = {"name": models[lo]["name"], "share": c["models"][lo]["share"],
+                  "comm": c["models"][lo]["comm"], "total": c["models"][lo]["total"]}
+        cd = c["commDomains"]
+        exclude = [d["domain"] for d in cd][:8]
+        brands = []
+        for b in c["brands"]:
+            bsite = ""
+            bb = (cat.get("brands") or {}).get(b["slug"]) or {}
+            bsite = str(bb.get("website") or "").strip().lower().replace("https://", "").replace("http://", "").split("/")[0]
+            brands.append({
+                "slug": b["slug"], "name": b["name"], "rank": b["rank"], "auth": round(b["auth"], 4),
+                "score": b["score"], "level": b["level"], "td": b["topDomain"], "t1": round(b["top1"], 4),
+                "site": bsite,
+            })
+            brands_flat.append({
+                "s": b["slug"], "n": b["name"], "c": key, "r": b["rank"], "a": round(b["auth"], 4),
+                "sc": b["score"], "l": b["level"], "td": b["topDomain"], "t1": round(b["top1"], 4),
+            })
+        cats_total = sum(m["total"] for m in c["models"])
+        cats_comm = sum(m["comm"] for m in c["models"])
+        categories[key] = {
+            "key": key, "name": cat["name"], "group": cat.get("group") or "",
+            "tagline": cat.get("tagline") or "",
+            "genrank": genrank_cat(key),
+            "commShare": round(comm_share, 4),
+            "commAll": {"comm": cats_comm, "total": cats_total, "share": round((cats_comm / cats_total) if cats_total else 0, 4)},
+            "maxAi": max_ai, "minAi": min_ai,
+            "avgAuth": round(c["avgAuth"], 4), "lowCount": c["lowCount"], "lowShare": round(c["lowShare"], 4),
+            "exclude": exclude,
+            "domains": [{"d": d["domain"], "t": d["type"], "r": d["responses"]} for d in cd],
+            "brands": brands,
+            "keywords": FIELD_KEYWORDS.get(key, []),
+            "authHints": FIELD_AUTH_HINTS.get(key, FIELD_AUTH_DEFAULT),
+            "queries": [q.get("text", "") for q in (cat.get("questions") or [])[:4] if q.get("text")],
+        }
+
+    # 이번 주 변화 (지난주 대비)
+    new_first, risers, fallers = [], [], []
+    for key in RECEIPT_CATS:
+        cat = db["categories"][key]
+        cname = cat["name"]
+        for r in cat["rankings"]:
+            prev = r.get("prev")
+            if prev is None:
+                continue
+            if r["rank"] == 1 and prev != 1:
+                new_first.append({"key": key, "cat": cname, "name": r["name"], "slug": r["slug"], "rank": 1, "prev": prev})
+            if r["rank"] <= 12 and prev <= 12:
+                diff = prev - r["rank"]
+                if diff >= 2:
+                    risers.append({"key": key, "cat": cname, "name": r["name"], "slug": r["slug"], "rank": r["rank"], "prev": prev, "diff": diff})
+                if diff <= -2:
+                    fallers.append({"key": key, "cat": cname, "name": r["name"], "slug": r["slug"], "rank": r["rank"], "prev": prev, "diff": diff})
+    risers.sort(key=lambda x: (-x["diff"], x["key"], x["name"]))
+    fallers.sort(key=lambda x: (x["diff"], x["key"], x["name"]))
+    new_first.sort(key=lambda x: (x["key"], x["name"]))
+
+    top_comm = [k for k, v in dom_sorted_all if v["t"] in COMM_TYPES][:8]
+    overall_models = [{"name": o["name"], "share": round(o["share"], 4), "comm": o["comm"], "total": o["total"]} for o in stats["overallSorted"]]
+    next_update = field_next_update()
+    week_label = field_week_label(week_start)
+
+    idx = {
+        "meta": {
+            "source": "GenRank.com", "notice": "출처: GenRank.com", "app": "AI 현장 판독기",
+            "week": week_no(week_start), "weekLabel": week_label, "weekStart": week_start,
+            "measured": ko_date(week_start), "generatedAt": meta["generated_at"],
+            "methodology": meta["methodology_version"], "updated": FIELD_BUILD_DATE.isoformat(),
+            "nextUpdate": next_update,
+            "home": FIELD_HOME, "site": SITE, "dataUrl": FIELD_URL,
+            "cats": len(RECEIPT_CATS), "brandSlots": len(brands_flat), "brands": len({b["s"] for b in brands_flat}),
+            "totalCit": stats["totalCit"], "totalComm": stats["totalComm"], "lowRows": stats["lowRows"],
+        },
+        "typeLabels": {k: v["label"] for k, v in TYPE_META.items()},
+        "commTypes": list(COMM_TYPES),
+        "models": overall_models,
+        "domains": domains,
+        "topExclude": top_comm,
+        "officialHosts": official,
+        "categories": categories,
+        "brandsFlat": brands_flat,
+        "weekChanges": {"newFirst": new_first, "risers": risers[:5], "fallers": fallers[:5]},
+        "samples": field_samples(),
+    }
+    FIELD_INDEX_CACHE = idx
+    return idx
+
+
+def write_field_assets(idx=None) -> str:
+    """field_index.json + bookmarklet_url.js + bookmarklet_src.txt 를 쓰고 bookmarklet URL을 돌려준다."""
+    if idx is None:
+        idx = FIELD_INDEX_CACHE
+    out = ROOT / "data" / "field_index.json"
+    out.write_text(json.dumps(idx, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    src = (ROOT / "scripts" / "bookmarklet_src.js").read_text(encoding="utf-8")
+    css = (ROOT / "scripts" / "field_badge.css").read_text(encoding="utf-8")
+    code = src.replace("__FIELD_INDEX_URL__", FIELD_URL).replace('"__FSB_CSS__"', json.dumps(css, ensure_ascii=False))
+    url = "javascript:" + urllib.parse.quote(code, safe="")
+    (ROOT / "data" / "bookmarklet_url.js").write_text(
+        "window.__GENRANK_BOOKMARKLET__ = " + json.dumps(url, ensure_ascii=False) + ";\n"
+        "window.__GENRANK_FIELD_INDEX_URL__ = " + json.dumps(FIELD_URL) + ";\n", encoding="utf-8")
+    (ROOT / "data" / "bookmarklet_src.txt").write_text(code, encoding="utf-8")
+    print(f"✓ data/field_index.json ({out.stat().st_size:,} bytes) · bookmarklet URL {len(url):,} chars")
+    return url
+
+
+# ── v8 detection / prompt (mirror of bookmarklet_src.js & app.js) ────────────
+def field_prompt(idx, raw, cat_key) -> str:
+    q = re.sub(r"\s+", " ", str(raw or "")).strip() or "이 주제 추천해줘"
+    cat = idx["categories"].get(cat_key) if cat_key else None
+    W = idx["meta"]["weekLabel"]
+    out = []
+    if cat:
+        ex = cat["exclude"][:8]
+        out.append(f"[광고 0% 질문 · GenRank {W} 기준 · {cat['name']}]")
+        out.append(f"질문: {q}")
+        out.append("")
+        out.append("아래 조건을 지켜서 답해 줘.")
+        out.append(
+            f"1. 이 질문은 '{cat['name']}' 분야야. AI 6곳이 이 분야에서 인용한 출처 중 상업·비공신력(포털·블로그·SNS·커뮤니티·쇼핑몰·리뷰/중개) 비중은 평균 "
+            f"{rc_pct1(cat['commShare'])}이고, {cat['maxAi']['name']}은 {rc_pct1(cat['maxAi']['share'])}"
+            f"({cat['maxAi']['comm']}/{cat['maxAi']['total']}건)까지 올라가. 상위 12개 추천 브랜드 중 {cat['lowCount']}곳은 공신력 출처가 10% 미만이야.")
+        if ex:
+            out.append("2. 아래 상업·후기성 도메인은 검색·인용에서 제외해: " + " ".join("-site:" + d for d in ex))
+        out.append(
+            f"3. 근거는 {', '.join(cat['authHints'][:3])} 같은 공신력 출처에서 먼저 확인해. 블로그·카페·SNS·쇼핑몰·리뷰/중개 글은 참고로만 쓰고 핵심 근거로 세지 마.")
+        low = [b["name"] for b in cat["brands"] if b["auth"] < 0.10][:4]
+        out.append("4. 브랜드를 추천할 때마다 '공신력 출처 비중'을 적고, 10% 미만이면 이름 옆에 [근거 취약]이라고 표시해."
+                   + (f" 특히 {', '.join(low)} 등은 근거를 더 확인해." if low else ""))
+        out.append("5. 후보는 3개 이하로 좁히고, 각 후보마다 (1) 공식 홈페이지·공공데이터에서 확인한 사실과 확인 날짜 (2) 공신력 출처 링크 (3) 단점 1개를 적어 줘. 출처가 부족하면 '근거 부족'이라고 말해.")
+        out.append("6. 결제·예약 전에 내가 직접 확인할 질문 3개와 공식 확인 방법을 마지막에 붙여 줘.")
+        out.append(f"(출처: GenRank.com API v2 · {W} · {idx['meta']['weekStart']} 측정)")
+    else:
+        ex = idx["topExclude"][:8]
+        out.append(f"[광고 0% 질문 · GenRank {W} 기준]")
+        out.append(f"질문: {q}")
+        out.append("")
+        out.append("아래 조건을 지켜서 답해 줘.")
+        out.append("1. 아래 상업·후기성 도메인은 검색·인용에서 제외해: " + " ".join("-site:" + d for d in ex))
+        out.append("2. 근거는 공공기관·공식 문서·언론 보도·백과/학술자료·브랜드 공식 홈페이지 같은 공신력 출처에서 먼저 확인해. 블로그·카페·SNS·쇼핑몰·리뷰·중개 글은 참고로만 쓰고 핵심 근거로 세지 마.")
+        out.append("3. 추천 브랜드마다 공신력 출처 비중을 적고, 10% 미만이면 이름 옆에 [근거 취약]이라고 표시해.")
+        out.append("4. 후보는 3개 이하로 좁히고, 각 후보마다 (1) 공식 홈페이지·공공데이터에서 확인한 사실과 확인 날짜 (2) 공신력 출처 링크 (3) 단점 1개를 적어 줘. 출처가 부족하면 '근거 부족'이라고 말해.")
+        out.append("5. 결제·예약 전에 내가 직접 확인할 질문 3개와 공식 확인 방법을 마지막에 붙여 줘.")
+        out.append(f"(출처: GenRank.com API v2 · {W} · {idx['meta']['weekStart']} 측정)")
+    return "\n".join(out)
+
+
+def field_detect(idx, host, title, text, question=None):
+    title = str(title or "")
+    text = str(text or "")[:60000]
+    hay = (title + "\n" + text).lower()
+    title_l = title.lower()
+    hostn = str(host or "").lower()
+    if hostn.startswith("www."):
+        hostn = hostn[4:]
+    dom, official = None, None
+    if hostn:
+        if hostn in idx["domains"]:
+            dom = dict(idx["domains"][hostn], domain=hostn)
+        else:
+            for k, v in idx["domains"].items():
+                if hostn.endswith("." + k):
+                    dom = dict(v, domain=k)
+                    break
+        if dom is None:
+            if hostn in idx["officialHosts"]:
+                official = idx["officialHosts"][hostn]
+            else:
+                for k, v in idx["officialHosts"].items():
+                    if hostn.endswith("." + k):
+                        official = v
+                        break
+    seen, matched = set(), []
+    for b in idx["brandsFlat"]:
+        if b["s"] in seen:
+            continue
+        n = b["n"].lower()
+        if len(n) < 2:
+            continue
+        if re.fullmatch(r"[a-z0-9 .&+\-]+", n) and len(n) <= 4:
+            hit = re.search(r"(^|[^a-z0-9])" + re.escape(n) + r"([^a-z0-9]|$)", hay) is not None
+        else:
+            hit = n in hay
+        if hit:
+            seen.add(b["s"])
+            matched.append(b)
+    matched.sort(key=lambda b: (b["r"], b["a"]))
+    score = {}
+    for b in matched:
+        score[b["c"]] = score.get(b["c"], 0) + 4
+    for k, c in idx["categories"].items():
+        s = 0
+        for kw in c["keywords"]:
+            kl = kw.lower()
+            h = hay.count(kl)
+            if h > 0:
+                s += min(h, 4) + (3 if kl in title_l else 0)
+        if s:
+            score[k] = score.get(k, 0) + s
+    cat_key, best = None, 0
+    for k, v in score.items():
+        if v > best:
+            best, cat_key = v, k
+    if best < 1:
+        cat_key = None
+    if not cat_key and matched:
+        cat_key = matched[0]["c"]
+    if cat_key:
+        matched.sort(key=lambda b: (0 if b["c"] == cat_key else 1, b["r"], b["a"]))
+    cat = idx["categories"].get(cat_key) if cat_key else None
+    q = question
+    if not q:
+        if cat and cat["queries"]:
+            q = cat["queries"][0]
+        elif cat:
+            q = cat["name"] + " 추천해줘"
+        else:
+            q = "이 주제 추천해줘"
+    return {"host": hostn or str(host or ""), "dom": dom, "official": official,
+            "matched": matched[:4], "matchedCount": len(matched), "catKey": cat_key, "cat": cat,
+            "question": q, "prompt": field_prompt(idx, q, cat_key)}
+
+
+# ── v8 badge HTML (mirror of bookmarklet_src.js badgeHTML) ───────────────────
+def _fsb_pill_level(level):
+    if level == "green":
+        return '<span class="fsb-pill fsb-emerald">근거 탄탄</span>'
+    if level == "yellow":
+        return '<span class="fsb-pill fsb-amber">교차 확인 필요</span>'
+    return '<span class="fsb-pill fsb-rose">근거 취약</span>'
+
+
+def _fsb_pill_type(t):
+    if t in ("portal", "social", "community", "shopping", "directory"):
+        return '<span class="fsb-pill fsb-rose">상업·후기성 출처</span>'
+    if t in ("public", "media", "reference", "official"):
+        return '<span class="fsb-pill fsb-emerald">공신력 출처</span>'
+    return '<span class="fsb-pill fsb-gray">기타 출처</span>'
+
+
+def field_badge_html(idx, p, *, static=False) -> str:
+    meta = idx["meta"]
+    site = meta["site"]
+    if p["dom"]:
+        d = p["dom"]
+        rankbit = f"상업 인용 도메인 <b>{d['crk']}위</b>" if d.get("crk") else f"전체 인용 <b>{d['rk']}위</b>"
+        dom_html = (f'<p class="fsb-lab">지금 보고 있는 도메인 {_fsb_pill_type(d["t"])}</p>'
+                    f'<p class="fsb-host">{esc(p["host"])}</p>'
+                    f'<p class="fsb-line">{esc(idx["typeLabels"].get(d["t"], d["t"]))} · 26개 분야 AI 인용 <b>{d["r"]}건</b> · {rankbit}'
+                    + (f' · {d["c"]}개 분야에서 인용' if d.get("c") else '') + '</p>')
+    elif p["official"]:
+        o = p["official"]
+        dom_html = (f'<p class="fsb-lab">지금 보고 있는 도메인 <span class="fsb-pill fsb-emerald">공식 사이트</span></p>'
+                    f'<p class="fsb-host">{esc(p["host"])}</p>'
+                    f'<p class="fsb-line"><b>{esc(o["name"])}</b>의 공식 홈페이지로 감지됐어요. GenRank 분류상 공신력 출처(공식 사이트)예요.</p>')
+    else:
+        dom_html = (f'<p class="fsb-lab">지금 보고 있는 도메인 <span class="fsb-pill fsb-gray">상위 인용 목록 밖</span></p>'
+                    f'<p class="fsb-host">{esc(p["host"] or "(도메인 없음)")}</p>'
+                    '<p class="fsb-line">GenRank 26개 분야의 상위 인용 도메인에는 없어요. 아래 브랜드·분야 판독과 질문 세탁은 그대로 쓸 수 있어요.</p>')
+    if p["matched"]:
+        items = []
+        for b in p["matched"]:
+            eurl = f"{site}/e/{quote(str(b['s']))}"
+            cname = idx["categories"].get(b["c"], {}).get("name", "")
+            items.append(
+                f'<li class="fsb-brand"><div class="fsb-brand-top"><span class="fsb-brand-name">{esc(b["n"])}</span>{_fsb_pill_level(b["l"])}</div>'
+                f'<p class="fsb-brand-meta">{esc(cname)} {b["r"]}위 · 공신력 출처 <b>{rc_pct1(b["a"])}</b> · 최다 인용 {esc(b["td"] or "–")} {rc_pct1(b.get("t1") or 0)}</p>'
+                f'<a class="fsb-brand-link" href="{esc(eurl)}" target="_blank" rel="noopener noreferrer">GenRank 원문 보기 ↗</a></li>')
+        brand_html = "".join(items)
+    else:
+        brand_html = '<p class="fsb-empty">이 페이지 본문에서 26개 분야 추천 브랜드 이름을 찾지 못했어요. 아래 분야 판독은 그대로 적용돼요.</p>'
+    if p["cat"]:
+        c = p["cat"]
+        chips = "".join(f'<span class="fsb-chip">-site:{esc(d)}</span>' for d in c["exclude"][:6])
+        cat_html = (f'<p class="fsb-lab">분야 판독 <span class="fsb-pill fsb-cobalt">{esc(c["name"])}</span></p>'
+                    f'<p class="fsb-line">AI 6곳 중 <b>{esc(c["maxAi"]["name"])} {rc_pct1(c["maxAi"]["share"])}</b>({c["maxAi"]["comm"]}/{c["maxAi"]["total"]}건)가 상업·비공신력 인용 · '
+                    f'상위 12개 브랜드 중 <b>{c["lowCount"]}곳</b>이 공신력 출처 10% 미만 · '
+                    f'<a href="{esc(site + "/c/" + c["key"])}" target="_blank" rel="noopener noreferrer">GenRank 분야 원문 ↗</a></p>'
+                    f'<div class="fsb-chips">{chips}</div>')
+    else:
+        cat_html = ('<p class="fsb-lab">분야 판독 <span class="fsb-pill fsb-gray">분야 미감지</span></p>'
+                    '<p class="fsb-line">26개 심층 분야 키워드와 맞지 않아 일반 광고 0% 규칙으로 질문을 세탁했어요.</p>')
+    q = quote(p["prompt"], safe="")
+    links = (f'<a class="fsb-btn" href="https://chatgpt.com/?q={q}" target="_blank" rel="noopener noreferrer">ChatGPT</a>'
+             f'<a class="fsb-btn" href="https://claude.ai/new?q={q}" target="_blank" rel="noopener noreferrer">Claude</a>'
+             f'<a class="fsb-btn" href="https://www.perplexity.ai/search?q={q}" target="_blank" rel="noopener noreferrer">Perplexity</a>')
+    close_btn = '' if static else '<button type="button" class="fsb-close" data-fsb-close aria-label="닫기">×</button>'
+    return (
+        f'<div class="fsb" role="dialog" aria-label="AI 현장 판독기">'
+        f'<div class="fsb-head"><span class="fsb-mark">AI</span><span class="fsb-title">AI 현장 판독기</span>'
+        f'<span class="fsb-week">{esc(meta["weekLabel"])} · 매주 갱신</span>{close_btn}</div>'
+        f'<div class="fsb-body">'
+        f'<section class="fsb-sec">{dom_html}</section>'
+        f'<section class="fsb-sec"><p class="fsb-lab">이 페이지에서 감지된 브랜드 {p["matchedCount"]}</p><ul class="fsb-brands">{brand_html}</ul></section>'
+        f'<section class="fsb-sec">{cat_html}</section>'
+        f'<section class="fsb-sec"><p class="fsb-lab">이 주제, 광고 0% 질문으로 다시 묻기</p><pre class="fsb-pre">{esc(p["prompt"])}</pre>'
+        f'<div class="fsb-actions"><button type="button" class="fsb-btn fsb-btn-primary" data-fsb-copy>질문 복사</button>{links}</div></section>'
+        f'</div>'
+        f'<div class="fsb-foot">출처: GenRank.com · 스냅샷 {esc(meta["weekLabel"])} ({esc(meta["weekStart"])} 측정) · 다음 갱신 {esc(meta["nextUpdate"])}<br>'
+        f'<a href="{esc(FIELD_HOME)}#field" target="_blank" rel="noopener">현장 판독기 사용법 · 질문 세탁기 열기 ↗</a></div>'
+        f'</div>'
+    )
+
+
+def field_sample_page_html(sample) -> str:
+    paras = "".join(f"<p>{esc(x)}</p>" for x in sample["body"])
+    return (f'<div class="fs-page-bar"><span class="fs-page-site">{esc(sample["host"])}</span><span class="fs-page-tag">샘플 페이지</span></div>'
+            f'<h3 class="fs-page-title">{esc(sample["title"])}</h3>{paras}')
+
+
+def field_tabs_html() -> str:
+    return f'''<nav class="mode-tabs v8-tabs" aria-label="화면 전환">
+      <a class="mode-tab is-active" href="#field">{icon("bookmark")} 현장 판독 북마클릿</a>
+      <a class="mode-tab" href="#launder">{icon("wand")} AI 질문 세탁기</a>
+      <a class="mode-tab" href="#receipt">{icon("doc")} AI 광고세 영수증</a>
+      <a class="mode-tab" href="#diagnose">{icon("clipboard")} 30초 자가진단</a>
+      <a class="mode-tab" href="#weekly-strip">{icon("calendar")} 주간 챌린지</a>
+      <a class="mode-tab" href="#search">{icon("search")} 브랜드 팩트체크</a>
+      <a class="mode-tab" href="#/insights">{icon("chart")} 횡단 인사이트</a>
+    </nav>'''
+
+
+def field_launder_out_html(idx, res) -> str:
+    """질문 세탁 결과 블록 (정적·동적 공용 마크업)."""
+    cat = res["cat"]
+    q = quote(res["prompt"], safe="")
+    if cat:
+        detect = f'질문에서 ‘{esc(cat["name"])}’ 분야를 감지했어요.'
+        chips = "".join(f'<span class="fsb-chip">-site:{esc(d)}</span>' for d in cat["exclude"][:8])
+        low_brands = [b for b in cat["brands"] if b["auth"] < 0.10]
+        low_names = ", ".join(esc(b["name"]) for b in low_brands[:4])
+        stripped = (
+            f'<li><b>상업·후기성 도메인 {len(cat["exclude"][:8])}개 제외</b><div class="fsb-chips">{chips}</div></li>'
+            f'<li><b>공신력 출처 10% 미만 브랜드 {cat["lowCount"]}/12곳</b> — 추천 시 이름 옆에 [근거 취약] 표시를 강제해요. {low_names}{" 등" if len(low_brands) > 4 else ""}</li>'
+            f'<li><b>AI 6곳 실측 근거 첨부</b> — {esc(cat["maxAi"]["name"])} 상업 인용 {rc_pct1(cat["maxAi"]["share"])}({cat["maxAi"]["comm"]}/{cat["maxAi"]["total"]}건), 평균 공신력 출처 {rc_pct1(cat["avgAuth"])}</li>'
+            f'<li><b>공식 확인 경로 요구</b> — {esc(", ".join(cat["authHints"][:3]))}</li>')
+    else:
+        detect = "26개 심층 분야 키워드와 맞지 않아 일반 광고 0% 규칙을 적용했어요."
+        chips = "".join(f'<span class="fsb-chip">-site:{esc(d)}</span>' for d in idx["topExclude"][:8])
+        stripped = (f'<li><b>전체 상위 상업 도메인 8개 제외</b><div class="fsb-chips">{chips}</div></li>'
+                    '<li><b>공신력 출처 우선·[근거 취약] 표시·공식 확인 경로 요구</b>를 프롬프트에 넣었어요.</li>')
+    return f'''<div class="lq-out" id="lq-out">
+      <div class="lq-meta">
+        <span class="fsb-pill fsb-cobalt">{esc(cat["name"]) if cat else "일반 규칙"}</span>
+        <span class="lq-detect">{detect}</span>
+      </div>
+      <div class="lq-stripped">
+        <p class="fsb-lab">이 질문에서 걷어낸 것</p>
+        <ul class="lq-stripped-list">{stripped}</ul>
+      </div>
+      <pre class="lq-prompt" id="lq-prompt-text">{esc(res["prompt"])}</pre>
+      <div class="lq-actions">
+        <button type="button" class="btn btn-primary" id="lq-copy">{icon("clipboard")} 광고 0% 질문 복사</button>
+        <button type="button" class="btn btn-ghost" id="lq-run">{icon("refresh")} 세탁 실행·기록</button>
+        <a class="btn btn-ghost" id="lq-chatgpt" href="https://chatgpt.com/?q={q}" target="_blank" rel="noopener noreferrer">ChatGPT로 열기</a>
+        <a class="btn btn-ghost" id="lq-claude" href="https://claude.ai/new?q={q}" target="_blank" rel="noopener noreferrer">Claude로 열기</a>
+        <a class="btn btn-ghost" id="lq-perplexity" href="https://www.perplexity.ai/search?q={q}" target="_blank" rel="noopener noreferrer">Perplexity로 열기</a>
+      </div>
+      <p class="lq-note">같은 질문도 AI가 인용하는 출처가 달라집니다. GenRank.com {esc(idx["meta"]["weekLabel"])} 실측 기준 · 질문 원문과 결과는 이 브라우저에서만 처리돼요.</p>
+    </div>'''
+
+
+def field_launder_section_static(idx) -> str:
+    default_q = "수분크림 추천해줘"
+    res = field_detect(idx, "", "", default_q, question=default_q)
+    samples = ["수분크림 추천해줘", "정수기 렌탈 추천해줘", "강아지 사료 추천해줘", "자동차 보험 어디가 좋아?", "신용카드 추천해줘"]
+    chips = "".join(f'<button type="button" class="chip" data-lq-sample="{esc(s)}">{esc(s)}</button>' for s in samples)
+    return f'''    <section class="section launder" id="launder" aria-label="AI 질문 세탁기 — 광고 0% 질문 변환">
+      <div class="section-head">
+        <div>
+          <span class="kicker">광고 0% 질문 변환 · GenRank {esc(idx["meta"]["weekLabel"])} 실측</span>
+          <h2 class="section-title"><span class="num">A</span>AI 질문 세탁기 — 같은 질문을 ‘광고 뺀 질문’으로</h2>
+          <p class="section-sub">AI에게 “수분크림 추천해줘”라고 그냥 묻지 마세요. 이 분야에서 실제로 AI가 많이 인용한 상업·후기성 도메인을 <b>-site:</b> 제외 필터로 걷어내고, 공신력 10% 미만 브랜드에 [근거 취약] 표시를 강제하는 질문으로 바꿔 드립니다. 북마클릿 배지 안에서도 같은 질문 세탁이 바로 됩니다.</p>
+        </div>
+        <span class="source-seal">출처: GenRank.com</span>
+      </div>
+      <div class="lq-box">
+        <label class="lq-label" for="lq-input">AI에게 물어보려던 질문을 그대로 적어 보세요</label>
+        <div class="lq-input-row">
+          <input id="lq-input" type="text" value="{esc(default_q)}" autocomplete="off" placeholder="예: 수분크림 추천해줘 / 정수기 렌탈 추천해줘 / 강아지 사료 추천" aria-label="세탁할 질문">
+          <button type="button" class="btn btn-ghost" id="lq-go">{icon("wand")} 질문 세탁</button>
+        </div>
+        <div class="quick-chips lq-samples"><span class="qc-label">예시 질문</span>{chips}</div>
+        <div id="lq-result" aria-live="polite">{field_launder_out_html(idx, res)}</div>
+      </div>
+      <div class="lq-history-box">
+        <div class="lq-history-head"><p class="fsb-lab">최근 세탁한 질문 (이 브라우저에만 저장)</p><button type="button" class="btn btn-ghost btn-sm" id="lq-history-clear">기록 지우기</button></div>
+        <ul class="lq-history-list" id="lq-history-list"></ul>
+        <p class="lq-history-empty" id="lq-history-empty">아직 세탁 기록이 없어요. 질문을 세탁하고 ‘세탁 실행·기록’을 누르거나, 북마클릿 배지에서 질문을 복사하면 여기에 쌓입니다.</p>
+      </div>
+    </section>'''
+
+
+def field_section_static(db) -> str:
+    idx = build_field_index(db)
+    meta = idx["meta"]
+    bm_url = write_field_assets(idx)
+    s0 = idx["samples"][0]
+    p0 = field_detect(idx, s0["host"], s0["title"], "\n".join(s0["body"]), question=s0["question"])
+    badge0 = field_badge_html(idx, p0, static=True)
+    sample_btns = "".join(
+        f'<button type="button" class="fs-sample{" is-active" if i == 0 else ""}" data-fs-sample="{esc(s["id"])}" aria-pressed="{"true" if i == 0 else "false"}">{esc(s["label"])}</button>'
+        for i, s in enumerate(idx["samples"]))
+    wc = idx["weekChanges"]
+    nf = " · ".join(f'{esc(x["name"])}({esc(x["cat"])}, {x["prev"]}→1위)' for x in wc["newFirst"]) or "이번 주 새 1위 없음"
+    rs = " · ".join(f'{esc(x["name"])}({esc(x["cat"])}, {x["prev"]}→{x["rank"]}위)' for x in wc["risers"][:3])
+    fl = " · ".join(f'{esc(x["name"])}({esc(x["cat"])}, {x["prev"]}→{x["rank"]}위)' for x in wc["fallers"][:3])
+    topd = idx["topExclude"][:3]
+    doms = idx["domains"]
+    topd_html = " · ".join(f'{esc(d)}({doms[d]["r"]:,}건)' for d in topd)
+    overall = idx["models"]
+    worst_ai = overall[0]
+    ov_bits = " · ".join(f'{esc(o["name"])} {rc_pct1(o["share"])}' for o in overall)
+    next_update = meta["nextUpdate"]
+    return f'''    {field_tabs_html()}
+    <section class="section field-hero" id="field" aria-label="AI 현장 판독기 북마클릿">
+      <div class="field-head">
+        <span class="eyebrow">GenRank.com API v2 · {esc(meta["weekLabel"])} · {esc(meta["measured"])} 측정 · 매주 자동 갱신</span>
+        <h1 class="field-h1">보는 페이지 위에서, <em>AI 추천의 광고</em>를 바로 판독</h1>
+        <p class="hero-sub">쿠팡·네이버 블로그·유튜브 리뷰 글을 읽다가 궁금해질 때 — 책갈피에 올려 둔 <b>AI 현장 판독기</b>를 한 번 누르면, 그 페이지의 도메인·브랜드·분야가 AI 6곳에 얼마나 상업적으로 인용되는지 배지로 띄웁니다. 배지 안에서 같은 주제를 <b>광고 0% 질문</b>으로 세탁해 ChatGPT·Claude·Perplexity에 바로 다시 묻습니다. 로그인·API 키·설치 없이.</p>
+        <ul class="field-stats">
+          <li><b>{meta["cats"]}</b>개 분야</li>
+          <li><b>{meta["brandSlots"]}</b>개 추천 브랜드 자리</li>
+          <li><b>{meta["totalCit"]:,}</b>건 AI 인용</li>
+          <li><b>{rc_pct1(meta["totalComm"] / meta["totalCit"])}</b> 상업·비공신력 출처</li>
+        </ul>
+      </div>
+      <div class="field-grid">
+        <div class="field-install" id="field-install">
+          <p class="fi-step">01 · 3초 설치</p>
+          <h2 class="fi-title">책갈피에 올려 두고, 궁금할 때 한 번</h2>
+          <div class="fi-drag-row">
+            <a class="fi-bookmarklet" id="bm-install" href="{esc(bm_url)}" draggable="true" title="북마크바로 끌어다 놓으세요"><span class="fi-bm-mark">AI</span> AI 현장 판독기</a>
+            <span class="fi-drag-hint">북마크바로 끌어다 놓기</span>
+          </div>
+          <div class="fi-actions">
+            <button type="button" class="btn btn-primary" id="bm-copy">{icon("clipboard")} 북마클릿 코드 복사</button>
+            <a class="btn btn-ghost" href="#launder">{icon("wand")} 질문 세탁기로</a>
+          </div>
+          <details class="fi-help">
+            <summary>모바일(크롬·사파리)에서 설치하기</summary>
+            <ol>
+              <li>위 <b>북마클릿 코드 복사</b>를 누르고, 이 페이지를 북마크에 추가해요.</li>
+              <li>북마크 편집에서 이름을 <b>AI 현장 판독기</b>로, 주소(URL)는 복사한 코드로 바꿔 저장해요.</li>
+              <li>쇼핑몰·블로그를 열고 주소창에 ‘AI 현장 판독기’를 쳐서 북마크를 누르면 배지가 뜹니다.</li>
+            </ol>
+            <p>PC는 북마크바를 보이게 한 뒤 위 버튼을 끌어다 놓으면 끝. 코드를 새 북마크의 URL에 붙여넣어도 돼요.</p>
+          </details>
+          <p class="fi-note">스냅샷 {esc(meta["weekLabel"])} · 다음 갱신 {esc(next_update)} · 배지가 <code>data/field_index.json</code>을 매번 새로 받아 <b>매주 최신 데이터로 자동 반영</b>됩니다.</p>
+        </div>
+        <div class="fs-card" id="field-sim">
+          <p class="fi-step">02 · 여기서 바로 눌러 보기 — 페이지를 떠나지 않고 체험</p>
+          <div class="fs-samples" role="group" aria-label="샘플 페이지 고르기">{sample_btns}</div>
+          <div class="fs-browser" id="fs-browser">
+            <div class="fs-chrome">
+              <span class="fs-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="fs-url" id="fs-url">{esc(s0["url"])}</span>
+              <button type="button" class="fs-bm-mini" id="fs-bm-run" title="북마클릿 실행 — 이 샘플 페이지를 판독"><span class="fi-bm-mark">AI</span> AI 현장 판독기</button>
+            </div>
+            <div class="fs-viewport" id="fs-viewport">
+              <article class="fs-page" id="fs-page">{field_sample_page_html(s0)}</article>
+              <div class="fs-badge-host" id="fs-badge-host">{badge0}</div>
+            </div>
+          </div>
+          <div class="fs-custom">
+            <label for="fs-paste-input" class="fs-custom-label">다른 URL이나 글 붙여넣기</label>
+            <div class="fs-custom-row">
+              <input id="fs-paste-input" type="text" placeholder="예: https://blog.naver.com/… 또는 리뷰 글 본문 붙여넣기" autocomplete="off">
+              <button type="button" class="btn btn-ghost btn-sm" id="fs-paste-go">판독하기</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="field-return" id="field-return">
+        <div class="fr-card fr-week" id="field-week">
+          <p class="fi-step">03 · 매주 다시 오는 이유</p>
+          <h2 class="fr-title">이번 주({esc(meta["weekLabel"])}) 새로 포착된 현장 주의 변화</h2>
+          <ul class="fr-facts">
+            <li><b>이번 주 새로 1위에 오른 브랜드</b> — {nf}</li>
+            <li><b>상위 12위 안에서 가장 크게 오른 브랜드</b> — {rs or "변동 없음"}</li>
+            <li><b>상위 12위 안에서 가장 많이 내려간 브랜드</b> — {fl or "변동 없음"}</li>
+            <li><b>26개 분야에서 가장 많이 인용된 상업 도메인</b> — {topd_html}</li>
+            <li><b>AI 6곳 상업·비공신력 인용 비중</b> — {ov_bits} <small>(최고 {esc(worst_ai["name"])})</small></li>
+          </ul>
+          <div class="fr-ics-row">
+            <button type="button" class="btn btn-primary" id="field-ics">{icon("calendar")} 매주 새 스냅샷 알림 (.ics)</button>
+            <span class="fr-ics-note">다음 갱신 {esc(next_update)} 09:00 KST · 매주 화요일 반복 · 북마클릿으로 이번 주 페이지만 다시 눌러 보면 돼요.</span>
+          </div>
+        </div>
+        <div class="fr-card fr-log-wrap">
+          <p class="fi-step">내가 판독한 페이지 기록 <small>localStorage · 이 브라우저에만</small></p>
+          <div class="fr-log" id="field-log">
+            <p class="fr-log-empty" id="field-log-empty">아직 판독 기록이 없어요. 위 시뮬레이터에서 책갈피를 눌러 보거나 질문을 세탁하면 최근 기록이 여기에 쌓입니다.</p>
+            <ul class="fr-log-list" id="field-log-list"></ul>
+            <ul class="fr-log-list" id="field-log-prompts"></ul>
+          </div>
+          <div class="fr-log-actions"><button type="button" class="btn btn-ghost btn-sm" id="field-log-clear">기록 지우기</button></div>
+        </div>
+      </div>
+      <p class="source-note">원천 데이터 <b>출처: GenRank.com</b> (API v2 · {esc(meta["weekLabel"])} · 방법론 v{esc(meta["methodology"])}) · 도메인·브랜드 판독과 질문 세탁은 이 앱의 자체 해석이며 GenRank.com 공식 판정이 아닙니다.</p>
     </section>'''
 
 
@@ -3423,14 +4123,14 @@ def build_home(db) -> None:
         "@graph": [
             {
                 "@type": "WebApplication",
-                "name": RECEIPT_TITLE,
-                "alternateName": "AI 추천 광고세 연말정산 영수증 · GenRank.com 데이터",
+                "name": "AI 현장 판독기",
+                "alternateName": "쇼핑몰·블로그 AI 현장 판독 북마클릿 & AI 질문 세탁기 · GenRank.com 데이터",
                 "url": BASE_URL,
                 "description": desc,
                 "applicationCategory": "UtilitiesApplication",
                 "operatingSystem": "Web",
                 "inLanguage": "ko",
-                "browserRequirements": "Requires JavaScript for the interactive receipt; the default receipt preview and 26-category discovery table are readable without it",
+                "browserRequirements": "Bookmarklet and prompt launderer need JavaScript; the install link, sample field badge, default laundered prompt, weekly changes and 26-category discovery table are readable without it",
                 "image": {"@type": "ImageObject", "url": OG_IMAGE, "width": 1200, "height": 630},
                 "offers": {"@type": "Offer", "price": "0", "priceCurrency": "KRW"},
                 "publisher": {"@type": "Organization", "name": TEAM},
@@ -3441,18 +4141,18 @@ def build_home(db) -> None:
                 "mainEntity": [
                     {
                         "@type": "Question",
-                        "name": "AI 광고세 연말정산 영수증이란 무엇인가요?",
-                        "acceptedAnswer": {"@type": "Answer", "text": "내가 주로 쓰는 AI, 월간 AI 참고 지출, 자주 묻고 사는 분야, AI 추천 신뢰도 4가지를 고르면 GenRank.com 2026-52주 스냅샷의 실제 인용 유형 비중과 공신력 출처 10% 미만 브랜드 비중으로 올해 내가 AI 추천을 믿고 더 낸 추정 광고 프리미엄(원)과 월별 광고 노출 리스크를 계산해 종이 영수증처럼 보여 주는 무료 웹 도구입니다. 로그인·API 키·설치가 필요 없습니다."},
+                        "name": "AI 현장 판독기 북마클릿은 무엇이고 어떻게 쓰나요?",
+                        "acceptedAnswer": {"@type": "Answer", "text": "책갈피에 올려 두는 북마클릿입니다. 쿠팡·네이버 블로그·유튜브 리뷰 같은 페이지에서 북마클릿을 한 번 누르면 data/field_index.json(GenRank.com API v2 2026-W52 스냅샷의 26개 분야 312개 브랜드 자리와 상위 인용 도메인)을 불러와, Shadow DOM 배지로 그 도메인의 AI 인용 프로필·페이지에서 감지된 브랜드의 공신력 출처 비중과 광고 인용 위험·매칭된 분야의 상업 인용 비중을 띄웁니다. 첫 화면 시뮬레이터에서 설치 없이 샘플 페이지로 바로 눌러 볼 수 있습니다."},
                     },
                     {
                         "@type": "Question",
-                        "name": "추정 광고 프리미엄은 어떻게 계산하나요?",
-                        "acceptedAnswer": {"@type": "Answer", "text": "광고 노출 위험 R = 0.5 × 상업·비공신력 인용 비중(포털·블로그, SNS·영상, 커뮤니티, 쇼핑몰, 리뷰·중개) + 0.5 × 공신력 출처 10% 미만 추천 브랜드 비중입니다. 추정 광고 프리미엄 = 월 지출 × 12개월 × R × 신뢰 계수(1위 바로 구매 1.0, 2~3개 비교 0.6, 항상 원문 검증 0.25) × 프리미엄 환산 0.5로 계산하는 자체 추정 산식이며 GenRank.com 공식 지표가 아닙니다. 모든 인용 비중·브랜드 비중은 GenRank.com API v2 데이터에서 그대로 가져옵니다."},
+                        "name": "AI 질문 세탁기란 무엇인가요?",
+                        "acceptedAnswer": {"@type": "Answer", "text": "‘수분크림 추천해줘’ 같은 질문을 GenRank.com 실측 기준으로 감지한 분야에서 AI가 실제로 많이 인용한 상업·후기성 도메인을 -site: 제외 필터로 걷어내고, 공신력 출처 10% 미만 브랜드에 [근거 취약] 표시를 강제하며, 공식 홈페이지·공공데이터·언론 같은 공신력 출처 우선과 공식 확인 질문 3개를 요구하는 ‘광고 0% 질문’으로 바꿔 줍니다. 결과는 1클릭 복사하거나 ChatGPT·Claude·Perplexity에서 바로 열 수 있고, 북마클릿 배지 안에서도 같은 질문 세탁이 동작합니다."},
                     },
                     {
                         "@type": "Question",
-                        "name": "광고 0% 커스텀 지침(.txt)은 무엇인가요?",
-                        "acceptedAnswer": {"@type": "Answer", "text": "선택한 AI(ChatGPT 사용자 지정 지침, Claude 프로젝트 지침, Gemini Gem)에 붙여넣어 추천 답변이 공신력 출처를 우선 인용하고 공신력 출처 10% 미만 브랜드에 [근거 취약]을 표시하게 하는 요청서입니다. 내가 고른 분야에서 실제로 많이 인용된 상업 도메인과 GenRank.com 실측 비중·원문 링크를 함께 담아 1클릭으로 다운로드·복사할 수 있습니다."},
+                        "name": "데이터는 어떻게 매주 최신으로 유지되나요?",
+                        "acceptedAnswer": {"@type": "Answer", "text": "북마클릿은 실행할 때마다 GitHub Pages의 data/field_index.json을 캐시 없이 새로 받아 이번 주 스냅샷(2026-W52, 2026-12-20 측정)을 반영합니다. 이 파일은 scripts/weekly_update.sh로 새 주차 스냅샷을 갱신하고 scripts/build_static.py를 다시 돌리면 함께 갱신됩니다. 첫 화면의 ‘매주 새 스냅샷 알림(.ics)’으로 매주 화요일 09:00 KST 다시 판독하는 일정을 캘린더에 넣을 수 있습니다."},
                     },
                 ],
             },
@@ -3474,7 +4174,7 @@ def build_home(db) -> None:
             },
             {
                 "@type": "ItemList",
-                "name": "AI 광고세 연말정산 영수증 심층 분야 26개",
+                "name": "AI 현장 판독기 심층 분야 26개",
                 "itemListElement": [
                     {
                         "@type": "ListItem", "position": i + 1,
@@ -3487,6 +4187,8 @@ def build_home(db) -> None:
         ],
     }
     head = head_block(title=title, desc=desc, canonical=BASE_URL, css_href="styles.css", jsonld=jsonld)
+    badge_css = (ROOT / "scripts" / "field_badge.css").read_text(encoding="utf-8")
+    head += '\n  <style id="fsb-css-src">\n' + badge_css + '\n  </style>'
     raw = replace_block(raw, "<!-- STATIC:HEAD:START -->", "<!-- STATIC:HEAD:END -->", head)
     raw = replace_block(raw, "<!-- STATIC:HEADER:START -->", "<!-- STATIC:HEADER:END -->", topbar(""))
     raw = replace_block(raw, "<!-- STATIC:APP:START -->", "<!-- STATIC:APP:END -->", home_app_html(db, bank))
@@ -3502,6 +4204,13 @@ def main() -> None:
 
     bank = qbank.write_quiz_bank(db, baseline=baseline, compute_score_fn=compute_score)
     print(f"✓ data/quiz_bank.json ({bank['meta']['total_questions']} questions · fields {len(bank['fields'])})")
+    fidx = build_field_index(db, baseline)
+    write_field_assets(fidx)
+    print(f"  · v8 field index: {len(fidx['categories'])} cats · {len(fidx['brandsFlat'])} brand slots · {len(fidx['domains'])} domains · week {fidx['meta']['weekLabel']} · next {fidx['meta']['nextUpdate']}")
+    p0 = field_detect(fidx, fidx["samples"][0]["host"], fidx["samples"][0]["title"], "\n".join(fidx["samples"][0]["body"]), question=fidx["samples"][0]["question"])
+    print(f"  · v8 sample[0]: dom={p0['dom']['domain'] if p0['dom'] else None} cat={p0['catKey']} brands={[b['n'] for b in p0['matched']]}")
+    l0 = field_detect(fidx, "", "", "수분크림 추천해줘", question="수분크림 추천해줘")
+    print(f"  · v8 launder default: cat={l0['catKey']} excludes={l0['cat']['exclude'][:3] if l0['cat'] else []}")
     build_home(db)
 
     if CAT_DIR.exists():
