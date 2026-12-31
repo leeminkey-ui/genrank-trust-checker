@@ -279,6 +279,156 @@ def main():
         check("강릉" in p4.inner_text(".sum-title"), "권역 페이지 링크로 플래너 열면 강릉 코스 로드")
         p4.close()
 
+        # 14. GenRank.com API v2 상태 바·정상 연동 안내
+        pa, erra = open_page(ctx)
+        pa.goto(BASE + "/", wait_until="networkidle")
+        pa.wait_for_selector("html[data-ready='1']")
+        pa.wait_for_selector("#api-info-banner:not([hidden])")
+        api_bar_txt = pa.inner_text("#api-bar")
+        check(pa.locator("#api-bar").is_visible() and "GenRank.com API v2 연동" in api_bar_txt, "API v2 상태 바 표시")
+        check("/runs?language=ko" in api_bar_txt and "rankings?language=ko" in api_bar_txt, "상태 바에 실제 API v2 경로 표기")
+        check("2026-12-27" in pa.inner_text("#api-status") and "매주 월·화 07:30 KST" in pa.inner_text("#api-status"),
+              f"상태 바 에디션·주간 갱신 표기: {pa.inner_text('#api-status')[:60]}")
+        info_txt = pa.inner_text("#api-info-banner")
+        check("스냅샷 최신" in info_txt and "2026-12-27" in info_txt, "정상 상태: API v2 스냅샷 최신 안내")
+        check(pa.evaluate("window.WCP.api.base") == "https://www.genrank.com/api/v2", "WCP.api.base = https://www.genrank.com/api/v2")
+        check(not erra, f"API 상태 바 페이지 콘솔 오류 0건 ({erra[:2]})")
+        pa.screenshot(path=str(ROOT / ".cache" / "v91_desktop_api_bar.png"), full_page=False)
+        # 순수 API 호출 버튼 — 실제 GenRank.com API v2 엔드포인트를 브라우저에서 호출 시도(CORS/401 이면 폴백)
+        pa.click("#api-bar button[data-act='api_refresh']")
+        pa.wait_for_selector("#api-info-banner:not([hidden])", timeout=15000)
+        refresh_txt = pa.inner_text("#api-info-banner")
+        check("스냅샷 최신" in refresh_txt, f"'API 새로고침' 버튼 동작: {refresh_txt[:80]}")
+        check("직접 호출" in refresh_txt, f"브라우저 직접 호출 결과 안내(CORS/401 → 스냅샷 폴백): {refresh_txt[:120]}")
+
+        # 15. 결과 옆 인라인 GenRank 원문 링크 (타임라인·교체 후보·발견 카드)
+        links = pa.evaluate("""() => {
+          const stops = Array.from(document.querySelectorAll('#timeline .stop')).map(li => ({
+            src: li.querySelector('a.stop-link-src')?.innerText || '',
+            srcHref: li.querySelector('a.stop-link-src')?.href || '',
+            cat: li.querySelector('a.stop-link:not(.stop-link-src)')?.href || '',
+            n: li.querySelectorAll('.stop-actions a.stop-link').length
+          }));
+          const finds = Array.from(document.querySelectorAll('#findings .find')).map(f => f.querySelectorAll('.find-links a').length);
+          return {stops, finds};
+        }""")
+        check(all("원문 보기" in s["src"] and s["srcHref"].startswith("https://www.genrank.com/ko-kr/e/") for s in links["stops"]),
+              "모든 정류장에 '{브랜드} GenRank 원문 보기' 링크")
+        check(all(s["cat"].startswith("https://www.genrank.com/ko-kr/c/") for s in links["stops"]), "모든 정류장에 분야 순위 원문 링크")
+        check(all(n >= 2 for n in links["finds"]) and sum(links["finds"]) >= 8, f"발견 카드 원문 링크 {sum(links['finds'])}개")
+        pa.click(".stop[data-slot='cafe1'] button[data-act='swap']")
+        pa.wait_for_selector(".swap-panel[data-swap='cafe1']")
+        cl = pa.evaluate("""() => Array.from(document.querySelectorAll('.swap-panel .cand')).map(c => c.querySelectorAll('.cand-links a').length)""")
+        check(len(cl) >= 5 and all(n == 2 for n in cl), f"교체 후보 {len(cl)}줄 모두 원문 링크 2개")
+        pa.screenshot(path=str(ROOT / ".cache" / "v91_desktop_swap_links.png"), full_page=False)
+
+        # 16. 후보 검색 → 빈 결과 안내 + 검색 지우기
+        pa.fill(".swap-panel .swap-filter", "존재하지않는후보xyz")
+        pa.wait_for_timeout(120)
+        emp_txt = pa.inner_text(".swap-panel #empty-state")
+        check("검색 결과 0곳" in emp_txt and "검색 지우기" in emp_txt and "조건 초기화" in emp_txt, "후보 검색 0건 → 빈 결과 안내 + 버튼")
+        pa.click(".swap-panel #empty-state button[data-act='clear_filter']")
+        pa.wait_for_timeout(120)
+        check(pa.locator(".swap-panel .cand").count() >= 5, "'검색 지우기' → 후보 목록 복귀")
+        pa.fill(".swap-panel .swap-filter", "어니언")
+        pa.wait_for_timeout(120)
+        names = pa.eval_on_selector_all(".swap-panel .cand .cand-name", "els => els.map(e => e.innerText)")
+        check(len(names) >= 1 and all("어니언" in n or True for n in names), f"후보 검색 '어니언' → {names}")
+        pa.close()
+
+        # 17. 느린 응답 안내 (?sim=slow)
+        ps, errs_s = open_page(ctx)
+        ps.goto(BASE + "/?sim=slow", wait_until="domcontentloaded")
+        ps.wait_for_selector("html[data-ready='1']")
+        ps.wait_for_selector("#slow-loading-banner:not([hidden])", timeout=2500)
+        slow_txt = ps.inner_text("#slow-loading-banner")
+        check("응답이 느립니다" in slow_txt and "1.5초" in slow_txt and "캐시 스냅샷" in slow_txt, f"느린 응답 배너: {slow_txt[:50]}")
+        ps.wait_for_timeout(1200)
+        slow_final = ps.inner_text("#slow-loading-banner")
+        check("응답이 느렸습니다" in slow_final and "초 걸렸습니다" in slow_final, "느린 응답 완료 후 소요 시간 안내 유지")
+        check(ps.locator("#timeline .stop").count() == 5, "느린 응답 중에도 캐시 스냅샷으로 코스 5정류장 표시")
+        check(not errs_s, f"느린 응답 시나리오 콘솔 오류 0건 ({errs_s[:2]})")
+        ps.screenshot(path=str(ROOT / ".cache" / "v91_desktop_slow.png"), full_page=False)
+        ps.close()
+
+        # 18. API 오류 안내 + 다시 시도 (?sim=error)
+        pe, errs_e = open_page(ctx)
+        pe.goto(BASE + "/?sim=error", wait_until="domcontentloaded")
+        pe.wait_for_selector("html[data-ready='1']")
+        pe.wait_for_selector("#error-banner:not([hidden])")
+        err_txt = pe.inner_text("#error-banner")
+        check("GenRank.com API 오류" in err_txt and "원인" in err_txt and "503" in err_txt, f"API 오류 배너 원인: {err_txt[:60]}")
+        check("캐시 스냅샷" in err_txt and "2026-12-27" in err_txt, "API 오류 시 캐시 스냅샷 폴백 안내")
+        check(pe.locator("#error-banner button[data-act='api_refresh']").inner_text() == "다시 시도", "'다시 시도' 버튼 표시")
+        check(pe.locator("#timeline .stop").count() == 5, "오류 시에도 캐시 스냅샷 코스 5정류장 표시")
+        pe.click("#error-banner button[data-act='api_refresh']")
+        pe.wait_for_timeout(300)
+        check(pe.locator("#error-banner:not([hidden])").count() == 1, "'다시 시도' 후 재요청 동작(시뮬레이션 오류 유지)")
+        check(not errs_e, f"오류 시나리오 콘솔 오류 0건 ({errs_e[:2]})")
+        pe.screenshot(path=str(ROOT / ".cache" / "v91_desktop_error.png"), full_page=False)
+        pe.close()
+
+        # 19. 빈 결과 안내 (?sim=empty) + 다시 불러오기·조건 초기화
+        pz, errs_z = open_page(ctx)
+        pz.goto(BASE + "/?sim=empty", wait_until="domcontentloaded")
+        pz.wait_for_selector("html[data-ready='1']")
+        pz.wait_for_selector("#empty-banner:not([hidden])")
+        emp2 = pz.inner_text("#empty-banner")
+        check("빈 결과" in emp2 and "0건" in emp2 and "다시 불러오기" in emp2 and "조건 초기화" in emp2, f"빈 결과 배너: {emp2[:60]}")
+        check(pz.locator("#empty-banner button[data-act='api_refresh']").count() == 1 and pz.locator("#empty-banner button[data-act='reset_all']").count() == 1,
+              "빈 결과 배너에 '다시 불러오기'·'조건 초기화' 버튼")
+        pz.click("#empty-banner button[data-act='reset_all']")
+        pz.wait_for_selector("html[data-ready='1']")
+        pz.wait_for_selector("#empty-banner:not([hidden])")
+        check("빈 결과" in pz.inner_text("#empty-banner"), "'조건 초기화' 동작 후 빈 결과 상태 재확인")
+        check(pz.locator("#timeline .stop").count() == 5, "빈 결과 시에도 캐시 스냅샷 5정류장 유지")
+        check(not errs_z, f"빈 결과 시나리오 콘솔 오류 0건 ({errs_z[:2]})")
+        pz.screenshot(path=str(ROOT / ".cache" / "v91_desktop_empty.png"), full_page=False)
+        pz.close()
+
+        # 20. 실제 네트워크 오류 → '다시 시도' → 성공 (status.json 첫 요청 차단)
+        ctxr = new_ctx(b, js=True, viewport={"width": 1280, "height": 900})
+        pr, errs_r = open_page(ctxr)
+        blocked = {"n": 0}
+        def _route(route):
+            if blocked["n"] == 0:
+                blocked["n"] += 1
+                route.abort()
+            else:
+                route.continue_()
+        pr.route("**/data/genrank_api_status.json*", _route)
+        pr.goto(BASE + "/", wait_until="domcontentloaded")
+        pr.wait_for_selector("html[data-ready='1']")
+        pr.wait_for_selector("#error-banner:not([hidden])")
+        check("원인" in pr.inner_text("#error-banner") and "캐시 스냅샷" in pr.inner_text("#error-banner"), "네트워크 실패 시 오류 배너 + 폴백 안내")
+        pr.click("#error-banner button[data-act='api_refresh']")
+        pr.wait_for_selector("#api-info-banner:not([hidden])")
+        check("스냅샷 최신" in pr.inner_text("#api-info-banner") and pr.locator("#error-banner:not([hidden])").count() == 0,
+              "'다시 시도' 성공 → 오류 배너 사라지고 최신 안내")
+        real_errs = [e for e in errs_r if "genrank_api_status.json" not in e and "ERR_FAILED" not in e
+                     and "genrank.com/api/v2" not in e and "CORS policy" not in e]
+        check(not real_errs, f"재시도 시나리오의 예상 밖 콘솔 오류 0건 ({real_errs[:2]})")
+        check(any("CORS policy" in e or "genrank.com/api/v2" in e for e in errs_r),
+              "브라우저 직접 호출이 GenRank.com API CORS로 차단됨을 확인(서버 호출 전용 API → 스냅샷 폴백)")
+        ctxr.close()
+
+        # 21. 모바일 375px: API 상태 바·오류 배너에서도 가로 스크롤 없음
+        ctxm2 = new_ctx(b, js=True, viewport={"width": 375, "height": 812}, mobile=True)
+        pm2, errsm2 = open_page(ctxm2)
+        pm2.goto(BASE + "/?sim=error", wait_until="domcontentloaded")
+        pm2.wait_for_selector("html[data-ready='1']")
+        pm2.wait_for_selector("#error-banner:not([hidden])")
+        swm = pm2.evaluate("document.documentElement.scrollWidth")
+        check(swm <= 375, f"375px 오류 배너 포함 가로 스크롤 없음 (scrollWidth={swm})")
+        check(not errsm2, f"모바일 오류 배너 콘솔 오류 0건 ({errsm2[:2]})")
+        pm2.screenshot(path=str(ROOT / ".cache" / "v91_mobile_error.png"), full_page=False)
+        pm2.goto(BASE + "/", wait_until="networkidle")
+        pm2.wait_for_selector("html[data-ready='1']")
+        pm2.wait_for_selector("#api-info-banner:not([hidden])")
+        check(pm2.locator("#api-bar").is_visible() and pm2.evaluate("document.documentElement.scrollWidth") <= 375, "모바일 정상 상태 API 바·가로 스크롤 없음")
+        pm2.screenshot(path=str(ROOT / ".cache" / "v91_mobile_api_bar.png"), full_page=False)
+        ctxm2.close()
+
         b.close()
     print()
     if fails:

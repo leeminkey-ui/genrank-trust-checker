@@ -9,6 +9,21 @@
   var D = window.COURSE_DATA;
   if (!D) return;
 
+  // ─────────────────────────── GenRank.com API v2 연동 설정 ───────────────────────────
+  // GenRank.com API v2 문서(published at https://www.genrank.com/api/v2/docs.md):
+  //   - 모든 경로에 Authorization: Bearer <key> 필요
+  //   - CORS 헤더를 보내지 않아 브라우저가 직접 호출할 수 없고, 키를 페이지에 넣으면 공개된다 → 서버 호출 전용
+  //   - 한국어 지수는 매주 일요일 00:00 KST 에디션. /runs?language=ko 로 completed 확인 후
+  //     /categories/{key}/rankings?language=ko 를 다시 읽는다.
+  // 그래서 키는 GitHub Actions 시크릿(서버)에만 두고, 이 파일은 (1) 브라우저에서 실제 API 엔드포인트
+  // 호출을 시도해 보고(CORS·401 이면 즉시 폴백) (2) 서버 주간 작업이 갱신한 같은 출처 스냅샷을 캐시 없이
+  // 다시 읽어 새 에디션 여부를 확인하며, 느린 응답(1.5초+)·오류·빈 결과를 화면에 알리고 다시 시도를 제공한다.
+  var GENRANK_API_BASE = 'https://www.genrank.com/api/v2';
+  var GENRANK_API_DOCS = 'https://www.genrank.com/api/v2/docs.md';
+  var API_TIMEOUT_MS = 8000;
+  var API_SLOW_MS = 1500;
+  var API_STATUS_URL = 'data/genrank_api_status.json';
+
   // ─────────────────────────── 설정 (course_core.py 와 동일) ───────────────────────────
   var CFG = {
     walkMax: 1.25, roadFactor: 1.28, walkSpeed: 4.3,
@@ -213,6 +228,8 @@
   var state = { area: DEFAULT_STATE.area, days: DEFAULT_STATE.days, party: DEFAULT_STATE.party, budget: DEFAULT_STATE.budget, criterion: DEFAULT_STATE.criterion, overrides: {} };
   var openSwap = null;      // 열려 있는 교체 목록의 slot key
   var lastCourse = null;
+  var swapQuery = '';       // 교체 패널 후보 검색어
+  var apiState = { busy: false, sim: null, liveOk: null, liveNote: null, last: null };
 
   function encodeState(st) {
     var idx = {}; D.places.forEach(function (p, i) { idx[p.id] = i; });
@@ -283,7 +300,11 @@
     var prevDepart = idx === 0 ? null : course.stops[idx - 1].depart;
     var prevDay = idx === 0 ? null : course.stops[idx - 1].slot.day;
     var newDay = slot.day !== prevDay;
-    var pool = area.pools[slot.type].filter(function (id) { return !usedElse[id]; }).map(function (id) { return PL[id]; });
+    var poolAll = area.pools[slot.type].filter(function (id) { return !usedElse[id]; }).map(function (id) { return PL[id]; });
+    var q = (swapQuery || '').trim().toLowerCase();
+    var pool = q ? poolAll.filter(function (c) {
+      return (c.name + ' ' + c.brand + ' ' + c.address + ' ' + c.gr.catLabel + ' ' + TYPE_LABEL[c.type]).toLowerCase().indexOf(q) >= 0;
+    }) : poolAll;
     var rows = pool.map(function (c) {
       var l = leg(prevPlace, c), win = tmin(slot.earliest);
       var arrive = (idx === 0 || newDay) ? win : Math.max(win, prevDepart + l.min);
@@ -304,17 +325,28 @@
           '<div class="cand-meta">' + esc(c.address) + ' · ' + esc(hoursLine(c)) + '</div>' +
           '<div class="cand-leg">' + MODE_ICON[l.mode] + '<span>' + esc(legText(l)) + '</span></div>' +
           '<div class="cand-flags">' + badges.join('') + '</div>' +
+          '<div class="cand-links"><a class="stop-link stop-link-src" href="' + c.gr.entityUrl + '" target="_blank" rel="noopener">' + esc(c.brand) + ' GenRank 원문 보기</a>' +
+            '<a class="stop-link" href="' + c.gr.url + '" target="_blank" rel="noopener">' + esc(c.gr.catLabel) + ' 순위 원문</a></div>' +
         '</div>' +
         '<div class="cand-side">' + deltaTxt +
           (cur ? '' : '<button type="button" class="btn btn-swap" data-act="pick" data-slot="' + slot.key + '" data-place="' + c.id + '">이 정류장으로</button>') +
         '</div>' +
       '</li>';
     }).join('');
+    if (!rows) {
+      rows = '<li class="cand-empty" id="empty-state" role="status">' +
+        '<b>검색 결과 0곳</b><span>“' + esc(q) + '”에 맞는 후보가 없습니다. 다른 이름으로 찾거나 검색어를 지워 보세요.</span>' +
+        '<span class="cand-empty-acts"><button type="button" class="btn btn-mini" data-act="clear_filter">검색 지우기</button>' +
+        '<button type="button" class="btn btn-mini" data-act="reset_all">조건 초기화</button></span></li>';
+    }
     return '<div class="swap-panel" data-swap="' + slot.key + '">' +
-      '<div class="swap-head"><b>' + esc(slot.label) + ' 후보 ' + pool.length + '곳</b>' +
+      '<div class="swap-head"><b>' + esc(slot.label) + ' 후보 ' + (q ? pool.length + ' / ' + poolAll.length : poolAll.length) + '곳</b>' +
       '<span>GenRank 순위·이동 거리·도착 시각의 영업조건을 함께 표시합니다.</span>' +
       (state.overrides[slot.key] ? '<button type="button" class="btn btn-text" data-act="reset_slot" data-slot="' + slot.key + '">기본 추천으로 되돌리기</button>' : '') +
       '<button type="button" class="btn btn-text" data-act="close_swap" aria-label="후보 닫기">닫기</button></div>' +
+      '<div class="swap-filter-row"><label class="swap-filter-wrap"><span class="sr-only">후보 검색</span>' +
+      '<input type="search" class="swap-filter" data-act="filter" data-slot="' + slot.key + '" value="' + esc(swapQuery || '') + '" placeholder="후보 검색 (이름·주소·분야)" aria-label="' + esc(slot.label) + ' 후보 검색" autocomplete="off">' +
+      '</label>' + (q ? '<button type="button" class="btn btn-text" data-act="clear_filter">검색 지우기</button>' : '') + '</div>' +
       '<ul class="cand-list">' + rows + '</ul>' +
     '</div>';
   }
@@ -348,8 +380,8 @@
           '<div class="stop-flags">' + flagsFor(s) + '</div>' +
           '<div class="stop-actions">' +
             '<button type="button" class="btn btn-swap" data-act="swap" data-slot="' + s.slot.key + '" aria-expanded="' + (open ? 'true' : 'false') + '">' + ICON.swap + '다른 후보로 교체</button>' +
-            '<a class="stop-link" href="' + gr.url + '" target="_blank" rel="noopener">순위 근거</a>' +
-            '<a class="stop-link" href="' + gr.entityUrl + '" target="_blank" rel="noopener">' + esc(p.brand) + ' GenRank</a>' +
+            '<a class="stop-link stop-link-src" href="' + gr.entityUrl + '" target="_blank" rel="noopener">' + esc(p.brand) + ' GenRank 원문 보기</a>' +
+            '<a class="stop-link" href="' + gr.url + '" target="_blank" rel="noopener">' + esc(gr.catLabel) + ' 순위 원문</a>' +
           '</div>' +
           (open ? renderSlotCandidates(course, i) : '') +
         '</div>' +
@@ -501,7 +533,8 @@
         line: (fixed > 0 ? fixed + '건의 영업조건 충돌을 제거' : '영업조건 충돌 0건 유지') +
           (dt !== 0 ? ' · 이동 ' + (dt > 0 ? '+' : '−') + Math.abs(dt) + '분(' + (dk > 0 ? '+' : '−') + Math.abs(dk).toFixed(1) + 'km)' : '') +
           (dc !== 0 ? ' · 교통비 ' + (dc > 0 ? '+' : '−') + fmtWon(Math.abs(dc)) : '') +
-          (dp !== 0 ? ' · 예산 ' + (dp > 0 ? '+' : '−') + fmtWon(Math.abs(dp)) : '')
+          (dp !== 0 ? ' · 예산 ' + (dp > 0 ? '+' : '−') + fmtWon(Math.abs(dp)) : ''),
+        links: cur.stops.slice(0, 4).map(function (s) { return [s.place.brand, s.place.gr.entityUrl]; })
       });
     } else {
       var ai = aiCourse;
@@ -516,7 +549,8 @@
         ],
         line: '이동 ' + (dmin === 0 ? '변동 없음' : (dmin > 0 ? '+' : '−') + Math.abs(dmin) + '분 / ' + (dkm > 0 ? '+' : '−') + Math.abs(dkm).toFixed(1) + 'km') +
           ' · 교통비 ' + (dtr === 0 ? '0원' : (dtr > 0 ? '+' : '−') + fmtWon(Math.abs(dtr))) +
-          ' · 1인 지출 ' + (dpp === 0 ? '0원' : (dpp > 0 ? '+' : '−') + fmtWon(Math.abs(dpp)))
+          ' · 1인 지출 ' + (dpp === 0 ? '0원' : (dpp > 0 ? '+' : '−') + fmtWon(Math.abs(dpp))),
+        links: cur.stops.slice(0, 4).map(function (s) { return [s.place.brand, s.place.gr.entityUrl]; })
       });
     }
 
@@ -537,14 +571,16 @@
           (fixedWith && fixedWith.id !== x.s.place.id ? ' → 지금 코스는 ' + x.s.slot.label + '에 ' + fixedWith.name + '(' + fixedWith.gr.rank + '위) 배치' : '') +
           (movedTo ? ', ' + x.s.place.name + '은 ' + movedTo + '로 이동' : '');
       });
-      cards.push({ kind: 'conflict', title: '영업 조건 충돌 ' + hardNaive.length + '건 — AI 1위를 그대로 넣으면 안 되는 이유', lead: parts.join(' / '), rows: [], line: '지금 코스 영업조건 충돌 ' + cur.total.hard + '건 · 피크타임 겹침 ' + cur.total.soft + '곳' });
+      cards.push({ kind: 'conflict', title: '영업 조건 충돌 ' + hardNaive.length + '건 — AI 1위를 그대로 넣으면 안 되는 이유', lead: parts.join(' / '), rows: [], line: '지금 코스 영업조건 충돌 ' + cur.total.hard + '건 · 피크타임 겹침 ' + cur.total.soft + '곳',
+        links: hardNaive.map(function (x) { return [x.s.place.brand, x.s.place.gr.entityUrl]; }).concat(cur.stops.slice(0, 3).map(function (s) { return [s.place.brand, s.place.gr.entityUrl]; })) });
     } else if (cur.total.hard > 0) {
       var curHard = [];
       cur.stops.forEach(function (s) { s.cond.hard.forEach(function (h) { curHard.push(s.slot.label + ' ' + s.arriveText + ' ' + s.place.name + ' — “' + h.text + '”'); }); });
       cards.push({
         kind: 'conflict', title: '지금 코스 영업 조건 충돌 ' + cur.total.hard + '건 — 직접 교체한 정류장 확인',
         lead: curHard.join(' / ') + '. 같은 정류장의 다른 후보 중 ‘도착 OK’인 곳으로 바꾸거나 도착 시각을 늦추세요.',
-        rows: [], line: '검사 규칙: 오픈 전 도착 · 마감 초과 · 브레이크타임 겹침 · 체크인 전 도착'
+        rows: [], line: '검사 규칙: 오픈 전 도착 · 마감 초과 · 브레이크타임 겹침 · 체크인 전 도착',
+        links: cur.stops.filter(function (s) { return s.cond.hard.length; }).map(function (s) { return [s.place.brand, s.place.gr.entityUrl]; })
       });
     } else {
       var tight = null, tightMargin = 1e9;
@@ -559,7 +595,8 @@
         lead: (hardNaive.length ? '' : 'AI 최다 추천 그대로 넣어도 이 권역·일정에서는 영업시간 충돌이 없습니다. ') +
           (tight ? '가장 빠듯한 정류장은 ' + tight.place.name + '(' + tight.arriveText + '–' + tight.departText + ' · 영업 ' + tight.place.hours.close + ' 마감, 여유 ' + tightMargin + '분).' : '') +
           (cur.total.soft ? ' 피크타임 겹침 ' + cur.total.soft + '곳은 대기 가능성이 있어 시간 여유를 두세요.' : ''),
-        rows: [], line: '검사 규칙: 오픈 전 도착 · 마감 초과 · 브레이크타임 겹침 · 체크인 전 도착'
+        rows: [], line: '검사 규칙: 오픈 전 도착 · 마감 초과 · 브레이크타임 겹침 · 체크인 전 도착',
+        links: cur.stops.slice(0, 3).map(function (s) { return [s.place.brand, s.place.gr.entityUrl]; })
       });
     }
 
@@ -580,7 +617,8 @@
         lead: top.p.name + '(' + top.p.gr.catLabel + ' ' + top.p.gr.rank + '위)은 ' + area.name + ' 중심에서 ' + top.d.toFixed(1) + 'km — ' +
           legText(l) + '. 같은 ' + TYPE_LABEL[top.p.type] + ' 슬롯의 권역 안 후보 ' + (near ? near.name + '(' + near.gr.rank + '위 · ' + haversine(area.center, near).toFixed(1) + 'km)' : '-') + '로 바꾸면 이동과 교통비가 줄어듭니다.',
         rows: outCands.slice(0, 4).map(function (x) { var ll = leg(area.center, x.p); return [x.p.name + ' · ' + x.p.gr.catLabel + ' ' + x.p.gr.rank + '위', x.d.toFixed(1) + 'km · ' + legText(ll)]; }),
-        line: '‘AI 최다 추천’ 기준은 GenRank 백분위(순위÷전체)로 고르기 때문에, 권역 밖 스팟이 1순위가 될 수 있습니다.'
+        line: '‘AI 최다 추천’ 기준은 GenRank 백분위(순위÷전체)로 고르기 때문에, 권역 밖 스팟이 1순위가 될 수 있습니다.',
+        links: outCands.slice(0, 3).map(function (x) { return [x.p.brand, x.p.gr.entityUrl]; }).concat(near ? [[near.brand, near.gr.entityUrl]] : [])
       });
     }
 
@@ -590,7 +628,8 @@
     var stayStop = null; cur.stops.forEach(function (s) { if (s.place.type === 'stay') stayStop = s; });
     var stayLine = (course.days === 2 && stayStop ? '지금 숙소: ' + stayStop.place.name + '(' + stayStop.place.gr.rank + '위) — 중심에서 ' + stayStop.fromCenterKm.toFixed(1) + 'km, 체크인 ' + stayStop.place.stay.checkin + ', 1박 ' + fmtWon(stayStop.place.price) + '(2인 1실). ' : '') +
       '가장 가까운 GenRank 숙소는 ' + nearStay.p.name + '(' + nearStay.p.gr.rank + '위) ' + nearStay.d.toFixed(1) + 'km · ' + legText(leg(area.center, nearStay.p)) + ' — 1박 ' + fmtWon(nearStay.p.price) + ' / 체크인 ' + nearStay.p.stay.checkin + '.';
-    cards.push({ kind: 'stay', title: course.days === 2 ? '숙소 동선 검증' : '1박 2일로 바꾸면 붙는 숙소', lead: stayLine, rows: stayCands.slice(0, 3).map(function (x) { return [x.p.name + ' · ' + x.p.gr.rank + '위', x.d.toFixed(1) + 'km · 1박 ' + fmtWon(x.p.price) + ' · 체크인 ' + x.p.stay.checkin]; }), line: '' });
+    cards.push({ kind: 'stay', title: course.days === 2 ? '숙소 동선 검증' : '1박 2일로 바꾸면 붙는 숙소', lead: stayLine, rows: stayCands.slice(0, 3).map(function (x) { return [x.p.name + ' · ' + x.p.gr.rank + '위', x.d.toFixed(1) + 'km · 1박 ' + fmtWon(x.p.price) + ' · 체크인 ' + x.p.stay.checkin]; }), line: '',
+      links: stayCands.slice(0, 3).map(function (x) { return [x.p.brand, x.p.gr.entityUrl]; }) });
 
     // 5) 이번 주 순위 변동 카드
     var changes = [];
@@ -602,7 +641,8 @@
       lead: 'GenRank.com ' + D.meta.edition_week + ' 에디션(방법론 v' + D.meta.methodology_version + ') 기준. ' +
         (changes.length ? '지금 코스 정류장 중 변동: ' + changes.join(', ') + '.' : '지금 코스 정류장은 지난주와 순위가 같습니다.') +
         ' 다음 에디션은 ' + D.meta.next_edition + ' (일) 00:00 KST 이후 — 순위가 바뀌면 새 코스가 만들어집니다.',
-      rows: [], line: ''
+      rows: [], line: '',
+      links: cur.stops.filter(function (s) { return s.place.gr.prev != null && s.place.gr.prev !== s.place.gr.rank; }).slice(0, 4).map(function (s) { return [s.place.brand, s.place.gr.entityUrl]; })
     });
 
     return cards.slice(0, 5);
@@ -612,10 +652,20 @@
     var cards = findings(course);
     return cards.map(function (c) {
       var rows = (c.rows && c.rows.length) ? '<dl class="find-rows">' + c.rows.map(function (r) { return '<div><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }).join('') + '</dl>' : '';
+      var links = '';
+      if (c.links && c.links.length) {
+        var seen = {}, parts = [];
+        c.links.forEach(function (lk) {
+          if (seen[lk[1]]) return;
+          seen[lk[1]] = true;
+          parts.push('<a href="' + esc(lk[1]) + '" target="_blank" rel="noopener">' + esc(lk[0]) + ' 원문 보기</a>');
+        });
+        links = '<p class="find-links"><span>GenRank.com 원문</span> ' + parts.join(' · ') + '</p>';
+      }
       return '<article class="find find-' + c.kind + '">' +
         '<h3 class="find-title">' + esc(c.title) + '</h3>' +
         '<p class="find-lead">' + esc(c.lead) + '</p>' + rows +
-        (c.line ? '<p class="find-line">' + esc(c.line) + '</p>' : '') +
+        (c.line ? '<p class="find-line">' + esc(c.line) + '</p>' : '') + links +
       '</article>';
     }).join('');
   }
@@ -684,7 +734,16 @@
 
   // ─────────────────────────── 전체 렌더 ───────────────────────────
   function render() {
-    course = build(state.area, state.days, state.party, state.budget, state.criterion, state.overrides);
+    var c = null;
+    try { c = build(state.area, state.days, state.party, state.budget, state.criterion, state.overrides); } catch (e) { c = null; }
+    if (!c || !c.stops || !c.stops.length) {
+      var tl0 = document.getElementById('timeline');
+      if (tl0) tl0.innerHTML = '<li class="course-empty" id="empty-state" role="status"><b>이 권역·조건에 맞는 코스가 없습니다</b>' +
+        '<span>후보가 0곳입니다. 조건을 초기화하거나 다른 권역을 골라 주세요.</span>' +
+        '<button type="button" class="btn btn-mini" data-act="reset_all">조건 초기화</button></li>';
+      return;
+    }
+    course = c;
     lastCourse = course;
     var controls = document.getElementById('ctl-root');
     if (controls) controls.innerHTML = renderControls();
@@ -834,27 +893,36 @@
     else if (act === 'swap') {
       var k = el.getAttribute('data-slot');
       openSwap = (openSwap === k) ? null : k;
+      swapQuery = '';
       render();
       if (openSwap) {
         var panel = document.querySelector('.swap-panel[data-swap="' + openSwap + '"]');
         if (panel && panel.scrollIntoView) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }
-    } else if (act === 'close_swap') { openSwap = null; render(); }
+    } else if (act === 'close_swap') { openSwap = null; swapQuery = ''; render(); }
     else if (act === 'pick') {
       var slot = el.getAttribute('data-slot'), place = el.getAttribute('data-place');
       state.overrides[slot] = place;
-      openSwap = null;
+      openSwap = null; swapQuery = '';
       if (history.replaceState) history.replaceState(null, '', location.pathname + '?c=' + encodeState(state));
       writeLast(state);
       render();
       toast(PL[place].name + '(으)로 교체 — 이동·예산·영업조건을 다시 계산했습니다');
     } else if (act === 'reset_slot') {
       delete state.overrides[el.getAttribute('data-slot')];
-      openSwap = null;
+      openSwap = null; swapQuery = '';
       if (history.replaceState) history.replaceState(null, '', location.pathname + '?c=' + encodeState(state));
       render();
     } else if (act === 'reset_all') {
-      state.overrides = {}; openSwap = null; render();
+      state.overrides = {}; openSwap = null; swapQuery = ''; render();
+      apiRefresh({ live: false });
+    } else if (act === 'api_refresh') {
+      apiRefresh({ live: true });
+    } else if (act === 'clear_filter') {
+      swapQuery = '';
+      render();
+      var f = document.querySelector('.swap-panel[data-swap="' + openSwap + '"] .swap-filter');
+      if (f) f.focus();
     } else if (act === 'copy') {
       copyText(urlFor(state)).then(function (ok) { toast(ok ? '공유 링크를 복사했습니다' : '공유 링크: ' + urlFor(state)); });
     } else if (act === 'ics') {
@@ -875,6 +943,189 @@
     }
   }
 
+  // ─────────────────────────── GenRank.com API v2 연동·오류 안내 ───────────────────────────
+  function apiEls() {
+    return {
+      status: document.getElementById('api-status'),
+      slow: document.getElementById('slow-loading-banner'),
+      error: document.getElementById('error-banner'),
+      empty: document.getElementById('empty-banner'),
+      info: document.getElementById('api-info-banner')
+    };
+  }
+  function setBanner(el, html) {
+    if (!el) return;
+    if (html) { el.innerHTML = html; el.hidden = false; } else { el.innerHTML = ''; el.hidden = true; }
+  }
+  function fmtKst(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return String(iso);
+    function p(n) { return (n < 10 ? '0' : '') + n; }
+    var k = new Date(d.getTime() + 9 * 3600 * 1000);
+    return k.getUTCFullYear() + '-' + p(k.getUTCMonth() + 1) + '-' + p(k.getUTCDate()) + ' ' + p(k.getUTCHours()) + ':' + p(k.getUTCMinutes()) + ' KST';
+  }
+  function apiErrorText(err) {
+    if (!err) return '알 수 없는 오류';
+    if (err.kind === 'timeout') return '응답 시간 초과(' + (API_TIMEOUT_MS / 1000) + '초)';
+    if (err.kind === 'empty') return '빈 응답 — ' + (err.message || '순위 0건');
+    if (err.kind === 'http') return (err.message || 'HTTP 오류');
+    if (err.kind === 'cors') return err.message || 'CORS 차단 또는 401';
+    return err.message || String(err);
+  }
+  function fetchWithTimeout(url, opts, ms) {
+    opts = opts || {};
+    return new Promise(function (resolve, reject) {
+      var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+      var done = false;
+      var timer = setTimeout(function () {
+        if (done) return;
+        done = true;
+        if (ctrl) { try { ctrl.abort(); } catch (e) {} }
+        reject({ kind: 'timeout', message: url + ' 응답 시간 초과(' + ((ms || API_TIMEOUT_MS) / 1000) + '초)' });
+      }, ms || API_TIMEOUT_MS);
+      if (ctrl) opts.signal = ctrl.signal;
+      fetch(url, opts).then(function (res) {
+        if (done) return;
+        done = true; clearTimeout(timer); resolve(res);
+      }, function (err) {
+        if (done) return;
+        done = true; clearTimeout(timer);
+        reject({ kind: 'network', message: (err && err.message) ? err.message : '네트워크 오류(CORS 차단 포함)' });
+      });
+    });
+  }
+  // (1) 실제 GenRank.com API v2 엔드포인트 호출 시도 — 키 없이 공개 호출.
+  //     이 API는 CORS 헤더를 보내지 않아 브라우저에서는 차단(401/CORS)되는 것이 정상이고,
+  //     그러면 checkDeployedSnapshot() 이 서버 주간 작업이 갱신한 스냅샷으로 폴백한다.
+  function tryLiveApiCall() {
+    var url = GENRANK_API_BASE + '/runs?language=ko&weeks=2';
+    return fetchWithTimeout(url, { cache: 'no-store', credentials: 'omit', headers: { 'Accept': 'application/json' } }, API_TIMEOUT_MS)
+      .then(function (res) {
+        if (res.status === 401 || res.status === 403) {
+          throw { kind: 'cors', message: 'HTTP ' + res.status + ' UNAUTHORIZED — 키는 서버(GitHub Actions 시크릿)에만 보관' };
+        }
+        if (!res.ok) throw { kind: 'http', message: 'HTTP ' + res.status + ' ' + res.statusText };
+        return res.json();
+      })
+      .then(function (data) {
+        apiState.liveOk = true;
+        var runs = (data && data.runs) || [];
+        var done = runs.filter(function (r) { return r.scope === 'national' && r.status === 'completed'; });
+        done.sort(function (a, b) { return (a.week_start < b.week_start) ? 1 : -1; });
+        return { ok: true, latest: done.length ? done[0].week_start : null };
+      }, function (err) {
+        apiState.liveOk = false;
+        apiState.liveNote = (err && err.kind === 'timeout') ? '직접 호출 타임아웃' : 'CORS 또는 401 차단(서버 호출 전용 API)';
+        throw err;
+      });
+  }
+  function checkDeployedSnapshot() {
+    if (apiState.sim) return simulatedSnapshotCheck();
+    return fetchWithTimeout(API_STATUS_URL + '?ts=' + Date.now(), { cache: 'no-store', headers: { 'Accept': 'application/json' } }, API_TIMEOUT_MS)
+      .then(function (res) {
+        if (!res.ok) throw { kind: 'http', message: 'HTTP ' + res.status + ' ' + res.statusText + ' (' + API_STATUS_URL + ')' };
+        return res.json();
+      })
+      .then(function (st) {
+        if (!st || !st.edition_week) throw { kind: 'empty', message: '상태 파일에 에디션 정보가 없습니다(빈 결과)' };
+        if (st.status === 'empty') throw { kind: 'empty', message: 'GenRank.com API가 빈 결과를 반환했습니다' };
+        return st;
+      });
+  }
+  function simulatedSnapshotCheck() {
+    var sim = apiState.sim;
+    return new Promise(function (resolve, reject) {
+      if (sim === 'slow') {
+        setTimeout(function () { resolve({ edition_week: D.meta.edition_week, checked_at_kst: null, status: 'unchanged', simulated: 'slow' }); }, API_SLOW_MS + 600);
+      } else if (sim === 'error') {
+        setTimeout(function () { reject({ kind: 'http', message: 'HTTP 503 UNAVAILABLE — GenRank.com API 색인 응답 없음 (테스트 시뮬레이션)' }); }, 40);
+      } else if (sim === 'empty') {
+        setTimeout(function () { reject({ kind: 'empty', message: 'rankings 0건 — API 빈 응답 (테스트 시뮬레이션)' }); }, 40);
+      } else {
+        resolve({ edition_week: D.meta.edition_week, checked_at_kst: null, status: 'unchanged', simulated: 'ok' });
+      }
+    });
+  }
+  function finishApiBusy() {
+    apiState.busy = false;
+    var btns = document.querySelectorAll('[data-act="api_refresh"]');
+    for (var i = 0; i < btns.length; i++) { btns[i].disabled = false; btns[i].classList.remove('is-busy'); }
+  }
+  function apiRefresh(opts) {
+    opts = opts || {};
+    if (apiState.busy) return;
+    apiState.busy = true;
+    var els = apiEls();
+    setBanner(els.slow, ''); setBanner(els.error, ''); setBanner(els.empty, ''); setBanner(els.info, '');
+    if (els.status) els.status.textContent = 'GenRank.com API v2 확인 중…';
+    var btns = document.querySelectorAll('[data-act="api_refresh"]');
+    for (var i = 0; i < btns.length; i++) { btns[i].disabled = true; btns[i].classList.add('is-busy'); }
+    var t0 = Date.now();
+    var slowShown = false;
+    var slowTimer = setTimeout(function () {
+      slowShown = true;
+      setBanner(els.slow, '<b>응답이 느립니다</b> — GenRank.com API v2 확인이 ' + (API_SLOW_MS / 1000) + '초 넘게 걸리고 있습니다. 먼저 캐시 스냅샷(' + esc(D.meta.edition_week) + ' 에디션)으로 화면을 표시하고 있습니다.');
+    }, API_SLOW_MS);
+
+    // 시뮬레이션(?sim=) 중에는 외부 GenRank API로 실제 요청을 보내지 않고 같은 상태를 재현한다.
+    var liveStep = (opts.live && !apiState.sim)
+      ? tryLiveApiCall().catch(function (err) { apiState.liveError = err; return null; })
+      : Promise.resolve(null);
+
+    liveStep.then(function () {
+      return checkDeployedSnapshot();
+    }).then(function (st) {
+      clearTimeout(slowTimer);
+      var elapsed = Date.now() - t0;
+      apiState.last = { ok: true, st: st, elapsed: elapsed };
+      var newest = st.edition_week && st.edition_week > D.meta.edition_week;
+      var checkedTxt = st.checked_at_kst ? fmtKst(st.checked_at_kst) : '방금';
+      if (newest) {
+        setBanner(els.info, '<b>새 에디션 ' + esc(st.edition_week) + ' 배포됨</b> — 지금 화면은 ' + esc(D.meta.edition_week) + ' 기준입니다. <a href="' + esc(location.pathname) + '">페이지를 새로 고침</a>하면 새 순위로 코스가 다시 계산됩니다.');
+        if (els.status) els.status.textContent = '에디션 ' + D.meta.edition_week + ' 표시 중 · 새 에디션 ' + st.edition_week + ' 배포됨 · 최근 확인 ' + checkedTxt;
+      } else {
+        var liveTxt = opts.live ? (apiState.liveOk ? ' · 브라우저 직접 호출 성공(/runs)' : ' · 브라우저 직접 호출은 ' + (apiState.liveNote || 'CORS/401 차단') + ' → 서버 주간 갱신 스냅샷 사용') : '';
+        setBanner(els.info, '<b>GenRank.com API v2 스냅샷 최신</b> — 에디션 ' + esc(D.meta.edition_week) + ' · 방법론 v' + esc(D.meta.methodology_version) + ' · 확인 ' + esc(checkedTxt) + liveTxt + ' · 다음 에디션 ' + esc(D.meta.next_edition) + ' (일) 00:00 KST');
+        if (els.status) els.status.textContent = '에디션 ' + D.meta.edition_week + ' · 방법론 v' + D.meta.methodology_version + ' · 최근 확인 ' + checkedTxt + ' · 주간 자동 갱신 매주 월·화 07:30 KST';
+      }
+      if (slowShown) {
+        setBanner(els.slow, '<b>응답이 느렸습니다</b> — ' + (elapsed / 1000).toFixed(1) + '초 걸렸습니다(' + (API_SLOW_MS / 1000) + '초 기준). 캐시 스냅샷(' + esc(D.meta.edition_week) + ' 에디션)을 먼저 표시한 뒤 결과를 반영했습니다.');
+      }
+      finishApiBusy();
+    }, function (err) {
+      clearTimeout(slowTimer);
+      var elapsed = Date.now() - t0;
+      apiState.last = { ok: false, err: err, elapsed: elapsed };
+      var fallback = '대신 캐시 스냅샷(<b>' + esc(D.meta.edition_week) + ' 에디션 · 방법론 v' + esc(D.meta.methodology_version) + ' · 빌드 ' + esc(D.meta.fetched_at) + '</b>)으로 표시 중입니다.';
+      if (err && err.kind === 'empty') {
+        setBanner(els.empty, '<b>빈 결과</b> — ' + esc(apiErrorText(err)) + '. ' + fallback +
+          ' <span class="banner-acts"><button type="button" class="btn btn-mini" data-act="api_refresh">다시 불러오기</button>' +
+          '<button type="button" class="btn btn-mini" data-act="reset_all">조건 초기화</button></span>');
+        if (els.status) els.status.textContent = '빈 결과 — 캐시 스냅샷(' + D.meta.edition_week + ' 에디션) 표시 중';
+      } else {
+        setBanner(els.error, '<b>GenRank.com API 오류</b> — 원인: ' + esc(apiErrorText(err)) + '. ' + fallback +
+          ' <span class="banner-acts"><button type="button" class="btn btn-mini" data-act="api_refresh">다시 시도</button></span>');
+        if (els.status) els.status.textContent = '연결 오류 — 캐시 스냅샷(' + D.meta.edition_week + ' 에디션) 표시 중';
+      }
+      finishApiBusy();
+    });
+  }
+
+  function onInput(ev) {
+    var el = ev.target;
+    if (!el || !el.getAttribute || el.getAttribute('data-act') !== 'filter') return;
+    swapQuery = el.value || '';
+    var panel = document.querySelector('.swap-panel[data-swap="' + openSwap + '"]');
+    if (!panel || !course) return;
+    var idx = -1;
+    for (var i = 0; i < course.stops.length; i++) { if (course.stops[i].slot.key === openSwap) idx = i; }
+    if (idx < 0) return;
+    panel.outerHTML = renderSlotCandidates(course, idx);
+    var inp = document.querySelector('.swap-panel[data-swap="' + openSwap + '"] .swap-filter');
+    if (inp) { try { inp.focus(); if (inp.setSelectionRange) inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e) {} }
+  }
+
   // ─────────────────────────── 초기화 ───────────────────────────
   var course = null;
   function init() {
@@ -883,9 +1134,13 @@
       var st = decodeState(decodeURIComponent(m[1]));
       if (st) state = st;
     }
+    var sim = /[?&]sim=(slow|error|empty|ok)/.exec(location.search);
+    if (sim) apiState.sim = sim[1];
     document.addEventListener('click', onClick);
+    document.addEventListener('input', onInput);
     render();
     document.documentElement.setAttribute('data-ready', '1');
+    apiRefresh({ live: false });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
@@ -894,6 +1149,8 @@
   window.WCP = {
     CFG: CFG, SLOTS: SLOTS, build: build, evaluate: evaluate, naiveAi: naiveAi, findings: findings,
     encodeState: encodeState, decodeState: decodeState, buildIcs: buildIcs, leg: leg, summarize: summarize,
-    getState: function () { return JSON.parse(JSON.stringify(state)); }
+    getState: function () { return JSON.parse(JSON.stringify(state)); },
+    api: { base: GENRANK_API_BASE, docs: GENRANK_API_DOCS, refresh: apiRefresh, live: tryLiveApiCall,
+           state: function () { return JSON.parse(JSON.stringify({ busy: apiState.busy, sim: apiState.sim, liveOk: apiState.liveOk, liveNote: apiState.liveNote, last: apiState.last })); } }
   };
 })();

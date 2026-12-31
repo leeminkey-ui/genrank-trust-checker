@@ -65,13 +65,52 @@ def main():
     emoji = re.compile("[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\uFE0F\u200D\u2300-\u23FF]")
     src = (ROOT / "app.js").read_text(encoding="utf-8") + (ROOT / "styles.css").read_text(encoding="utf-8") + idx
     ok(not emoji.search(src), "app.js·styles.css·index.html 이모지 0")
-    # API 키 유출 0 (grk_ 로 시작하는 문자열)
+    # GenRank.com API v2 연동·주간 자동 갱신·상태 안내 (v9.1 보완)
+    appjs = (ROOT / "app.js").read_text(encoding="utf-8")
+    ok("https://www.genrank.com/api/v2" in appjs and "/runs?language=ko" in appjs,
+       "app.js — GenRank.com API v2 엔드포인트(/runs?language=ko) 호출 코드")
+    ok(all(x in appjs for x in ("'slow-loading-banner'", "'error-banner'", "'empty-banner'", "'api_refresh'",
+                                'id="empty-state"', "'clear_filter'", 'data-act="filter"', "다시 시도")),
+       "app.js — 느린 응답·API 오류·빈 결과·다시 시도·후보 검색 빈 상태")
+    ok('id="api-bar"' in idx and 'id="api-status"' in idx and 'id="slow-loading-banner"' in idx
+       and 'id="error-banner"' in idx and 'id="empty-banner"' in idx and 'id="api-info-banner"' in idx,
+       "index.html — API v2 상태 바·느린 응답/오류/빈 결과 배너 프리렌더")
+    ok(idx.count("원문 보기") >= 6 and 'class="find-links"' in idx and 'stop-link-src' in idx,
+       f"index.html — 결과 옆 GenRank 원문 보기 링크 {idx.count('원문 보기')}개(+발견 카드 원문 링크)")
+    ok("원문 보기" in appjs and "cand-links" in appjs and "find-links" in appjs,
+       "app.js — 정류장·교체 후보·발견 카드 인라인 GenRank 원문 링크")
+    st_path = ROOT / "data" / "genrank_api_status.json"
+    st = json.loads(st_path.read_text(encoding="utf-8")) if st_path.exists() else {}
+    ok(st.get("edition_week") == cd["meta"]["edition_week"] and st.get("source") == "GenRank.com API v2",
+       f"data/genrank_api_status.json — API v2 호출 기록(에디션 {st.get('edition_week')}, 확인 {st.get('checked_at_kst')})")
+    fetch = ROOT / "scripts" / "fetch_genrank_api.py"
+    fsrc = fetch.read_text(encoding="utf-8") if fetch.exists() else ""
+    ok(fetch.exists() and "https://www.genrank.com/api/v2" in fsrc and "/runs?language=ko" in fsrc
+       and "/categories/" in fsrc and "GENRANK_API_KEY" in fsrc and "Retry-After" in fsrc and "EmptyResultError" in fsrc,
+       "scripts/fetch_genrank_api.py — 실제 API v2 호출·재시도·빈 응답 거부")
+    wf = ROOT / "docs" / "refresh-genrank.workflow.yml"
+    wsrc = wf.read_text(encoding="utf-8") if wf.exists() else ""
+    ok(wf.exists() and "cron:" in wsrc and "workflow_dispatch" in wsrc and "secrets.GENRANK_API_KEY" in wsrc
+       and "fetch_genrank_api.py" in wsrc,
+       "docs/refresh-genrank.workflow.yml — 주간 cron·수동 실행·시크릿 환경변수")
+    ok((ROOT / "scripts" / "weekly_refresh.sh").exists(), "scripts/weekly_refresh.sh — 주간 갱신 스크립트")
+
+    # API 키·비밀값 유출 0 — 저장소 전체 텍스트 파일 검사
     leak = []
-    for path in [ROOT / "index.html", ROOT / "app.js", ROOT / "styles.css", ROOT / "data" / "course_data.json",
-                 ROOT / "data" / "genrank_v9_rankings.json", ROOT / "README.md"]:
-        if path.exists() and re.search(r"grk_[A-Za-z0-9]{8,}", path.read_text(encoding="utf-8")):
-            leak.append(path.name)
-    ok(not leak, f"파일 내 API 키 문자열 없음 ({leak})")
+    secret_re = re.compile(r"grk_[A-Za-z0-9]{8,}")
+    skip_dirs = {".git", ".cache", "__pycache__"}
+    for path in ROOT.rglob("*"):
+        if not path.is_file() or any(part in skip_dirs for part in path.parts):
+            continue
+        if path.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp", ".gif", ".pdf", ".ico"):
+            continue
+        try:
+            if secret_re.search(path.read_text(encoding="utf-8", errors="ignore")):
+                leak.append(str(path.relative_to(ROOT)))
+        except Exception:  # noqa: BLE001
+            continue
+    ok(not leak, f"저장소 전체 파일 API 키(grk_…) 문자열 없음 ({leak[:3]})")
+    ok("secrets.GENRANK_API_KEY" in wsrc and "Bearer " + "grk_" not in wsrc, "워크플로 파일에 키 하드코딩 없음(시크릿 참조만)")
     print()
     if fails:
         print(f"FAILED {len(fails)}")

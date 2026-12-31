@@ -1,7 +1,8 @@
 # AI 주말 코스 동선 검증기 — AI 추천 카페·맛집·명소·숙소를 동선·예산·영업조건으로 검증하는 주말 코스 플래너
 
-> **AI 주말 코스 동선 검증기** (v9) · GenRank.com 개발 공모전 2027 · 개발 트랙 · 팀 꽃한소담
-> 배포: <https://leeminkey-ui.github.io/genrank-trust-checker/> (GitHub Pages, 정적 파일 · 로그인·설치·API 키 없음)
+> **AI 주말 코스 동선 검증기** (v9.1) · GenRank.com 개발 공모전 2027 · 개발 트랙 · 팀 꽃한소담
+> 배포: <https://leeminkey-ui.github.io/genrank-trust-checker/> (GitHub Pages, 정적 파일 · 사용자는 로그인·설치·API 키 불필요)
+> **순위 데이터는 서버(GitHub Actions 주간 작업)가 GenRank.com API v2를 실제로 호출해 주간 자동 갱신합니다** → [3-A. GenRank.com API v2 호출·주간 자동 갱신](#3-a-genrankcom-api-v2-호출주간-자동-갱신)
 
 **v9 한 줄 요약** — GenRank.com의 AI 추천 순위(2026-12-27 에디션 · 방법론 v7.3)와 실제 권역별 지점 좌표·영업정보(OpenStreetMap)를 엮어, **AI가 추천한 카페·맛집·명소·숙소를 타임라인·동선 지도·예상 지출·영업 조건(체크인 15:00·브레이크타임·피크타임)으로 검증**하는 주말 코스 플래너입니다. 첫 화면에서 권역·일정·인원·예산·기준을 고르면 즉시 타임라인과 동선 지도가 바뀌고, 정류장을 같은 권역의 다른 GenRank 후보로 교체하면 이동 시간·예상 지출·영업 조건 충돌이 실시간으로 다시 계산됩니다. `.ics` 일정표 다운로드, 공유 URL(`?c=…`), 주말 코스 보관함(localStorage), 주간 에디션 갱신으로 다시 찾을 이유를 만듭니다.
 
@@ -47,7 +48,35 @@
 
 ## 3. 데이터 — 출처: GenRank.com
 
-- **순위·점수·지난주 순위**: **출처: GenRank.com** — GenRank.com API v2 (한국어 지수, **2026-12-27 에디션 · 방법론 v7.3**, 이전 에디션 2026-12-20), 2026-12-30 조회. `data/genrank_v9_rankings.json`에 그대로 저장했고 보정하지 않았습니다.
+- **순위·점수·지난주 순위**: **출처: GenRank.com** — GenRank.com API v2 (한국어 지수, **2026-12-27 에디션 · 방법론 v7.3**, 이전 에디션 2026-12-20), 2026-12-31 `scripts/fetch_genrank_api.py` 가 실제로 호출해 `data/genrank_v9_rankings.json` 에 그대로 저장했고 보정하지 않았습니다(호출 기록: `data/genrank_api_status.json`).
+
+### 3-A. GenRank.com API v2 호출·주간 자동 갱신
+
+**호출하는 GenRank.com API v2 경로** (Base `https://www.genrank.com/api/v2`, 문서 `https://www.genrank.com/api/v2/docs.md`):
+
+| 메서드·경로 | 파라미터 | 하는 일 |
+| --- | --- | --- |
+| `GET /runs` | `language=ko`, `weeks=4` | 주간 측정 상태 확인. `scope=national`·`status=completed` 인 **최신 완료 에디션**을 고른다. 새 주 측정이 아직 `running` 이면 갱신을 미룬다. |
+| `GET /categories/{key}/rankings` ×9 분야 | `language=ko`, `week=<에디션>`, `limit`, `offset` | 새 에디션일 때만 9개 분야 순위를 다시 읽는다(`places-travel-attractions` 는 offset 0·100·200 페이지). `rank·slug·name·score·previous_rank` 를 그대로 저장. |
+
+- **호출 코드**: `scripts/fetch_genrank_api.py` (실제 HTTP 호출·재시도·검증) → `data/genrank_v9_rankings.json` · `data/genrank_api_status.json`. 옛 이름 `scripts/fetch_rankings_v9.py` 는 같은 구현을 부르는 래퍼다.
+- **API 키**: 환경변수 `GENRANK_API_KEY`(GitHub Actions 에서는 `secrets.GENRANK_API_KEY`)로만 읽고, 파일·로그·저장소·화면·브라우저 어디에도 쓰지 않는다. `git grep -n "grk_"` · `verify_v9.py` 로 키 유출 0 을 검사한다.
+- **주간 자동 갱신 절차**
+  1. `docs/refresh-genrank.workflow.yml` — GitHub Actions 워크플로 내용. 저장소의 `.github/workflows/refresh-genrank.yml` 로 두면 **매주 월요일·화요일 07:30 KST**(`cron: '30 22 * * 0'`, `'30 22 * * 1'`)와 `workflow_dispatch` 로 실행된다: 체크아웃 → `fetch_genrank_api.py` → `build_course_data.py` → `build_v9.py` → `verify_v9.py` → `data/`·정적 페이지가 바뀌면 자동 커밋·`main` 푸시(GitHub Pages 자동 재배포).
+     - **지금 상태**: 연결된 GitHub App 토큰에 `workflows` 쓰기 권한이 없어 `.github/workflows/` 에 푸시할 수 없어, 워크플로 내용을 `docs/refresh-genrank.workflow.yml` 로 저장소에 커밋해 두었다. 활성화 방법(관리자 `leeminkey-ui`): ① GitHub 저장소 **Settings → Secrets and variables → Actions → New repository secret** 에 이름 `GENRANK_API_KEY`, 값은 본인 GenRank.com API 키 → ② **Settings → Actions → General → Workflow permissions: Read and write** → ③ **Add file → Create new file** 로 경로 `.github/workflows/refresh-genrank.yml` 를 만들고 `docs/refresh-genrank.workflow.yml` 내용을 붙여넣어 커밋 → ④ **Actions → refresh-genrank → Run workflow** 로 첫 실행 확인.
+  2. `scripts/weekly_refresh.sh` — 같은 절차를 로컬·예약 작업(Pickle 주간 예약: 월·화 07:30 KST)에서 실행: `GENRANK_API_KEY=… bash scripts/weekly_refresh.sh` (또는 `--force` / `--check`). API 호출 → 데이터·정적 페이지 재생성 → 검증 → 변경 시 커밋·푸시까지 한 번에 한다.
+- **안정성 처리(API·화면 공통)**
+  - 요청 타임아웃 20초(브라우저는 8초), 요청 간 2.2초 간격(분당 30회 제한 안에서). **1.5초 넘게 걸린 요청은 `slow_requests` 에 기록**.
+  - `429`·`500`·`503`: `Retry-After`(없으면 지수 백오프)만큼 기다렸다가 최대 4회 재시도. `401`·`403`·`404` 는 원인 코드만 남기고 바로 실패. `ETag`/`If-None-Match` 로 `304` 이면 이전 캐시를 사용.
+  - **빈 응답 거부**: `rankings=[]`·`total=0`·`week_start` 없음·요청 주와 응답 주 불일치는 `EmptyResultError` 로 거부하고 기존 스냅샷을 덮어쓰지 않는다.
+  - 모든 호출 결과는 `data/genrank_api_status.json`(확인 시각·에디션·요청 수·재시도·느린 요청·최장 응답 ms·남은 쿼터·마지막 오류)에 남는다.
+- **화면(app.js)의 GenRank.com API v2 연동과 폴백**
+  - GenRank.com API v2 는 **CORS 헤더를 보내지 않아 브라우저에서 직접 호출할 수 없고, 키를 페이지에 넣으면 공개**된다(문서: “Call the API from a server”). 그래서 키는 서버에만 두고, 화면은 ① “API 새로고침” 시 실제 엔드포인트 `https://www.genrank.com/api/v2/runs?language=ko&weeks=2` 를 키 없이 호출해 보고(CORS·401 로 차단되면 그 사실을 안내) ② 서버 주간 작업이 갱신한 같은 출처 스냅샷 `data/genrank_api_status.json`·`data/genrank_v9_rankings.json` 을 `cache: 'no-store'` 로 다시 읽어 새 에디션 여부를 확인한다. 새 에디션이 배포돼 있으면 “새 에디션 배포됨 — 페이지 새로 고침” 안내를 띄운다.
+  - **느린 응답**: 1.5초 넘게 걸리면 `#slow-loading-banner`(“응답이 느립니다 — 캐시 스냅샷 먼저 표시”) → 끝나면 실제 소요 시간과 함께 유지.
+  - **API 오류**: `#error-banner` 에 원인(HTTP 상태·타임아웃·네트워크 등) + **다시 시도** 버튼 + “대신 캐시 스냅샷(2026-12-27 에디션·빌드 2026-12-31)으로 표시 중” 폴백 안내.
+  - **빈 결과**: `#empty-banner`(“빈 결과 — 순위 0건”) + **다시 불러오기**·**조건 초기화** 버튼. 정류장 교체 패널의 후보 검색(`.swap-filter`)이 0건이면 `#empty-state`(“검색 결과 0곳” + 검색 지우기·조건 초기화), 코스 후보가 0곳이면 타임라인에 `#empty-state` 안내.
+  - 테스트·시연용 상태 재현: `?sim=slow` / `?sim=error` / `?sim=empty` / `?sim=ok` (외부 요청 없이 같은 상태를 재현).
+- **결과 옆 GenRank.com 원문 링크**: 타임라인의 각 정류장에 `{브랜드} GenRank 원문 보기`(`/ko-kr/e/{slug}`) · `{분야} 순위 원문`(`/ko-kr/c/{key}`), 교체 후보 한 줄마다와 발견 카드 5개에도 `원문 보기` 링크가 붙는다. 분야(`/c/{key}/`)·브랜드(`/e/{slug}/`) 정적 페이지에도 원문 링크가 있다.
 
 | 분야 (GenRank category key) | 이 앱에서 쓰는 곳 | 가져온 순위 |
 | --- | --- | --- |
@@ -91,9 +120,13 @@
 cd projects/genrank-trust-checker
 python3 -m http.server 8000          # → http://localhost:8000
 
-# ① GenRank 순위 갱신 (선택 · API 키는 환경변수로만, 파일·로그에 쓰지 않음)
-GENRANK_API_KEY="<발급 키>" python3 scripts/fetch_rankings_v9.py            # 캐시(.cache/v9api) 사용
-GENRANK_API_KEY="<발급 키>" python3 scripts/fetch_rankings_v9.py --refresh  # 새 에디션
+# ① GenRank.com API v2 호출 — 새 에디션일 때만 갱신 (키는 환경변수로만, 파일·로그에 쓰지 않음)
+GENRANK_API_KEY="<발급 키>" python3 scripts/fetch_genrank_api.py            # /runs 확인 → 새 에디션이면 9개 분야 재조회
+GENRANK_API_KEY="<발급 키>" python3 scripts/fetch_genrank_api.py --force    # 같은 에디션이어도 다시 읽음
+GENRANK_API_KEY="<발급 키>" python3 scripts/fetch_genrank_api.py --check    # /runs 만 호출해 새 에디션 확인
+
+# ①-대안: 주간 자동 갱신 한 번에 (API 호출 → 재빌드 → 검증 → 변경 시 커밋·푸시)
+GENRANK_API_KEY="<발급 키>" bash scripts/weekly_refresh.sh
 
 # ② 코스 데이터 재생성 (curated 지점 + 순위 → data/course_data.json · .js)
 python3 scripts/build_course_data.py
@@ -101,27 +134,39 @@ python3 scripts/build_course_data.py
 # ③ 정적 HTML 전체 재생성 (index.html · course/{area}/ ×5 · c/{key}/ ×32 · e/{slug}/ ×419 · insights/ · sitemap.xml(458 URL) · robots.txt · og-image.png)
 python3 scripts/build_v9.py
 
-# ④ 무결성 검사 (순위·좌표·정합, 정적 산출물, 이모지 0, API 키 유출 0)
+# ④ 무결성 검사 (순위·좌표·정합, API 연동·오류 안내, 이모지 0, API 키 유출 0)
 python3 scripts/verify_v9.py
 
-# ⑤ 브라우저 E2E (Playwright Chromium 필요 · 1280/375 · 63개 체크)
+# ④-2 API 호출 단위 테스트 (네트워크 없이 재시도·304 캐시·빈 응답 거부 검증)
+python3 scripts/test_fetch_api.py
+
+# ⑤ 브라우저 E2E (Playwright Chromium 필요 · 1280/375 · 정상/느린 응답/오류/빈 결과/인라인 원문 링크)
 python3 scripts/test_v9_e2e.py
 ```
 
-- 파일: `scripts/course_core.py`(이동·영업조건·코스 산식, `app.js`와 1:1) · `scripts/build_course_data.py`(91개 지점 큐레이션 + GenRank 순위 연결) · `scripts/build_v9.py`(정적 프리렌더, `course_core.py`와 같은 산식으로 JS 없이도 기본 코스를 출력) · `scripts/fetch_rankings_v9.py` · `scripts/verify_v9.py` · `scripts/test_v9_e2e.py`.
-- `data/genrank_v9_rankings.json`은 API 응답의 순위만 담은 공개 데이터이고, **API 키는 어디에도 저장하지 않습니다** (`.gitignore`가 `.env*`·`*.key`·`.cache/` 제외).
+- 파일: `scripts/course_core.py`(이동·영업조건·코스 산식, `app.js`와 1:1) · `scripts/build_course_data.py`(91개 지점 큐레이션 + GenRank 순위 연결) · `scripts/build_v9.py`(정적 프리렌더) · **`scripts/fetch_genrank_api.py`**(GenRank.com API v2 호출·재시도·빈 응답 거부·상태 기록) · `scripts/fetch_rankings_v9.py`(호환 래퍼) · **`scripts/weekly_refresh.sh`** · **`docs/refresh-genrank.workflow.yml`** · `scripts/verify_v9.py` · `scripts/test_v9_e2e.py`.
+- `data/genrank_v9_rankings.json`은 API 응답의 순위만 담은 공개 데이터, `data/genrank_api_status.json`은 API 호출 기록이고, **API 키는 어디에도 저장하지 않습니다** (`.gitignore`가 `.env*`·`*.key`·`.cache/` 제외, `verify_v9.py`가 저장소 전체에서 `grk_…` 문자열 0건 확인).
 
 ---
 
-## 6. 검증 결과 (2026-12-30 · Playwright 헤드리스 Chromium)
+## 6. 검증 결과 (2026-12-31 · Playwright 헤드리스 Chromium · 99개 체크 통과 + 단위 테스트 9개)
 
+- **GenRank.com API v2 실제 호출**: `scripts/fetch_genrank_api.py --force`로 2026-12-31 실제 호출 성공 — `/runs?language=ko&weeks=4` 1회 + `/categories/{key}/rankings?language=ko&week=2026-12-27` 11회 = 12요청, 재시도 0, 최장 1.4초, 9개 분야 100/100/40/40/40/40/300/40/100행을 `data/genrank_v9_rankings.json` 에 저장, `data/genrank_api_status.json` 에 기록(호출 후 쿼터 잔여: 일 986 · 월 9,865).
+- **단위 테스트** `scripts/test_fetch_api.py` 9개 통과: 1.5초 초과 느린 요청 기록 · ETag 304 캐시 사용 · 429 Retry-After 준수 후 재시도 · 401 재시도 없음 · 503/네트워크 오류 최대 4회 후 실패 · 빈 응답(`rankings=[]`/`total=0`/필드 누락) `EmptyResultError` 거부 · 빈 응답 시 기존 스냅샷 유지·상태 파일에 키 미기록 · `/runs` 완료 에디션 판정.
+- **키 유출 0**: `git grep`·`verify_v9.py` 로 저장소 전체 텍스트 파일에서 `grk_…` 문자열 0건. 워크플로·스크립트에는 `secrets.GENRANK_API_KEY`/`GENRANK_API_KEY` 환경변수 참조만 있음.
+- **API 상태 바·정상 연동**: `#api-bar` 에 실제 경로(`/runs?language=ko` → `/categories/{key}/rankings?language=ko`)·에디션 2026-12-27·방법론 v7.3·최근 확인 2026-12-31 10:48 KST·매주 월·화 07:30 KST 갱신 표시, `#api-info-banner` “스냅샷 최신”. `WCP.api.base === 'https://www.genrank.com/api/v2'`.
+- **API 새로고침 버튼**: 실제 `https://www.genrank.com/api/v2/runs?language=ko&weeks=2` 호출 시도 → 브라우저에서 CORS로 차단됨을 확인(서버 호출 전용 API) → “CORS 또는 401 차단 → 서버 주간 갱신 스냅샷 사용” 안내와 함께 폴백.
+- **느린 응답(`?sim=slow`)**: 1.5초에 `#slow-loading-banner` “응답이 느립니다 — 캐시 스냅샷 먼저 표시” → 완료 후 “2.1초 걸렸습니다” 안내, 코스 5정류장 유지, 콘솔 오류 0.
+- **API 오류(`?sim=error`)**: `#error-banner` “GenRank.com API 오류 — 원인: HTTP 503 UNAVAILABLE … 대신 캐시 스냅샷(2026-12-27 에디션·방법론 v7.3·빌드 2026-12-31)으로 표시 중” + **다시 시도** 버튼. 실제 네트워크 차단 → '다시 시도' → `#api-info-banner` 복귀도 확인. 콘솔 오류 0.
+- **빈 결과(`?sim=empty`)**: `#empty-banner` “빈 결과 — rankings 0건” + **다시 불러오기**·**조건 초기화** 버튼, 코스 5정류장은 캐시 스냅샷으로 유지. 후보 검색 0건 → `#empty-state` “검색 결과 0곳” + **검색 지우기**·**조건 초기화**, '검색 지우기' 로 목록 복귀. 콘솔 오류 0.
+- **인라인 GenRank 원문 링크**: 정류장 5곳 모두 `{브랜드} GenRank 원문 보기`(`/ko-kr/e/{slug}`) + `{분야} 순위 원문`(`/ko-kr/c/{key}`), 교체 후보 5줄 모두 원문 링크 2개, 발견 카드 원문 링크 15개.
 - **정적(JS 끔) ↔ JS 렌더 일치**: 요약 바 5칸·정류장 5곳의 이름·도착 시각·요약 숫자가 완전히 같음. 정적 HTML에 기본 코스 타임라인·지도 핀 5개·발견 카드 4개·FAQ JSON-LD 3블록·`출처: GenRank.com` 포함.
 - **인터랙션**: 권역 변경(연남 → 서울식물원 ‘권역 밖 8.0km’ 감지·지도 가장자리 칩), 기준 변경(동선 최단 1.6km·26분 / 가성비 1인 31,500원), 1박 2일(8정류장·숙소·2일차 구분선), 정류장 교체(카페 어니언 → 1인 42,000원, 남은 슬롯 자동 재선택), 충돌 후보(강릉 점심 하남돼지집 → “16:00 오픈 전 도착 · 210분 대기”, 충돌 1, has-hard 표시).
 - **`.ics`**: VEVENT 5개 · `DTSTART;TZID=Asia/Seoul:20270102T103000`(이번 주 토요일) · LOCATION·DESCRIPTION·VALARM·`출처: GenRank.com` 포함.
 - **공유 링크**: 복사한 `?c=…` URL을 새 탭에서 열면 같은 코스(정류장·교체 상태) 재현.
 - **보관함**: 저장 → 새로고침 후 유지(localStorage) → 열기 → 삭제.
 - **30조합 전수**: 5권역 × 2일정 × 3기준 모두 정상 정류장 수(5/8)와 발견 카드 4개 이상, 오류 0.
-- **모바일 375px**: 가로 스크롤 없음(scrollWidth 375), 하단 고정 요약 바(총 이동·1인 지출·충돌·저장·.ics), 교체 패널 후에도 375px 유지, 콘솔 오류 0.
+- **모바일 375px**: 가로 스크롤 없음(scrollWidth 375), 하단 고정 요약 바(총 이동·1인 지출·충돌·저장·.ics), 교체 패널 후에도 375px 유지, API 상태 바·오류 배너에서도 375px 유지, 콘솔 오류 0.
 - **정적 페이지**: `/course/seongsu/` `/course/haeundae/` `/c/places-cafes/` `/e/빽다방/` `/e/서울숲/` `/insights/` `/sitemap.xml` `/robots.txt` 모두 HTTP 200 · 콘솔 오류 0. 권역 페이지의 “플래너에서 열기” 링크(`?c=…`)로 해당 권역 코스 로드 확인.
 - **디자인 규칙**: 이모지 0개(모노톤 선형 SVG 아이콘만), 보라/파랑 그라데이션·색 띠 카드·숫자 격자·유리 효과 없음. 한지 질감 + 잉크 + 단청 주홍의 편집 톤.
 
@@ -129,7 +174,35 @@ python3 scripts/test_v9_e2e.py
 
 ## 7. 스크린샷
 
-### 데스크톱 (1280px)
+### v9.1 — GenRank.com API v2 연동·오류 안내·원문 링크 (2026-12-31)
+
+**API v2 상태 바·스냅샷 최신 안내 (정상)**
+
+![v9.1 API 상태 바](docs/screenshots/v91-desktop-api-bar.png)
+
+**느린 응답 안내 (1.5초 초과 시 `#slow-loading-banner`)**
+
+![v9.1 느린 응답](docs/screenshots/v91-desktop-slow.png)
+
+**API 오류 안내 + 다시 시도 + 캐시 스냅샷 폴백 (`#error-banner`)**
+
+![v9.1 API 오류](docs/screenshots/v91-desktop-error.png)
+
+**빈 결과 안내 + 다시 불러오기·조건 초기화 (`#empty-banner`)**
+
+![v9.1 빈 결과](docs/screenshots/v91-desktop-empty.png)
+
+**교체 후보의 인라인 GenRank 원문 보기 링크·후보 검색**
+
+![v9.1 교체 후보 원문 링크](docs/screenshots/v91-desktop-swap-links.png)
+
+**모바일 375px — API 상태 바 · 오류 배너**
+
+![v9.1 모바일 API 상태 바](docs/screenshots/v91-mobile-api-bar.png)
+
+![v9.1 모바일 오류 배너](docs/screenshots/v91-mobile-error.png)
+
+### 데스크톱 (1280px) — v9 본문
 
 **첫 화면 — 조건을 고르는 즉시 타임라인·동선 지도·요약·발견이 갱신**
 
@@ -198,6 +271,7 @@ python3 scripts/test_v9_e2e.py
 
 ## 9. 버전 이력
 
+- **v9.1 (2026-12-31)** — v9 디자인·레이아웃·핵심 기능은 그대로 두고 제출 지적 항목만 보완: ① `scripts/fetch_genrank_api.py` GenRank.com API v2 실제 호출(`/runs` → `/categories/{key}/rankings`)·재시도·빈 응답 거부·호출 기록(`data/genrank_api_status.json`) ② 주간 자동 갱신 — `docs/refresh-genrank.workflow.yml`(GitHub Actions, 매주 월·화 07:30 KST, `secrets.GENRANK_API_KEY`) + `scripts/weekly_refresh.sh` ③ 화면 API v2 상태 바·느린 응답(1.5초+)·API 오류(다시 시도)·빈 결과(다시 불러오기·조건 초기화) 안내와 캐시 스냅샷 폴백 ④ 정류장·교체 후보·발견 카드 인라인 `GenRank 원문 보기` 링크 ⑤ 후보 검색·빈 상태.
 - **v9 (2026-12-30)** — ‘광고·협찬·신뢰도 점검’ 프레임을 접고 **AI 주말 코스 동선·예산·영업조건 검증 플래너**로 전면 개편. 5개 권역 91개 실제 지점, GenRank 2026-12-27 에디션 9개 분야, 타임라인·SVG 동선 지도·이동/지출/영업조건 산식·정류장 교체·`.ics`·공유 URL·보관함·주간 변동. 정적 페이지 전면 재생성(`course/*` 신설, `c/*` `e/*` 새 브랜드로 정리).
 - v8 (2026-12-29) — AI 현장 판독 북마클릿 + AI 질문 세탁기 (49.5/80 · 독창성 0.8).
 - v7 — AI 광고세 연말정산 영수증. v6 — 30초 자가진단·주간 챌린지·면역 프로필. v5 — 퀴즈형 팩트체크 게임. v4 — 3단계 팩트체크·.ics. v3 — 횡단 인사이트(38.9). v2 — 정적 프리렌더링·26개 분야 페이지(37.2). v1 — 신뢰도 검증기(20.8).

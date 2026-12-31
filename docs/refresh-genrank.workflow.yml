@@ -1,0 +1,73 @@
+# GenRank.com API v2 주간 자동 갱신 — GitHub Actions 워크플로
+#
+# 이 내용을 저장소의 `.github/workflows/refresh-genrank.yml` 로 두면 GitHub Actions 가
+# 매주 월·화 07:30 KST 에 자동 실행한다. (지금은 연결된 GitHub App 토큰에 workflows 쓰기 권한이
+# 없어 .github/workflows/ 에 푸시할 수 없으므로 이 파일로 보관한다. 아래 "활성화 방법" 참고.)
+#
+# 활성화 방법 (저장소 Settings, 관리자 계정 leeminkey-ui):
+#   1) Settings → Secrets and variables → Actions → New repository secret
+#      Name: GENRANK_API_KEY   /   Secret: 본인 GenRank.com API 키 (grk_…)
+#      → 키 값은 시크릿에만 저장되고 저장소·로그·화면에는 나타나지 않는다.
+#   2) Settings → Actions → General → Workflow permissions → "Read and write permissions" 저장
+#   3) Add file → Create new file → 파일 이름 `.github/workflows/refresh-genrank.yml`
+#      → 이 파일 내용을 붙여넣고 Commit changes (또는 GitHub 웹 편집기로 생성)
+#   4) Actions 탭 → refresh-genrank → Run workflow 로 한 번 수동 실행해 확인
+#   5) GitHub Pages: Settings → Pages → Source "Deploy from a branch" / Branch main / (root)
+#      → main 에 커밋이 푸시되면 자동 재배포된다.
+#
+# 로컬·Pickle 예약 작업에서 같은 일을 하려면:  bash scripts/weekly_refresh.sh
+name: refresh-genrank
+
+on:
+  schedule:
+    # 매주 월요일 07:30 KST (일요일 22:30 UTC) — 주간 한국어 에디션(일 00:00 KST 시작) 발행 직후 1차 확인
+    - cron: '30 22 * * 0'
+    # 매주 화요일 07:30 KST (월요일 22:30 UTC) — 1차 때 running 이던 측정을 다시 확인
+    - cron: '30 22 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-genrank
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install build dependency (Pillow — og-image.png)
+        run: python3 -m pip install --quiet pillow
+
+      - name: Fetch GenRank.com API v2 (/runs -> /categories/{key}/rankings)
+        env:
+          GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
+        run: python3 scripts/fetch_genrank_api.py
+
+      - name: Rebuild course data + static pages + integrity check
+        run: |
+          python3 scripts/build_course_data.py
+          python3 scripts/build_v9.py
+          python3 scripts/verify_v9.py
+
+      - name: Commit and push when data changed (GitHub Pages auto deploy)
+        run: |
+          if git diff --quiet -- data/ index.html c/ e/ course/ insights/ sitemap.xml og-image.png; then
+            echo "변경 없음 — 최신 에디션 유지"
+            exit 0
+          fi
+          EDITION=$(python3 -c 'import json;print(json.load(open("data/genrank_v9_rankings.json"))["edition"]["week_start"])')
+          git config user.name "꽃한소담 (주간 자동 갱신)"
+          git config user.email "leeminkey@gmail.com"
+          git add -A data/ index.html c/ e/ course/ insights/ sitemap.xml og-image.png
+          git commit -m "data: GenRank.com API v2 주간 자동 갱신 — ${EDITION} 에디션 ($(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M KST'))"
+          git push

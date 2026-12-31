@@ -1,0 +1,82 @@
+{
+ "source": "GenRank.com API v2",
+ "base_url": "https://www.genrank.com/api/v2",
+ "status": "updated",
+ "edition_week": "2026-12-27",
+ "latest_completed_edition": "2026-12-27",
+ "previous_week": "2026-12-20",
+ "methodology_version": "7.3",
+ "api_version": "v2",
+ "next_edition": "2027-01-03",
+ "checked_at_kst": "2026-12-31T10:48:21+09:00",
+ "updated_at_kst": "2026-12-31T10:48:21+09:00",
+ "requests": 12,
+ "retries": 0,
+ "slow_requests": [],
+ "slowest_ms": 1389,
+ "not_modified_304": 1,
+ "rate_limit_remaining": "23",
+ "quota_day_remaining": "986",
+ "quota_month_remaining": "9865",
+ "categories": {
+  "places-cafes": {
+   "rows": 100,
+   "total": 346
+  },
+  "services-restaurant-brands": {
+   "rows": 100,
+   "total": 214
+  },
+  "places-dining": {
+   "rows": 40,
+   "total": 1191
+  },
+  "places-dining-korean": {
+   "rows": 40,
+   "total": 214
+  },
+  "places-dining-western": {
+   "rows": 40,
+   "total": 148
+  },
+  "places-dining-japanese": {
+   "rows": 40,
+   "total": 151
+  },
+  "places-travel-attractions": {
+   "rows": 300,
+   "total": 665
+  },
+  "places-travel-beaches": {
+   "rows": 40,
+   "total": 245
+  },
+  "places-accommodations": {
+   "rows": 100,
+   "total": 679
+  }
+ },
+ "endpoints": [
+  "/runs?language=ko&weeks=4",
+  "/categories/places-cafes/rankings?language=ko&limit=100&offset=0&week=2026-12-27",
+  "/categories/services-restaurant-brands/rankings?language=ko&limit=100&offset=0&week=2026-12-27",
+  "/categories/places-dining/rankings?language=ko&limit=40&offset=0&week=2026-12-27",
+  "/categories/places-dining-korean/rankings?language=ko&limit=40&offset=0&week=2026-12-27",
+  "/categories/places-dining-western/rankings?language=ko&limit=40&offset=0&week=2026-12-27",
+  "/categories/places-dining-japanese/rankings?language=ko&limit=40&offset=0&week=2026-12-27",
+  "/categories/places-travel-attractions/rankings?language=ko&limit=100&offset=0&week=2026-12-27",
+  "/categories/places-travel-attractions/rankings?language=ko&limit=100&offset=100&week=2026-12-27",
+  "/categories/places-travel-attractions/rankings?language=ko&limit=100&offset=200&week=2026-12-27",
+  "/categories/places-travel-beaches/rankings?language=ko&limit=40&offset=0&week=2026-12-27",
+  "/categories/places-accommodations/rankings?language=ko&limit=100&offset=0&week=2026-12-27"
+ ],
+ "refresh_schedule": "매주 월·화 07:30 KST (GitHub Actions refresh-genrank.yml · scripts/weekly_refresh.sh)",
+ "last_error": null,
+ "last_error_at_kst": null,
+ "previous_success": {
+  "week_start": "2026-12-27",
+  "previous_week": "2026-12-20",
+  "methodology_version": "7.3",
+  "api_version": "v2"
+ }
+}

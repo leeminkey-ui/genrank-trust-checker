@@ -8,8 +8,11 @@
   "edition_week": "2026-12-27",
   "previous_week": "2026-12-20",
   "methodology_version": "7.3",
-  "fetched_at": "2026-12-30",
+  "fetched_at": "2026-12-31",
+  "fetched_at_kst": "2026-12-31T10:48:21+09:00",
+  "fetched_via": "GenRank.com API v2 (scripts/fetch_genrank_api.py)",
   "next_edition": "2027-01-03",
+  "api_base": "https://www.genrank.com/api/v2",
   "geo_source": "좌표·주소: OpenStreetMap contributors (ODbL) / Nominatim·Overpass 2026-12-30 조회",
   "order_source": "순위·점수: GenRank.com API v2 (language=ko, 2026-12-27 에디션 · 방법론 7.3)",
   "hours_note": "영업시간은 지점 확인(OSM·공개 안내) 우선, 나머지는 브랜드 표준값입니다. 방문 전 지도 앱에서 확인하세요.",
@@ -19,37 +22,37 @@
     "name": "카페 및 베이커리",
     "total": 346
    },
-   "places-dining-japanese": {
-    "name": "일식당",
-    "total": 151
+   "services-restaurant-brands": {
+    "name": "외식 프랜차이즈",
+    "total": 214
    },
    "places-dining": {
     "name": "식당",
     "total": 1191
    },
-   "places-travel-attractions": {
-    "name": "관광 명소",
-    "total": 665
-   },
-   "places-accommodations": {
-    "name": "호텔 및 숙박",
-    "total": 679
-   },
-   "services-restaurant-brands": {
-    "name": "외식 프랜차이즈",
-    "total": 214
-   },
    "places-dining-korean": {
     "name": "한식당",
     "total": 214
+   },
+   "places-dining-western": {
+    "name": "양식당",
+    "total": 148
+   },
+   "places-dining-japanese": {
+    "name": "일식당",
+    "total": 151
+   },
+   "places-travel-attractions": {
+    "name": "관광 명소",
+    "total": 665
    },
    "places-travel-beaches": {
     "name": "해변",
     "total": 245
    },
-   "places-dining-western": {
-    "name": "양식당",
-    "total": 148
+   "places-accommodations": {
+    "name": "호텔 및 숙박",
+    "total": 679
    }
   }
  },
