@@ -11,6 +11,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+BASE_URL = "https://leeminkey-ui.github.io/genrank-trust-checker/"
 fails = []
 
 
@@ -94,6 +95,113 @@ def main():
        and "fetch_genrank_api.py" in wsrc,
        "docs/refresh-genrank.workflow.yml — 주간 cron·수동 실행·시크릿 환경변수")
     ok((ROOT / "scripts" / "weekly_refresh.sh").exists(), "scripts/weekly_refresh.sh — 주간 갱신 스크립트")
+
+    # ── v9.2 ① 하위 페이지별 고유 SEO 태그·실제 OG 이미지 ──────────────────────
+    import urllib.parse
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import course_core as cc
+    pages = [ROOT / "index.html"] + [d / "index.html" for d in cats] + [d / "index.html" for d in ents] + \
+            [d / "index.html" for d in courses] + [ROOT / "insights" / "index.html"]
+    titles, descs, seo_bad, og_missing = {}, {}, [], []
+    og_refs = set()
+    for pg in pages:
+        rel = pg.parent.relative_to(ROOT).as_posix()
+        url = BASE_URL + ("" if rel == "." else rel + "/")
+        t = pg.read_text(encoding="utf-8")
+        head = t[:t.index("</head>")]
+        mt = re.search(r"<title>([^<]+)</title>", head)
+        md = re.search(r'<meta name="description" content="([^"]+)">', head)
+        mot = re.search(r'<meta property="og:title" content="([^"]+)">', head)
+        mod = re.search(r'<meta property="og:description" content="([^"]+)">', head)
+        moi = re.search(r'<meta property="og:image" content="([^"]+)">', head)
+        mti = re.search(r'<meta name="twitter:image" content="([^"]+)">', head)
+        mc = re.search(r'<link rel="canonical" href="([^"]+)">', head)
+        if not all([mt, md, mot, mod, moi, mti, mc]):
+            seo_bad.append(rel)
+            continue
+        title, desc, ogi = mt.group(1), md.group(1), moi.group(1)
+        if mot.group(1) != title or mod.group(1) != desc or mti.group(1) != ogi or mc.group(1) != url:
+            seo_bad.append(rel)
+        if not (ogi.startswith(BASE_URL + "og/") or ogi == BASE_URL + "og-image.png"):
+            og_missing.append(ogi)
+        local = ROOT / urllib.parse.unquote(ogi.replace(BASE_URL, ""))
+        if not local.exists() or local.stat().st_size < 8000:
+            og_missing.append(ogi)
+        og_refs.add(ogi)
+        titles.setdefault(title, []).append(rel)
+        descs.setdefault(desc, []).append(rel)
+    dup_t = [k for k, v in titles.items() if len(v) > 1]
+    dup_d = [k for k, v in descs.items() if len(v) > 1]
+    ok(not seo_bad, f"모든 페이지({len(pages)}) <title>·description·og:title·og:description·og:image·twitter:image·canonical 일치 (불일치 {len(seo_bad)}: {seo_bad[:3]})")
+    ok(not dup_t, f"페이지별 <title> 고유 ({len(titles)}종 / {len(pages)}페이지, 중복 {len(dup_t)})")
+    ok(not dup_d, f"페이지별 <meta description> 고유 ({len(descs)}종 / {len(pages)}페이지, 중복 {len(dup_d)})")
+    ok(not og_missing and len(og_refs) == 38,
+       f"OG 이미지 38종(기본 1 · 권역 5 · 분야 32) 실존 파일 연결, 누락 0 ({len(og_refs)}종, 문제 {len(og_missing)})")
+    ok(len(list((ROOT / "og").glob("area-*.png"))) == 5 and len(list((ROOT / "og").glob("cat-*.png"))) == 32,
+       "og/area-*.png ×5 · og/cat-*.png ×32 파일 존재")
+
+    # ── v9.2 ② 정적 index.html(JS 끔) 자체의 인라인 GenRank 원문 링크 ─────────────
+    tl = re.search(r'<ol class="timeline" id="timeline">(.*?)</ol>', idx, re.S)
+    tl_stops = re.findall(r'<li class="stop.*?</li>', tl.group(1), re.S) if tl else []
+    stop_links_ok = len(tl_stops) == 5 and all(
+        ('href="https://www.genrank.com/ko-kr/e/' in st and 'href="https://www.genrank.com/ko-kr/c/' in st and 'target="_blank"' in st and "noopener" in st)
+        for st in tl_stops)
+    ok(stop_links_ok, f"정적 index.html 타임라인 정류장 {len(tl_stops)}곳 모두 e/{{slug}}·c/{{key}} 클릭 링크(target=_blank rel=noopener)")
+    fdm = re.search(r'<div class="findings" id="findings">(.*?)</div>\s*</section>', idx, re.S)
+    f_arts = re.findall(r'<article class="find.*?</article>', fdm.group(1), re.S) if fdm else []
+    f_linked = [a for a in f_arts if ('href="https://www.genrank.com/ko-kr/e/' in a and 'href="https://www.genrank.com/ko-kr/c/' in a)]
+    ok(len(f_arts) >= 4 and len(f_linked) == len(f_arts),
+       f"정적 발견 카드 {len(f_arts)}개 모두 GenRank e/·c/ 원문 링크 포함 (링크 있는 카드 {len(f_linked)})")
+    ok(len(re.findall(r'href="https://www\.genrank\.com/ko-kr/e/', idx)) >= 20
+       and len(re.findall(r'href="https://www\.genrank\.com/ko-kr/c/', idx)) >= 20,
+       f"정적 index.html GenRank 링크 e/ {len(re.findall(r'href=.https://www\.genrank\.com/ko-kr/e/', idx))}개 · c/ {len(re.findall(r'href=.https://www\.genrank\.com/ko-kr/c/', idx))}개")
+
+    # ── v9.2 ③ 주간 AI 추천 검증 리포트 — 실데이터 재계산과 일치 ────────────────
+    rep_path = ROOT / "data" / "weekly_report.json"
+    rep = json.loads(rep_path.read_text(encoding="utf-8")) if rep_path.exists() else {}
+    ok(rep_path.exists() and rep.get("edition") == cd["meta"]["edition_week"] and rep.get("scope", {}).get("courses") == 10,
+       f"data/weekly_report.json (에디션 {rep.get('edition')}, {rep.get('scope', {}).get('courses')}개 코스 {rep.get('scope', {}).get('stops')}정류장)")
+    M = cc.Model(cd)
+    calc = {"naive": {"km": 0.0, "min": 0, "transit": 0, "perPerson": 0, "hard": 0, "wait": 0, "outCourses": 0},
+            "route": {"km": 0.0, "min": 0, "transit": 0, "perPerson": 0, "hard": 0, "wait": 0, "outCourses": 0}}
+    for days, budget in ((1, 100000), (2, 200000)):
+        for a in cd["areas"]:
+            for key in ("naive", "route"):
+                c = M.naive_ai(a["id"], days, 2, budget) if key == "naive" else M.build(a["id"], days, 2, budget, "route", {})
+                t = c["total"]
+                calc[key]["km"] += t["km"]; calc[key]["min"] += t["min"]; calc[key]["transit"] += t["transit"]
+                calc[key]["perPerson"] += t["perPerson"]; calc[key]["hard"] += t["hard"]
+                calc[key]["wait"] += sum(h.get("wait", 0) for s in c["stops"] for h in s["cond"]["hard"])
+                calc[key]["outCourses"] += 1 if t["out"] > 0 else 0
+    m_ok = bool(rep) and all(
+        abs(round(calc[k]["km"], 1) - rep["agg"][k]["km"]) < 0.05 and calc[k]["min"] == rep["agg"][k]["min"]
+        and calc[k]["transit"] == rep["agg"][k]["transit"] and calc[k]["perPerson"] == rep["agg"][k]["perPerson"]
+        and calc[k]["hard"] == rep["agg"][k]["hard"] and calc[k]["wait"] == rep["agg"][k]["wait"]
+        and calc[k]["outCourses"] == rep["agg"][k]["outCourses"] for k in ("naive", "route"))
+    ok(m_ok, "주간 리포트 모든 수치 = course_core 실데이터 재계산과 일치 (지어낸 값 0)")
+    ok(rep.get("agg", {}).get("naive", {}).get("outCourses") == 4 and rep.get("agg", {}).get("naive", {}).get("wait") == 420
+       and rep.get("agg", {}).get("naive", {}).get("hard") == 2,
+       f"주간 리포트 핵심 수치: 권역 밖 포함 4/10 코스 · 영업시간 충돌 2건 · 대기 420분 · 총 이동 {rep.get('agg', {}).get('naive', {}).get('km')}km → 동선 최단 {rep.get('agg', {}).get('route', {}).get('km')}km")
+    wr_need = ['id="weekly-report"', '주간 AI 추천 검증 리포트', '4 <small>/ 10 코스</small>', '73.7km · 70,300원', '2건 · 420분 대기',
+               '328.4 → 148.2km', '24.6km', 'data/weekly_report.json', '10개 코스 전수 계산표 보기']
+    ok(all(x in idx for x in wr_need), f"index.html 주간 리포트 섹션(수치·근거·원문 링크·전수 표) 프리렌더 {sum(x in idx for x in wr_need)}/{len(wr_need)}")
+    ok('href="https://www.genrank.com/ko-kr/e/' in idx.split('id="weekly-report"')[1].split('</section>')[0]
+       and 'href="https://www.genrank.com/ko-kr/c/' in idx.split('id="weekly-report"')[1].split('</section>')[0],
+       "주간 리포트에 GenRank.com 원문 링크(e/·c/) 포함")
+
+    # ── v9.2 ④ 첫 화면 보관함·주간 순위 변동 알림·재점검 .ics ───────────────────
+    saved_seg = idx.split('id="saved"')[1].split('</aside>')[0] if 'id="saved"' in idx else ""
+    ok('id="saved"' in idx and 'data-act="recheck_ics"' in saved_seg and '주간 순위 변동 알림' in saved_seg
+       and '2027-01-03' in saved_seg and 'data-moved="64"' in saved_seg,
+       "index.html 히어로 안 ‘내 코스 보관함 & 주간 순위 변동 알림(64/91곳) · 재점검 .ics’ 프리렌더")
+    ok(idx.index('id="saved"') < idx.index('id="weekly-report"') < idx.index('id="ctl-root"') and 'id="saved"' in idx[:idx.index('id="weekly-report"')],
+       "보관함·주간 변동 알림이 첫 화면(히어로)에 위치")
+    ok(all(x in appjs for x in ("recheck_ics", "buildRecheckIcs", "RRULE:FREQ=WEEKLY;COUNT=8", "shelfAlertHtml", "movementInfo")),
+       "app.js — 보관함·주간 변동 알림 렌더 + 다음 측정일 재점검 .ics(RRULE 주간 반복)")
+    ok("catLinksOf" in appjs and "find-link-cat" in appjs, "app.js — 발견 카드 분야(/c/) 원문 링크 렌더")
+    css = (ROOT / "styles.css").read_text(encoding="utf-8")
+    ok("@media (max-width: 768px)" in css and "@media (max-width: 480px)" in css and ".weekly-report" in css and ".shelf-alert" in css,
+       "styles.css — 반응형 @media 768px·480px + 주간 리포트·보관함 알림 스타일")
 
     # API 키·비밀값 유출 0 — 저장소 전체 텍스트 파일 검사
     leak = []

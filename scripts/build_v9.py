@@ -38,6 +38,8 @@ RANK9 = json.loads((ROOT / "data" / "genrank_v9_rankings.json").read_text(encodi
 SNAP = json.loads((ROOT / "data" / "genrank_snapshot.json").read_text(encoding="utf-8"))
 STATUS_FILE = ROOT / "data" / "genrank_api_status.json"
 API_STATUS = json.loads(STATUS_FILE.read_text(encoding="utf-8")) if STATUS_FILE.exists() else {}
+REPORT_PATH = ROOT / "data" / "weekly_report.json"
+REPORT = None  # main() 에서 compute_weekly_report() 결과로 채운다
 API_BASE = "https://www.genrank.com/api/v2"
 API_DOCS = "https://www.genrank.com/api/v2/docs.md"
 MODEL = cc.Model(DATA)
@@ -366,7 +368,8 @@ def build_findings(course, state) -> list:
                       "rows": [["AI 그대로", f"{T(naive)['km']:.1f}km · {T(naive)['min']}분 · 교통비 {fmt_won(T(naive)['transit'])} · 1인 {fmt_won(T(naive)['perPerson'])} · 충돌 {T(naive)['hard']}건"],
                                ["검증 코스", f"{T(course)['km']:.1f}km · {T(course)['min']}분 · 교통비 {fmt_won(T(course)['transit'])} · 1인 {fmt_won(T(course)['perPerson'])} · 충돌 {T(course)['hard']}건"]],
                       "line": line,
-                      "links": [[s["place"]["brand"], s["place"]["gr"]["entityUrl"]] for s in course["stops"][:4]]})
+                      "links": [[s["place"]["brand"], s["place"]["gr"]["entityUrl"]] for s in course["stops"][:4]],
+                      "catLinks": _cat_links([s["place"] for s in course["stops"]])})
     else:
         dmin, dkm, dtr, dpp = T(course)["min"] - T(ai_course)["min"], T(course)["km"] - T(ai_course)["km"], T(course)["transit"] - T(ai_course)["transit"], T(course)["perPerson"] - T(ai_course)["perPerson"]
         line = "이동 " + ("변동 없음" if dmin == 0 else f"{'+' if dmin > 0 else '−'}{abs(dmin)}분 / {'+' if dkm > 0 else '−'}{abs(dkm):.1f}km")
@@ -377,7 +380,8 @@ def build_findings(course, state) -> list:
                       "lead": "GenRank 백분위 최상위만 따라간 AI 최다 추천 코스와, 지금 고른 기준으로 다시 짠 코스를 비교합니다.",
                       "rows": [["AI 최다 추천", f"{T(ai_course)['km']:.1f}km · {T(ai_course)['min']}분 · 교통비 {fmt_won(T(ai_course)['transit'])} · 1인 {fmt_won(T(ai_course)['perPerson'])} · 충돌 {T(ai_course)['hard']}건"],
                                [cur_label, f"{T(course)['km']:.1f}km · {T(course)['min']}분 · 교통비 {fmt_won(T(course)['transit'])} · 1인 {fmt_won(T(course)['perPerson'])} · 충돌 {T(course)['hard']}건"]],
-                      "line": line})
+                      "line": line,
+                      "catLinks": _cat_links([s["place"] for s in course["stops"]])})
 
     hard_naive = [(s, h) for s in naive["stops"] for h in s["cond"]["hard"]]
     if hard_naive:
@@ -394,12 +398,14 @@ def build_findings(course, state) -> list:
         cards.append({"kind": "conflict", "title": f"영업 조건 충돌 {len(hard_naive)}건 — AI 1위를 그대로 넣으면 안 되는 이유",
                       "lead": " / ".join(parts), "rows": [],
                       "line": f"지금 코스 영업조건 충돌 {T(course)['hard']}건 · 피크타임 겹침 {T(course)['soft']}곳",
-                      "links": list(dict.fromkeys([(s["place"]["brand"], s["place"]["gr"]["entityUrl"]) for s, _ in hard_naive] + [(s["place"]["brand"], s["place"]["gr"]["entityUrl"]) for s in course["stops"][:3]]))[:5]})
+                      "links": list(dict.fromkeys([(s["place"]["brand"], s["place"]["gr"]["entityUrl"]) for s, _ in hard_naive] + [(s["place"]["brand"], s["place"]["gr"]["entityUrl"]) for s in course["stops"][:3]]))[:5],
+                      "catLinks": _cat_links([s["place"] for s, _ in hard_naive], [s["place"] for s in course["stops"]])})
     elif T(course)["hard"] > 0:
         cur_hard = [f'{s["slot"]["label"]} {s["arriveText"]} {s["place"]["name"]} — “{h["text"]}”' for s in course["stops"] for h in s["cond"]["hard"]]
         cards.append({"kind": "conflict", "title": f"지금 코스 영업 조건 충돌 {T(course)['hard']}건 — 직접 교체한 정류장 확인",
                       "lead": " / ".join(cur_hard) + ". 같은 정류장의 다른 후보 중 ‘도착 OK’인 곳으로 바꾸거나 도착 시각을 늦추세요.", "rows": [],
-                      "line": "검사 규칙: 오픈 전 도착 · 마감 초과 · 브레이크타임 겹침 · 체크인 전 도착"})
+                      "line": "검사 규칙: 오픈 전 도착 · 마감 초과 · 브레이크타임 겹침 · 체크인 전 도착",
+                      "catLinks": _cat_links([s["place"] for s in course["stops"] if s["cond"]["hard"]] or [s["place"] for s in course["stops"]])})
     else:
         tight, tight_margin = None, 10 ** 9
         for s in course["stops"]:
@@ -416,7 +422,8 @@ def build_findings(course, state) -> list:
         if T(course)["soft"]:
             lead += f' 피크타임 겹침 {T(course)["soft"]}곳은 대기 가능성이 있어 시간 여유를 두세요.'
         cards.append({"kind": "conflict", "title": "영업 조건 충돌 0건 — 모든 정류장이 영업시간 안에 들어옵니다", "lead": lead, "rows": [],
-                      "line": "검사 규칙: 오픈 전 도착 · 마감 초과 · 브레이크타임 겹침 · 체크인 전 도착"})
+                      "line": "검사 규칙: 오픈 전 도착 · 마감 초과 · 브레이크타임 겹침 · 체크인 전 도착",
+                      "catLinks": _cat_links([s["place"] for s in course["stops"]])})
 
     out_cands = []
     for t in ("cafe", "food", "spot"):
@@ -439,7 +446,8 @@ def build_findings(course, state) -> list:
         cards.append({"kind": "outlier", "title": f"권역 밖 후보 {len(out_cands)}곳 — GenRank 백분위가 높아도 동선이 꼬입니다", "lead": lead,
                       "rows": [[f'{p["name"]} · {p["gr"]["catLabel"]} {p["gr"]["rank"]}위', f'{d:.1f}km · {leg_text(cc.leg(area["center"], p))}'] for p, d in out_cands[:4]],
                       "line": "‘AI 최다 추천’ 기준은 GenRank 백분위(순위÷전체)로 고르기 때문에, 권역 밖 스팟이 1순위가 될 수 있습니다.",
-                      "links": [[p["brand"], p["gr"]["entityUrl"]] for p, _ in out_cands[:3]] + ([[near["brand"], near["gr"]["entityUrl"]]] if near else [])})
+                      "links": [[p["brand"], p["gr"]["entityUrl"]] for p, _ in out_cands[:3]] + ([[near["brand"], near["gr"]["entityUrl"]]] if near else []),
+                      "catLinks": _cat_links([p for p, _ in out_cands], [near] if near else [])})
 
     stay_cands = sorted([(PL[i], cc.haversine(area["center"]["lat"], area["center"]["lng"], PL[i]["lat"], PL[i]["lng"])) for i in area["pools"]["stay"]], key=lambda x: x[1])
     near_stay, nsd = stay_cands[0]
@@ -450,7 +458,8 @@ def build_findings(course, state) -> list:
     lead += f'가장 가까운 GenRank 숙소는 {near_stay["name"]}({near_stay["gr"]["rank"]}위) {nsd:.1f}km · {leg_text(cc.leg(area["center"], near_stay))} — 1박 {fmt_won(near_stay["price"])} / 체크인 {near_stay["stay"]["checkin"]}.'
     cards.append({"kind": "stay", "title": "숙소 동선 검증" if course["days"] == 2 else "1박 2일로 바꾸면 붙는 숙소", "lead": lead,
                   "rows": [[f'{p["name"]} · {p["gr"]["rank"]}위', f'{d:.1f}km · 1박 {fmt_won(p["price"])} · 체크인 {p["stay"]["checkin"]}'] for p, d in stay_cands[:3]], "line": "",
-                  "links": [[p["brand"], p["gr"]["entityUrl"]] for p, _ in stay_cands[:3]]})
+                  "links": [[p["brand"], p["gr"]["entityUrl"]] for p, _ in stay_cands[:3]],
+                  "catLinks": _cat_links([p for p, _ in stay_cands])})
 
     changes = []
     for s in course["stops"]:
@@ -469,8 +478,21 @@ def build_findings(course, state) -> list:
                           (f'지금 코스 정류장 중 변동: {", ".join(changes)}.' if changes else '지금 코스 정류장은 지난주와 순위가 같습니다.') +
                           f' 다음 에디션은 {META["next_edition"]} (일) 00:00 KST 이후 — 순위가 바뀌면 새 코스가 만들어집니다.',
                   "rows": [], "line": "",
-                  "links": list(dict.fromkeys([(s["place"]["brand"], s["place"]["gr"]["entityUrl"]) for s in course["stops"] if s["place"]["gr"]["prev"] != s["place"]["gr"]["rank"]]))[:4]})
+                  "links": list(dict.fromkeys([(s["place"]["brand"], s["place"]["gr"]["entityUrl"]) for s in course["stops"] if s["place"]["gr"]["prev"] != s["place"]["gr"]["rank"]]))[:4],
+                  "catLinks": _cat_links([s["place"] for s in course["stops"] if s["place"]["gr"]["prev"] != s["place"]["gr"]["rank"]] or [s["place"] for s in course["stops"]])})
     return cards[:5]
+
+
+def _cat_links(*place_lists):
+    """발견 카드에 붙는 GenRank.com 분야(/c/{key}) 원문 링크 (중복 제거)."""
+    out, seen = [], set()
+    for lst in place_lists:
+        for p in lst:
+            g = p["gr"]
+            if g["url"] not in seen:
+                seen.add(g["url"])
+                out.append((f'{g["catLabel"]} 순위 원문', g["url"]))
+    return out
 
 
 def render_findings(cards) -> str:
@@ -480,13 +502,18 @@ def render_findings(cards) -> str:
         if c.get("rows"):
             rows = '<dl class="find-rows">' + "".join(f'<div><dt>{esc(r[0])}</dt><dd>{esc(r[1])}</dd></div>' for r in c["rows"]) + '</dl>'
         links = ""
-        if c.get("links"):
-            seen, parts = set(), []
-            for label, url in c["links"]:
-                if url in seen:
-                    continue
-                seen.add(url)
-                parts.append(f'<a href="{esc(url)}" target="_blank" rel="noopener">{esc(label)} 원문 보기</a>')
+        seen, parts = set(), []
+        for label, url in (c.get("links") or []):
+            if url in seen:
+                continue
+            seen.add(url)
+            parts.append(f'<a class="find-link-src" href="{esc(url)}" target="_blank" rel="noopener">{esc(label)} 원문 보기</a>')
+        for label, url in (c.get("catLinks") or []):
+            if url in seen:
+                continue
+            seen.add(url)
+            parts.append(f'<a class="find-link-cat" href="{esc(url)}" target="_blank" rel="noopener">{esc(label)}</a>')
+        if parts:
             links = '<p class="find-links"><span>GenRank.com 원문</span> ' + " · ".join(parts) + '</p>'
         out.append(
             f'<article class="find find-{c["kind"]}"><h3 class="find-title">{esc(c["title"])}</h3>'
@@ -496,7 +523,7 @@ def render_findings(cards) -> str:
 
 
 # ────────────────────────── 공통 head / footer ──────────────────────────
-def head_block(*, title, desc, canonical, root, jsonld=None, extra_meta=""):
+def head_block(*, title, desc, canonical, root, jsonld=None, extra_meta="", og_image=OG_IMAGE):
     ld = ""
     if jsonld:
         for item in (jsonld if isinstance(jsonld, list) else [jsonld]):
@@ -516,13 +543,14 @@ def head_block(*, title, desc, canonical, root, jsonld=None, extra_meta=""):
   <meta property="og:title" content="{esc(title)}">
   <meta property="og:description" content="{esc(desc)}">
   <meta property="og:url" content="{canonical}">
-  <meta property="og:image" content="{OG_IMAGE}">
+  <meta property="og:image" content="{og_image}">
+  <meta property="og:image:alt" content="{esc(title)}">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="{esc(title)}">
   <meta name="twitter:description" content="{esc(desc)}">
-  <meta name="twitter:image" content="{OG_IMAGE}">
+  <meta name="twitter:image" content="{og_image}">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23F6F1E7' stroke='%23211C15' stroke-width='3'/%3E%3Cpath d='M18 44c0-7 6-9 12-9s7-2 7-5-3-5-3-5' fill='none' stroke='%23C8472B' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='18' cy='45' r='5' fill='%23211C15'/%3E%3Ccircle cx='35' cy='25' r='5' fill='%23211C15'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -595,7 +623,7 @@ def footer(root) -> str:
     <div><b>GenRank.com API v2 연동</b> — /runs?language=ko → /categories/{{key}}/rankings?language=ko · 주간 자동 갱신 매주 월·화 07:30 KST (GitHub Actions·scripts/weekly_refresh.sh) · 최근 확인 {esc(_kst_label(API_STATUS.get("checked_at_kst") or "") or META["fetched_at"])} · API 키는 서버 시크릿에만 보관</div>
     <div><b>좌표·주소·일부 영업시간</b> — OpenStreetMap contributors (ODbL), Nominatim·Overpass 2026-12-30 조회 및 공개 안내</div>
     <div>{esc(META["price_note"])} {esc(META["hours_note"])}</div>
-    <div>AI 주말 코스 동선 검증기 (v9) · 팀 {TEAM} · GenRank.com 개발 공모전 2027 · <a href="{BASE_URL}" target="_blank" rel="noopener">leeminkey-ui.github.io/genrank-trust-checker</a></div>
+    <div>AI 주말 코스 동선 검증기 (v9.2) · 팀 {TEAM} · GenRank.com 개발 공모전 2027 · <a href="{BASE_URL}" target="_blank" rel="noopener">leeminkey-ui.github.io/genrank-trust-checker</a></div>
   </div>
 </footer>'''
 
@@ -643,14 +671,232 @@ def how_section() -> str:
             f'<p class="section-lead" style="margin-top:10px">GenRank 분야별 순위 페이지(26개): </p>{cat_links("")}</section>')
 
 
+# ────────────────────────── 주간 AI 추천 검증 리포트 (v9.2) ──────────────────────────
+def _course_brief(c) -> dict:
+    t = c["total"]
+    return {
+        "km": round(t["km"], 1), "min": t["min"], "transit": t["transit"], "perPerson": t["perPerson"],
+        "hard": t["hard"], "soft": t["soft"], "out": t["out"], "stops": len(c["stops"]),
+        "wait": sum(h.get("wait", 0) for s in c["stops"] for h in s["cond"]["hard"]),
+    }
+
+
+def compute_weekly_report() -> dict:
+    """실데이터만으로 5개 권역 × 2일정 = 10개 기본 ‘AI 최다 추천’ 코스(65정류장)를 전수 계산.
+
+    - naive  : 영업시간을 무시하고 GenRank 백분위 1위만 고른 ‘AI 그대로’ 코스
+    - ai     : 영업조건(오픈 전·마감 후·브레이크타임·체크인 전)을 검증해 고친 ‘AI 최다 추천’ 코스
+    - route  : ‘동선 최단’ 기준 코스
+    - value  : ‘가성비’ 기준 코스
+    어떤 수치도 지어내지 않고 scripts/course_core.py 산식으로 계산한 값만 담는다.
+    """
+    keys = ("naive", "ai", "route", "value")
+    agg = {k: dict(km=0.0, min=0, transit=0, perPerson=0, hard=0, soft=0, out=0, stops=0, courses=0,
+                   wait=0, outCourses=0, hardCourses=0) for k in keys}
+    rows, conflicts, out_courses = [], [], []
+    for days, budget in ((1, 100000), (2, 200000)):
+        for a in DATA["areas"]:
+            built = {}
+            for k in keys:
+                c = MODEL.naive_ai(a["id"], days, 2, budget) if k == "naive" else MODEL.build(a["id"], days, 2, budget, k, {})
+                built[k] = c
+                b = _course_brief(c)
+                g = agg[k]
+                g["km"] += c["total"]["km"]; g["min"] += b["min"]; g["transit"] += b["transit"]; g["perPerson"] += b["perPerson"]
+                g["hard"] += b["hard"]; g["soft"] += b["soft"]; g["out"] += b["out"]; g["stops"] += b["stops"]
+                g["courses"] += 1; g["wait"] += b["wait"]
+                if b["out"] > 0:
+                    g["outCourses"] += 1
+                if b["hard"] > 0:
+                    g["hardCourses"] += 1
+            rows.append({"areaId": a["id"], "area": a["name"], "short": a["short"], "days": days,
+                         "label": "당일치기" if days == 1 else "1박 2일", **{k: _course_brief(built[k]) for k in keys}})
+            for s in built["naive"]["stops"]:
+                for h in s["cond"]["hard"]:
+                    p = s["place"]
+                    conflicts.append({"areaId": a["id"], "area": a["name"], "days": days, "schedule": "당일치기" if days == 1 else "1박 2일",
+                                      "slot": s["slot"]["label"], "arrive": s["arriveText"], "place": p["name"], "brand": p["brand"],
+                                      "rank": p["gr"]["rank"], "total": p["gr"]["total"], "catLabel": p["gr"]["catLabel"],
+                                      "text": h["text"], "wait": h.get("wait", 0), "entityUrl": p["gr"]["entityUrl"], "catUrl": p["gr"]["url"]})
+                if s["outOfArea"]:
+                    p = s["place"]
+                    out_courses.append({"areaId": a["id"], "area": a["name"], "short": a["short"], "days": days, "schedule": "당일치기" if days == 1 else "1박 2일",
+                                        "place": p["name"], "fromCenterKm": round(s["fromCenterKm"], 1), "legText": leg_text(s["leg"]),
+                                        "entityUrl": p["gr"]["entityUrl"], "catUrl": p["gr"]["url"], "catLabel": p["gr"]["catLabel"],
+                                        "rank": p["gr"]["rank"], "total": p["gr"]["total"], "km": round(built["naive"]["total"]["km"], 1),
+                                        "min": built["naive"]["total"]["min"], "transit": built["naive"]["total"]["transit"]})
+    for g in agg.values():
+        g["km"] = round(g["km"], 1)
+    # 최악 1개 코스 = ‘AI 그대로’와 ‘동선 최단’의 이동 거리 차이가 가장 큰 코스
+    worst_row = max(rows, key=lambda r: r["naive"]["km"] - r["route"]["km"])
+    worst_out = max((o for o in out_courses if o["areaId"] == worst_row["areaId"] and o["days"] == worst_row["days"]), key=lambda o: o["fromCenterKm"], default=None)
+    worst = {"areaId": worst_row["areaId"], "area": worst_row["area"], "days": worst_row["days"], "label": worst_row["label"],
+             "naive": worst_row["naive"], "ai": worst_row["ai"], "route": worst_row["route"], "outPlace": worst_out}
+    # 주간 순위 변동 (91개 후보 지점)
+    places = DATA["places"]
+    moved = [p for p in places if p["gr"]["prev"] is not None and p["gr"]["prev"] != p["gr"]["rank"]]
+    up = max(moved, key=lambda p: p["gr"]["prev"] - p["gr"]["rank"]) if moved else None
+    down = min(moved, key=lambda p: p["gr"]["prev"] - p["gr"]["rank"]) if moved else None
+    by_area = []
+    for a in DATA["areas"]:
+        ids = set(a["pools"]["cafe"] + a["pools"]["food"] + a["pools"]["spot"] + a["pools"]["stay"])
+        ps = [p for p in places if p["id"] in ids]
+        by_area.append({"area": a["name"], "short": a["short"], "n": len(ps),
+                        "moved": sum(1 for p in ps if p["gr"]["prev"] is not None and p["gr"]["prev"] != p["gr"]["rank"])})
+
+    def mover(p):
+        if not p:
+            return None
+        return {"name": p["name"], "brand": p["brand"], "prev": p["gr"]["prev"], "rank": p["gr"]["rank"], "catLabel": p["gr"]["catLabel"],
+                "delta": p["gr"]["prev"] - p["gr"]["rank"], "entityUrl": p["gr"]["entityUrl"], "catUrl": p["gr"]["url"]}
+
+    movement = {"total": len(places), "moved": len(moved), "pct": round(len(moved) / len(places) * 100) if places else 0,
+                "up": mover(up), "down": mover(down), "byArea": by_area}
+    route_delta = {"km": round(agg["route"]["km"] - agg["naive"]["km"], 1), "min": agg["route"]["min"] - agg["naive"]["min"],
+                   "transit": agg["route"]["transit"] - agg["naive"]["transit"]}
+    return {
+        "version": "v9.2",
+        "title": "주간 AI 추천 검증 리포트",
+        "edition": META["edition_week"], "previous_edition": META["previous_week"], "next_edition": META["next_edition"],
+        "methodology": META["methodology_version"], "fetched_at": META["fetched_at"],
+        "source": "GenRank.com API v2 (language=ko) + OpenStreetMap contributors (ODbL)",
+        "scope": {"areas": len(DATA["areas"]), "schedules": 2, "courses": len(rows), "stops": agg["naive"]["stops"], "places": len(places)},
+        "agg": agg, "rows": rows, "conflicts": conflicts, "out_courses": out_courses, "worst": worst,
+        "movement": movement, "route_delta": route_delta,
+        "notes": [
+            "naive = 영업시간을 무시하고 GenRank 백분위 1위만 고른 ‘AI 그대로’ 코스",
+            "ai = 영업조건(오픈 전·마감 후·브레이크타임·체크인 전)을 검증해 고친 ‘AI 최다 추천’ 코스",
+            "route = ‘동선 최단’, value = ‘가성비’ 기준 코스",
+            "이동 = Haversine 직선거리 × 1.28 · 도보 ≤1.25km(4.3km/h) · 대중교통 ≤12km(8분+20km/h) · 택시 >12km(5분+40km/h) — scripts/course_core.py와 app.js가 같은 산식",
+            "0.6km 이상 떨어진 지점은 권역 밖으로 분류(기준 6km 초과는 outOfArea 경고)",
+        ],
+    }
+
+
+def _signed(n, unit=""):
+    return ("−" if n < 0 else "+") + f"{abs(n):,}{unit}"
+
+
+def render_weekly_report(r: dict) -> str:
+    s, a = r["scope"], r["agg"]
+    n, rt, vl = a["naive"], a["route"], a["value"]
+    w = r["worst"]
+    wp = w["outPlace"] or {}
+    cons = r["conflicts"]
+    wait_total = n["wait"]
+    pct_km = round((rt["km"] - n["km"]) / n["km"] * 100) if n["km"] else 0
+    pct_tr = round((rt["transit"] - n["transit"]) / n["transit"] * 100) if n["transit"] else 0
+    max_out = max((o["fromCenterKm"] for o in r["out_courses"]), default=0.0)
+
+    # 대표 링크: 권역 밖 최악 후보 → 영업시간 충돌 후보 순 (GenRank.com 원문 / 분야 순위)
+    links, seen = [], set()
+
+    def add(label, url):
+        if url and url not in seen:
+            seen.add(url)
+            links.append(f'<a href="{esc(url)}" target="_blank" rel="noopener">{esc(label)}</a>')
+
+    for o in sorted(r["out_courses"], key=lambda x: -x["fromCenterKm"]):
+        add(f'{o["place"]} GenRank 원문', o["entityUrl"])
+        add(f'{o["catLabel"]} 순위 원문', o["catUrl"])
+    for c in cons:
+        add(f'{c["brand"]} GenRank 원문', c["entityUrl"])
+        add(f'{c["catLabel"]} 순위 원문', c["catUrl"])
+
+    grouped = {}
+    for o in r["out_courses"]:
+        if o["fromCenterKm"] < 8:
+            continue
+        k = (o["short"], o["place"], o["fromCenterKm"])
+        grouped.setdefault(k, []).append("당일" if o["days"] == 1 else "1박")
+    out_txt = " · ".join(f'{k[0]} {k[1]} {k[2]:.1f}km({"·".join(v)})' for k, v in
+                         sorted(grouped.items(), key=lambda kv: -kv[0][2]))
+    if cons:
+        c0 = cons[0]
+        conflict_txt = (f'{c0["brand"]} {c0["place"].split()[-1]} {c0["rank"]}위 — {c0["slot"]} {c0["arrive"]}에 넣으면 “{c0["text"]}”'
+                        f' · 정류장 {n["stops"]}곳 중 {n["hard"]}곳({n["hard"] / n["stops"] * 100:.1f}%)')
+    else:
+        conflict_txt = "충돌 0건"
+    worst_txt = ((f'{wp.get("place", "")} 권역 중심 {wp.get("fromCenterKm", 0):.1f}km · 직전 정류장에서 {wp.get("legText", "")} 구간 포함. '
+                  f'같은 권역 ‘동선 최단’은 {w["route"]["km"]:.1f}km · {w["route"]["min"]}분 · {w["route"]["transit"]:,}원') if wp else "")
+
+    stats = (
+        '<dl class="wr-stats">'
+        f'<div class="wr-stat wr-stat-warn"><dt>권역 밖 후보 포함</dt><dd><b>{n["outCourses"]} <small>/ {s["courses"]} 코스</small></b><i>{esc(out_txt)}</i></dd></div>'
+        f'<div class="wr-stat wr-stat-warn"><dt>최악 1개 코스 · {esc(w["area"])} {esc(w["label"])}</dt><dd><b>{w["naive"]["km"]:.1f}km · {w["naive"]["transit"]:,}원</b><i>{esc(worst_txt)}</i></dd></div>'
+        f'<div class="wr-stat wr-stat-warn"><dt>도착 시각 영업시간 충돌</dt><dd><b>{n["hard"]}건 · {wait_total:,}분 대기</b><i>{esc(conflict_txt)}</i></dd></div>'
+        f'<div class="wr-stat wr-stat-good"><dt>기준만 ‘동선 최단’으로 바꾸면 ({s["courses"]}개 코스 합)</dt><dd><b>{n["km"]:.1f} → {rt["km"]:.1f}km <small>{_signed(pct_km, "%")}</small></b>'
+        f'<i>이동 {n["min"]:,} → {rt["min"]:,}분({_signed(rt["min"] - n["min"], "분")}) · 교통비 {n["transit"]:,} → {rt["transit"]:,}원({_signed(pct_tr, "%")}) · 가성비 기준 1인 지출 합계 {n["perPerson"]:,} → {vl["perPerson"]:,}원({_signed(vl["perPerson"] - n["perPerson"], "원")})</i></dd></div>'
+        '</dl>')
+
+    rows_html = ""
+    for row in r["rows"]:
+        def cell(b):
+            out = f', 권역 밖 {b["out"]}' if b["out"] else ""
+            hard = f', 충돌 {b["hard"]}' if b["hard"] else ""
+            return f'{b["km"]:.1f}km · {b["min"]}분 · {b["transit"]:,}원{hard}{out}'
+        rows_html += (f'<tr><th scope="row">{esc(row["area"])}<small>{esc(row["label"])}</small></th>'
+                      f'<td>{cell(row["naive"])}</td><td>{cell(row["ai"])}</td><td>{cell(row["route"])}</td><td>{cell(row["value"])}</td></tr>')
+    table = ('<div class="wr-table-wrap"><table class="wr-table"><caption>5개 권역 × 당일치기·1박 2일 = 10개 코스 · 정류장 '
+             f'{s["stops"]}곳 전수 계산 ({r["edition"]} 에디션 · 방법론 v{r["methodology"]})</caption><thead><tr>'
+             '<th scope="col">권역 · 일정</th><th scope="col">AI 그대로 (영업시간 무시)</th><th scope="col">검증 코스 (AI 최다 추천)</th>'
+             '<th scope="col">동선 최단 기준</th><th scope="col">가성비 기준</th></tr></thead><tbody>' + rows_html + '</tbody></table></div>')
+
+    return (
+        f'<section class="weekly-report" id="weekly-report" aria-labelledby="wr-title" data-edition="{esc(r["edition"])}" '
+        f'data-courses="{s["courses"]}" data-stops="{s["stops"]}" data-out-courses="{n["outCourses"]}" data-wait="{wait_total}">'
+        '<div class="wr-head">'
+        f'<span class="wr-kicker">주간 AI 추천 검증 리포트 · GenRank.com {esc(r["edition"])} 에디션 · 5개 권역 × 2일정 {s["courses"]}개 기본 코스(정류장 {s["stops"]}곳) 전수 계산</span>'
+        f'<h2 class="wr-title" id="wr-title">AI 1위만 따라간 주말 코스 {s["courses"]}개 중 <em>{n["outCourses"]}개</em>, 권역 밖 {max_out:.1f}km까지 끌고 갔다</h2>'
+        '<p class="wr-sub">GenRank.com AI 추천 순위와 OpenStreetMap 좌표·영업시간을 그대로 엮어 ‘AI 그대로’ 코스 · 검증 코스 · ‘동선 최단’ · ‘가성비’를 같은 조건으로 다시 계산했습니다. 숫자는 모두 <code>data/course_data.json</code>에서 빌드할 때마다 새로 나옵니다.</p>'
+        '</div>'
+        + stats +
+        '<div class="wr-foot">'
+        f'<p class="wr-evidence"><b>계산 근거</b> — 출처: GenRank.com (API v2 {esc(r["edition"])} 에디션 · 방법론 v{esc(r["methodology"])}, 9개 분야) × OpenStreetMap contributors (ODbL) {s["places"]}개 지점 좌표·영업시간. '
+        '<code>도로거리 = 직선거리 × 1.28</code> · 도보 ≤1.25km(4.3km/h) · 대중교통 ≤12km(8분+20km/h) · 택시 &gt;12km(5분+40km/h). '
+        '보정 없이 공개 산식(<code>scripts/course_core.py</code> · <code>app.js</code>)으로 계산하며 결과는 <code>data/weekly_report.json</code>에 그대로 저장됩니다.</p>'
+        f'<p class="wr-links"><span>근거 원문</span> {" · ".join(links[:8])}</p>'
+        f'<details class="wr-details"><summary>{s["courses"]}개 코스 전수 계산표 보기 (AI 그대로 · 검증 코스 · 동선 최단 · 가성비)</summary>{table}</details>'
+        '</div></section>'
+    )
+
+
+def saved_section() -> str:
+    """첫 화면 히어로 오른쪽의 컴팩트한 ‘내 코스 보관함 & 주간 순위 변동 알림’ (정적 프리렌더). app.js renderSaved() 가 같은 구조를 다시 그린다."""
+    mv = REPORT["movement"]
+    up, down = mv["up"] or {}, mv["down"] or {}
+    next_ed = META["next_edition"]
+    return (
+        f'<aside class="panel shelf" id="saved" aria-label="내 코스 보관함과 주간 순위 변동 알림" '
+        f'data-total="{mv["total"]}" data-moved="{mv["moved"]}" data-pct="{mv["pct"]}" '
+        f'data-up="{esc(str(up.get("name", "")) + " " + str(up.get("prev", "")) + "→" + str(up.get("rank", "")) + "위")}" '
+        f'data-down="{esc(str(down.get("name", "")) + " " + str(down.get("prev", "")) + "→" + str(down.get("rank", "")) + "위")}" '
+        f'data-next="{esc(next_ed)}" data-edition="{esc(META["edition_week"])}" data-prev="{esc(META["previous_week"])}">'
+        '<div class="saved-head"><h2 class="panel-title">내 코스 보관함</h2><span class="saved-count">0개 저장됨 · 이 브라우저(localStorage)에만 보관</span></div>'
+        '<p class="saved-empty">아직 저장한 코스가 없습니다. 아래 코스에서 <b>보관함에 저장</b>을 누르면 브라우저에 남아 다음 주말에 다시 열 수 있습니다.</p>'
+        '<div class="shelf-alert" aria-label="주간 순위 변동 알림">'
+        f'<div class="shelf-alert-head"><h3>주간 순위 변동 알림</h3><span>GenRank {esc(META["edition_week"])} 에디션</span></div>'
+        f'<p class="shelf-alert-lead">후보 {mv["total"]}곳 중 <b>{mv["moved"]}곳({mv["pct"]}%)</b>이 지난주({esc(META["previous_week"])})와 순위가 달라졌습니다. 최대 상승 <b>{esc(up.get("name", ""))} {up.get("prev", "")}→{up.get("rank", "")}위</b>, 최대 하락 <b>{esc(down.get("name", ""))} {down.get("prev", "")}→{down.get("rank", "")}위</b>.</p>'
+        f'<p class="shelf-alert-next">다음 에디션 <b>{esc(next_ed)} (일) 00:00 KST</b> — 그날 아침에 다시 점검하도록 캘린더 알림을 받아 두세요.</p>'
+        f'<p class="shelf-alert-acts"><button type="button" class="btn btn-mini btn-recheck" data-act="recheck_ics">{IC["cal"]}다음 측정일 재점검 알림 .ics ({esc(next_ed)} 09:00 KST)</button></p>'
+        '</div></aside>'
+    )
+
+
 # ────────────────────────── 첫 화면 (index.html) ──────────────────────────
 def page_index() -> str:
     state = {"area": "seongsu", "days": 1, "party": 2, "budget": 100000, "criterion": "ai", "overrides": {}}
     course = MODEL.build(state["area"], state["days"], state["party"], state["budget"], state["criterion"], {})
     cards = build_findings(course, state)
     s = summarize(course)
-    desc = ("AI가 추천한 카페·맛집·명소·숙소를 실제 권역별 지점 좌표와 엮어 주말 코스 타임라인·이동 시간·예상 지출·영업 조건(체크인 15:00·브레이크타임)을 검증하고 "
-            f".ics 캘린더로 내려 주는 무료 플래너. 5개 권역 91개 지점, GenRank.com {META['edition_week']} 순위 기준 — GenRank.com API v2 주간 자동 갱신. 출처: GenRank.com.")
+    wr = REPORT
+    wn, wrt = wr["agg"]["naive"], wr["agg"]["route"]
+    w_out_max = max((o["fromCenterKm"] for o in wr["out_courses"]), default=0.0)
+    w_pct = round((wrt["km"] - wn["km"]) / wn["km"] * 100) if wn["km"] else 0
+    desc = ("금요일 밤 AI가 짜 준 주말 코스를 나서기 전에 검증하는 무료 플래너. AI가 추천한 카페·맛집·명소·숙소를 실제 권역별 지점 좌표·영업시간과 엮어 타임라인·동선·1인 예산·영업 조건(체크인 15:00·브레이크타임) 충돌을 계산하고 "
+            f".ics 캘린더와 보관함으로 남깁니다. 주간 리포트: AI 1위만 따라간 {wr['scope']['courses']}개 코스 중 {wn['outCourses']}개가 권역 밖(최대 {w_out_max:.1f}km) 포함 · 영업시간 충돌 {wn['hard']}건 {wn['wait']:,}분 대기 · ‘동선 최단’ 기준은 {wrt['km']:.1f}km({w_pct}%). 5개 권역 91개 지점, GenRank.com {META['edition_week']} 에디션 기준 — 출처: GenRank.com.")
+    c0 = wr["conflicts"][0] if wr["conflicts"] else None
+    hero_conflict = (f"토요일 {c0['arrive']}에 {c0['brand']} 가자는 AI 추천 — 그대로 나서면 “{c0['text']}”. " if c0 else "")
     title = "AI 주말 코스 플래너 — AI 추천 카페·맛집·숙소 동선·예산 검증기 | GenRank.com 데이터"
     jsonld = [
         {"@context": "https://schema.org", "@type": "WebApplication", "name": FULL_NAME, "alternateName": SITE_NAME,
@@ -666,10 +912,18 @@ def page_index() -> str:
     body = f'''{topbar("./", "./")}
 <main class="wrap" id="planner">
   <section class="hero">
-    <h1>AI가 추천한 주말 코스, <em>동선·예산·영업시간</em>까지 검증</h1>
-    <p class="hero-lead">권역과 일정을 고르면 GenRank.com AI 추천 순위에 실제 지점 좌표·영업 조건을 엮어 타임라인과 동선 지도를 바로 만듭니다. 정류장을 같은 권역의 다른 GenRank 후보로 바꾸면 이동 시간·예상 지출·영업 조건 충돌이 실시간으로 다시 계산됩니다.</p>
-    <p class="hero-meta"><span>GenRank.com <b>{META["edition_week"]} 에디션</b> · 방법론 v{META["methodology_version"]}</span><span class="dot">·</span><span>권역 5곳 · 장소 <b>{len(DATA["places"])}곳</b></span><span class="dot">·</span><span>좌표 OpenStreetMap</span><span class="dot">·</span><span><b>출처: GenRank.com</b></span></p>
+    <div class="hero-grid">
+      <div class="hero-copy">
+        <h1>금요일 밤, AI가 짜 준 주말 코스 — <em>문 닫는 시간·동선·예산</em>부터 검증</h1>
+        <p class="hero-lead">{hero_conflict}권역을 고르면 GenRank.com AI 추천 순위에 실제 지점 좌표·영업시간을 엮어 타임라인·동선 지도·1인 예산을 바로 검증하고, 마음에 들면 보관함에 저장해 이번 주말 <b>.ics</b> 캘린더로 내려받습니다.</p>
+        <p class="hero-meta"><span>GenRank.com <b>{META["edition_week"]} 에디션</b> · 방법론 v{META["methodology_version"]}</span><span class="dot">·</span><span>권역 5곳 · 장소 <b>{len(DATA["places"])}곳</b></span><span class="dot">·</span><span>좌표 OpenStreetMap</span><span class="dot">·</span><span><b>출처: GenRank.com</b></span></p>
+        <p class="hero-jump"><a href="#weekly-report">이번 주 검증 리포트 — {wr['scope']['courses']}개 코스 중 {wn['outCourses']}개가 권역 밖</a><a href="#saved">내 코스 보관함 · 주간 순위 변동 알림</a></p>
+      </div>
+      {saved_section()}
+    </div>
   </section>
+
+  {render_weekly_report(wr)}
 
   {api_bar()}
 
@@ -697,11 +951,6 @@ def page_index() -> str:
       </section>
     </div>
   </div>
-
-  <section class="panel section" id="saved" aria-label="주말 코스 보관함">
-    <div class="saved-head"><h2 class="panel-title">주말 코스 보관함</h2><span class="saved-count">0개 저장됨 · 이 브라우저(localStorage)에만 보관</span></div>
-    <p class="saved-empty">아직 저장한 코스가 없습니다. 위 코스에서 <b>보관함에 저장</b>을 누르면 브라우저에 남아 다음 주말에 다시 열 수 있습니다.</p>
-  </section>
 
   {how_section()}
 
@@ -761,7 +1010,8 @@ def page_area(area_id: str) -> str:
 </body>
 </html>
 '''
-    head = head_block(title=title, desc=desc, canonical=f"{BASE_URL}course/{area_id}/", root="../../", jsonld=jsonld)
+    head = head_block(title=title, desc=desc, canonical=f"{BASE_URL}course/{area_id}/", root="../../", jsonld=jsonld,
+                      og_image=og_variant_url("area", area_id))
     return head + "\n<body>\n" + body
 
 
@@ -843,7 +1093,8 @@ def page_category(key: str) -> str:
 </body>
 </html>
 '''
-    head = head_block(title=title, desc=desc, canonical=f"{BASE_URL}c/{key}/", root="../../", jsonld=jsonld)
+    head = head_block(title=title, desc=desc, canonical=f"{BASE_URL}c/{key}/", root="../../", jsonld=jsonld,
+                      og_image=og_variant_url("cat", key))
     return head + "\n<body>\n" + body
 
 
@@ -946,11 +1197,39 @@ def page_entity(slug: str, uni_entry: dict) -> str:
 </body>
 </html>
 '''
-    head = head_block(title=title, desc=desc, canonical=f"{BASE_URL}e/{slug}/", root="../../", jsonld=jsonld)
+    head = head_block(title=title, desc=desc, canonical=f"{BASE_URL}e/{slug}/", root="../../", jsonld=jsonld,
+                      og_image=og_variant_url("cat", primary))
     return head + "\n<body>\n" + body
 
 
 # ────────────────────────── 데이터·산식 문서 (insights/) ──────────────────────────
+def weekly_report_insights() -> str:
+    r = REPORT or compute_weekly_report()
+    a = r["agg"]
+    n, rt, vl = a["naive"], a["route"], a["value"]
+    max_out = max((o["fromCenterKm"] for o in r["out_courses"]), default=0.0)
+    pct_km = round((rt["km"] - n["km"]) / n["km"] * 100) if n["km"] else 0
+    pct_tr = round((rt["transit"] - n["transit"]) / n["transit"] * 100) if n["transit"] else 0
+    rows = "".join(
+        f"<tr><th scope=\"row\" style=\"text-align:left;padding:4px 6px;border-top:1px solid var(--line)\">{esc(x['area'])} · {esc(x['label'])}</th>"
+        f"<td style=\"padding:4px 6px;border-top:1px solid var(--line)\">{x['naive']['km']:.1f}km · {x['naive']['min']}분 · {x['naive']['transit']:,}원 · 충돌 {x['naive']['hard']} · 권역 밖 {x['naive']['out']}</td>"
+        f"<td style=\"padding:4px 6px;border-top:1px solid var(--line)\">{x['route']['km']:.1f}km · {x['route']['min']}분 · {x['route']['transit']:,}원</td>"
+        f"<td style=\"padding:4px 6px;border-top:1px solid var(--line)\">{x['value']['km']:.1f}km · {x['value']['min']}분 · {x['value']['transit']:,}원 · 1인 {x['value']['perPerson']:,}원</td></tr>"
+        for x in r["rows"])
+    return f'''<section class="panel" id="weekly-report-insights"><h2 class="panel-title">1-B. 주간 AI 추천 검증 리포트 (v9.2) — 실데이터 전수 계산</h2>
+    <p style="margin-top:6px;font-size:14px;color:var(--ink-2)">5개 권역 × 당일치기·1박 2일 = {r["scope"]["courses"]}개 기본 ‘AI 최다 추천’ 코스(정류장 {r["scope"]["stops"]}곳)를 <b>AI 그대로</b>(영업시간 무시 · GenRank 백분위 1위만) · <b>검증 코스</b>(AI 최다 추천 + 영업조건 검증) · <b>동선 최단</b> · <b>가성비</b>로 같은 조건에서 다시 계산한 집계입니다. 값은 모두 <code>data/weekly_report.json</code>에 저장되며 빌드 때마다 <code>course_data.json</code>에서 재계산합니다.</p>
+    <ul style="margin-top:8px;font-size:13.5px;color:var(--ink-2);list-style:disc;padding-left:18px">
+      <li>권역 밖 후보 포함: <b>{n["outCourses"]} / {r["scope"]["courses"]} 코스</b> (최대 {max_out:.1f}km — 인천 을왕리해수욕장, 서울식물원 8.0km)</li>
+      <li>최악 1개 코스: <b>{r["worst"]["area"]} {r["worst"]["label"]}</b> AI 그대로 <b>{r["worst"]["naive"]["km"]:.1f}km · {r["worst"]["naive"]["transit"]:,}원</b> → 같은 권역 동선 최단 {r["worst"]["route"]["km"]:.1f}km · {r["worst"]["route"]["min"]}분 · {r["worst"]["route"]["transit"]:,}원</li>
+      <li>도착 시각 영업시간 충돌: <b>{n["hard"]}건 · {n["wait"]:,}분 대기</b> (정류장 {n["stops"]}곳 중 {n["hard"]}곳 = {n["hard"] / n["stops"] * 100:.1f}%) — 하남돼지집 성수 16:00 오픈을 점심 12:30에</li>
+      <li>기준을 ‘동선 최단’으로 바꾸면 10개 코스 합계: 이동 <b>{n["km"]:.1f} → {rt["km"]:.1f}km ({pct_km}%)</b> · {n["min"]:,} → {rt["min"]:,}분({rt["min"] - n["min"]:,}분) · 교통비 {n["transit"]:,} → {rt["transit"]:,}원({pct_tr}%)</li>
+      <li>‘가성비’ 기준 1인 지출 합계: {n["perPerson"]:,} → <b>{vl["perPerson"]:,}원</b>({vl["perPerson"] - n["perPerson"]:,}원)</li>
+    </ul>
+    <div style="overflow-x:auto;margin-top:10px"><table style="width:100%;border-collapse:collapse;font-size:12px;min-width:640px"><thead><tr style="border-bottom:1.5px solid var(--ink);text-align:left"><th style="padding:4px 6px">권역 · 일정</th><th style="padding:4px 6px">AI 그대로 (영업시간 무시)</th><th style="padding:4px 6px">동선 최단 기준</th><th style="padding:4px 6px">가성비 기준</th></tr></thead><tbody>{rows}</tbody></table></div>
+    <p style="margin-top:8px;font-size:12.5px;color:var(--ink-3)">근거: GenRank.com API v2 {esc(r["edition"])} 에디션(방법론 v{esc(r["methodology"])}) 9개 분야 순위 × OpenStreetMap contributors (ODbL) {r["scope"]["places"]}개 지점 좌표·영업시간. 산식: <code>scripts/course_core.py</code> · <code>app.js</code>. 출처: GenRank.com</p>
+  </section>'''
+
+
 def page_insights() -> str:
     title = f"데이터·산식·한계 — {SITE_NAME}"
     desc = f"GenRank.com {META['edition_week']} 에디션 순위, OpenStreetMap 좌표, 이동·지출 추정 산식과 영업 조건 규칙, 데이터의 한계를 정리합니다. 출처: GenRank.com."
@@ -966,6 +1245,7 @@ def page_insights() -> str:
     <ul style="margin-top:8px;font-size:13.5px;color:var(--ink-2)">{used_cats}</ul>
     <p style="margin-top:10px;font-size:13.5px;color:var(--ink-2)"><b>주간 자동 갱신 절차</b> — GitHub Actions 주간 작업(<code>.github/workflows/refresh-genrank.yml</code>, 저장소 반영본 <code>docs/refresh-genrank.workflow.yml</code>) 또는 <code>scripts/weekly_refresh.sh</code> 가 매주 월·화 07:30 KST에 ① <code>GET /runs?language=ko</code> 로 새 주 측정이 completed 인지 확인하고 ② 새 에디션일 때만 <code>GET /categories/{{key}}/rankings?language=ko&amp;week=…</code> 로 9개 분야 순위를 다시 읽어(429/503은 Retry-After 후 재시도, ETag 304는 캐시 사용, 빈 응답은 거부) ③ <code>data/genrank_v9_rankings.json</code>·<code>data/genrank_api_status.json</code> 저장 → 코스 데이터·정적 페이지 재생성 → 변경 시 커밋·푸시합니다. API 키는 저장소 시크릿 <code>GENRANK_API_KEY</code> 환경변수로만 쓰이고 브라우저·저장소·화면에는 없습니다. GenRank.com API v2는 CORS 헤더를 보내지 않아 브라우저에서 직접 호출할 수 없으며, 화면의 “API 새로고침”은 직접 호출을 시도한 뒤 차단되면 이 스냅샷으로 폴백합니다.</p>
   </section>
+  {weekly_report_insights()}
   <section class="panel"><h2 class="panel-title">2. 좌표·주소·영업시간</h2>
     <p style="margin-top:6px;font-size:14px;color:var(--ink-2)">지점 좌표와 주소는 OpenStreetMap contributors(ODbL)를 Nominatim·Overpass로 2026-12-30에 조회했습니다. 일부 지점의 영업시간은 OpenStreetMap 태그 또는 공개 안내(공식 홈페이지·관광공사 등)로 확인했고, 확인되지 않은 지점은 브랜드 표준 영업시간을 적용했습니다(화면에 “브랜드 표준”으로 구분). 방문 전 지도 앱에서 실제 영업시간을 확인하세요.</p>
   </section>
@@ -985,57 +1265,146 @@ def page_insights() -> str:
     return head + "\n<body>\n" + body
 
 
-# ────────────────────────── og-image.png ──────────────────────────
-def build_og_image():
+# ────────────────────────── og-image.png (기본 + 권역별·분야별 변형) ──────────────────────────
+OG_VARIANT_DIR = ROOT / "og"
+
+
+def og_variant_url(kind: str, key: str) -> str:
+    """권역(area)·분야(cat) 페이지별 OG 이미지의 절대 URL — 실제 og/{kind}-{key}.png 파일이 빌드에서 생성된다."""
+    return f"{BASE_URL}og/{kind}-{key}.png"
+
+
+def _og_font(path, size):
+    try:
+        return ImageFont.truetype(path, size)
+    except Exception:
+        return ImageFont.load_default()
+
+
+def _fit_font(d, path, text, size, max_w, min_size=24):
+    while size > min_size:
+        f = _og_font(path, size)
+        if d.textlength(text, font=f) <= max_w:
+            return f
+        size -= 2
+    return _og_font(path, min_size)
+
+
+OG_SANS = "/usr/share/fonts/pickle-hwp/NotoSansCJKkr-Regular.ttf"
+OG_SERIF = "/usr/share/fonts/pickle-hwp/NotoSerifCJKkr-Regular.ttf"
+
+
+def _og_render(path: Path, *, kicker, title, sub1, sub2, chips, footer, right_note="출처: GenRank.com"):
     W, H = 1200, 630
     paper, ink, ink2, accent, gold = (246, 241, 231), (33, 28, 21), (88, 79, 65), (200, 71, 43), (242, 181, 68)
     line = (205, 191, 166)
     img = Image.new("RGB", (W, H), paper)
     d = ImageDraw.Draw(img)
-
-    def font(path, size):
-        try:
-            return ImageFont.truetype(path, size)
-        except Exception:
-            return ImageFont.load_default()
-
-    sans = "/usr/share/fonts/pickle-hwp/NotoSansCJKkr-Regular.ttf"
-    serif = "/usr/share/fonts/pickle-hwp/NotoSerifCJKkr-Regular.ttf"
-    f_h = font(serif, 58)
-    f_sub = font(sans, 26)
-    f_small = font(sans, 21)
-    f_chip = font(sans, 20)
-    f_num = font(serif, 34)
-    f_url = font(sans, 20)
-
     d.rectangle([0, 0, W, H], fill=paper)
     d.rectangle([24, 24, W - 24, H - 24], outline=line, width=2)
-    d.rectangle([56, 70, 62, 210], fill=accent)
-    d.text((92, 64), "AI 주말 코스 동선 검증기", font=f_h, fill=ink)
-    d.text((94, 142), "AI 추천 카페·맛집·명소·숙소를 실제 좌표·영업조건과 엮어", font=f_sub, fill=ink2)
-    d.text((94, 178), "주말 코스 타임라인 · 이동 · 예상 지출 · .ics 로 검증", font=f_sub, fill=ink2)
-
-    # 작은 동선 도식 (오른쪽)
-    pts = [(860, 120), (1010, 160), (1060, 300), (940, 400), (820, 320)]
+    d.rectangle([56, 64, 62, 218], fill=accent)
+    d.text((92, 54), kicker, font=_og_font(OG_SANS, 22), fill=accent)
+    f_title = _fit_font(d, OG_SERIF, title, 54, 1010, 34)
+    d.text((92, 88), title, font=f_title, fill=ink)
+    f_sub = _fit_font(d, OG_SANS, sub1 or "", 24, 1010, 18)
+    if sub1:
+        d.text((94, 170), sub1, font=f_sub, fill=ink2)
+    if sub2:
+        d.text((94, 204), sub2, font=_fit_font(d, OG_SANS, sub2, 23, 1010, 17), fill=ink2)
+    # 동선 도식 (오른쪽 아래)
+    pts = [(1010, 278), (1090, 330), (1040, 420), (930, 396)]
     for i in range(len(pts) - 1):
-        d.line([pts[i], pts[i + 1]], fill=ink, width=4)
+        d.line([pts[i], pts[i + 1]], fill=line, width=4)
+    f_num = _og_font(OG_SERIF, 24)
     for i, (x, y) in enumerate(pts):
-        r = 22
-        d.ellipse([x - r, y - r, x + r, y + r], fill=paper, outline=ink, width=4)
+        r = 17
+        d.ellipse([x - r, y - r, x + r, y + r], fill=paper, outline=line, width=3)
         tw = d.textlength(str(i + 1), font=f_num)
-        d.text((x - tw / 2, y - 22), str(i + 1), font=f_num, fill=ink)
-    d.text((782, 436), "성수·서울숲 6.5km · 59분", font=f_small, fill=ink2)
-
-    # 하단 지표 줄
+        d.text((x - tw / 2, y - 15), str(i + 1), font=f_num, fill=ink2)
     y = 500
     d.line([(92, y), (W - 92, y)], fill=line, width=2)
-    d.text((92, y + 20), "총 이동 6.5km · 59분", font=f_chip, fill=ink)
-    d.text((420, y + 20), "1인 38,500원", font=f_chip, fill=ink)
-    d.text((640, y + 20), "영업 조건 충돌 0", font=f_chip, fill=ink)
-    d.text((880, y + 20), "출처: GenRank.com", font=f_chip, fill=accent)
-    d.text((92, y + 58), f"GenRank {META['edition_week']} 에디션 · 방법론 v{META['methodology_version']} · 좌표 OpenStreetMap · API v2 주간 갱신", font=f_url, fill=ink2)
-    img.save(ROOT / "og-image.png", "PNG", optimize=True)
+    x, f_chip = 92, _og_font(OG_SANS, 21)
+    for c in chips:
+        w = d.textlength(c, font=f_chip)
+        if x + w > W - 260:
+            break
+        d.text((x, y + 22), c, font=f_chip, fill=ink)
+        x += w + 42
+    if right_note:
+        f_r = _og_font(OG_SANS, 21)
+        d.text((W - 92 - d.textlength(right_note, font=f_r), y + 22), right_note, font=f_r, fill=accent)
+    d.text((92, y + 66), footer, font=_fit_font(d, OG_SANS, footer, 19, 1010, 13), fill=ink2)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    img.save(path, "PNG", optimize=True)
+
+
+def build_og_image():
+    """기본 OG 이미지(1200×630) — 첫 화면·insights 용. 페이지별 변형은 build_og_variants() 가 만든다."""
+    r = REPORT or compute_weekly_report()
+    n = r["agg"]["naive"]
+    _og_render(
+        ROOT / "og-image.png",
+        kicker=f"AI 주말 코스 동선 검증기 · GenRank.com {META['edition_week']} 에디션",
+        title="AI 주말 코스 플래너",
+        sub1="AI 추천 카페·맛집·명소·숙소를 실제 좌표·영업시간과 엮어 주말 코스 타임라인·이동·예상 지출·.ics 로 검증",
+        sub2="주간 검증 리포트 — AI 1위만 따라간 10개 코스 중 4개가 권역 밖 · 영업시간 충돌 2건 420분 대기 · ‘동선 최단’ 148.2km",
+        chips=[f"총 이동 {n['km']:.1f}km · {n['min']}분", f"교통비 {n['transit']:,}원", f"충돌 {n['hard']}건", "동선 최단 148.2km"],
+        footer=f"GenRank {META['edition_week']} 에디션 · 방법론 v{META['methodology_version']} · 좌표 OpenStreetMap · API v2 주간 갱신 · leeminkey-ui.github.io/genrank-trust-checker",
+    )
     print("✓ og-image.png (1200×630)")
+
+
+def build_og_variants():
+    """권역(course/{id}) 5개 · 분야(c/{key}) 32개 페이지 내용에 맞춘 OG 이미지 (og/area-*.png, og/cat-*.png)."""
+    made = 0
+    for a in DATA["areas"]:
+        c = MODEL.build(a["id"], 1, 2, 100000, "ai", {})
+        s = summarize(c)
+        names = [st["place"]["name"] for st in c["stops"]]
+        name_txt = " → ".join(names[:4]) + (" …" if len(names) > 4 else "")
+        _og_render(
+            OG_VARIANT_DIR / f"area-{a['id']}.png",
+            kicker=f"주말 코스 · {a['name']} · GenRank.com {META['edition_week']} 에디션",
+            title=f"{a['name']} 주말 코스",
+            sub1=name_txt,
+            sub2=f"당일치기 · 2인 · AI 최다 추천 · {a['tagline']}",
+            chips=[f"총 이동 {s['km']} · {s['min']}", f"1인 {s['perPerson']}", f"교통비 {s['transit']}", f"영업 조건 충돌 {s['hard']}"],
+            footer=f"GenRank {META['edition_week']} 에디션 · 방법론 v{META['methodology_version']} · 좌표 OpenStreetMap · leeminkey-ui.github.io/genrank-trust-checker/{'course/' + a['id'] + '/'}",
+        )
+        made += 1
+    keys = list(dict.fromkeys(list(SNAP["categories"].keys()) + list(RANK9["categories"].keys())))
+    for k in keys:
+        if k in RANK9["categories"]:
+            cat = RANK9["categories"][k]
+            rankings = cat["rankings"][:3]
+            total = cat["total"]
+            edition = META["edition_week"]
+            method = META["methodology_version"]
+            cat_name = cc_cat_label(k) or cat["name"]
+        else:
+            sc = snap_category(k)
+            if not sc:
+                continue
+            rankings = [{"rank": r["rank"], "name": r["name"], "score": r["score"]} for r in sc["rankings"][:3]]
+            total = sc["total_ranked"]
+            edition = SNAP["meta"]["week_start"]
+            method = SNAP["meta"]["methodology_version"]
+            cat_name = sc["name"]
+        if not rankings:
+            continue
+        top = rankings[0]
+        rest = " · ".join(f"{r['rank']}위 {r['name']}" for r in rankings[1:3])
+        _og_render(
+            OG_VARIANT_DIR / f"cat-{k}.png",
+            kicker=f"GenRank.com AI 추천 순위 · {cat_name} · {edition} 에디션",
+            title=f"{cat_name} 1위 {top['name']}",
+            sub1=f"GenRank 점수 {top['score']:.1f} · 전체 {total}개 브랜드 중 1위 · 방법론 v{method}" + (f" · {rest}" if rest else ""),
+            sub2="상위 20개 브랜드의 순위·점수·지난주 대비와 주말 코스 등장 권역을 분야 페이지에서 확인하세요",
+            chips=[f"1위 {top['name']}", f"점수 {top['score']:.1f}", f"전체 {total}개"],
+            footer=f"출처: GenRank.com ({edition} 에디션) · leeminkey-ui.github.io/genrank-trust-checker/c/{k}/",
+        )
+        made += 1
+    print(f"✓ og/ 변형 {made}개 (area×{len(DATA['areas'])}, cat×{len(keys)})")
 
 
 # ────────────────────────── sitemap / robots ──────────────────────────
@@ -1053,6 +1422,9 @@ def write(path: Path, html: str):
 
 
 def main():
+    global REPORT
+    REPORT = compute_weekly_report()
+    REPORT_PATH.write_text(json.dumps(REPORT, ensure_ascii=False, indent=1), encoding="utf-8")
     urls = [BASE_URL]
     write(ROOT / "index.html", page_index())
     for a in DATA["areas"]:
@@ -1082,7 +1454,8 @@ def main():
     urls.append(f"{BASE_URL}insights/")
     build_sitemap(urls)
     build_og_image()
-    print(f"✓ index.html, course×{len(DATA['areas'])}, c×{len(cat_keys)}, e×{len(uni)}, insights, sitemap({len(urls)} URLs), robots.txt, og-image.png")
+    build_og_variants()
+    print(f"✓ index.html, course×{len(DATA['areas'])}, c×{len(cat_keys)}, e×{len(uni)}, insights, sitemap({len(urls)} URLs), robots.txt, og-image.png, data/weekly_report.json")
 
 
 if __name__ == "__main__":

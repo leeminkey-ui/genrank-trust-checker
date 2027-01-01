@@ -99,6 +99,19 @@ def main():
         check(not EMOJI.search(pg0.content()), "이모지 0개 (정적)")
         faq = pg0.locator("script[type='application/ld+json']").count()
         check(faq >= 2, f"JSON-LD 블록 {faq}개")
+        # v9.2 — JS 끈 정적 HTML 자체의 인라인 GenRank 링크(e/·c/) + 주간 리포트·보관함
+        import re as _re
+        html0 = pg0.content()
+        tl_html = _re.search(r'<ol class="timeline" id="timeline">(.*?)</ol>', html0, _re.S).group(1)
+        stops_html = _re.findall(r'<li class="stop.*?</li>', tl_html, _re.S)
+        check(len(stops_html) == 5 and all('href="https://www.genrank.com/ko-kr/e/' in x and 'href="https://www.genrank.com/ko-kr/c/' in x and 'target="_blank"' in x for x in stops_html),
+              "정적(JS 끔) 타임라인 정류장 5곳 모두 클릭 가능한 GenRank e/·c/ 원문 링크")
+        f_html = _re.search(r'<div class="findings" id="findings">(.*?)</div>\s*</section>', html0, _re.S).group(1)
+        f_arts = _re.findall(r'<article class="find.*?</article>', f_html, _re.S)
+        check(len(f_arts) >= 4 and all('href="https://www.genrank.com/ko-kr/e/' in a and 'href="https://www.genrank.com/ko-kr/c/' in a for a in f_arts),
+              f"정적(JS 끔) 발견 카드 {len(f_arts)}개 모두 GenRank e/·c/ 원문 링크")
+        check('id="weekly-report"' in html0 and '주간 AI 추천 검증 리포트' in txt and '328.4 → 148.2km' in txt and 'id="saved"' in html0,
+              "정적(JS 끔)에 주간 검증 리포트·보관함 프리렌더")
 
         # 2. JS on 데스크톱
         ctx = new_ctx(b, js=True, viewport={"width": 1280, "height": 900})
@@ -113,6 +126,30 @@ def main():
         check(not errs, f"데스크톱 콘솔 오류 0건 (실제 {errs[:2]})")
         page.screenshot(path=str(ROOT / ".cache" / "v9_desktop_top.png"))
         page.screenshot(path=str(ROOT / ".cache" / "v9_desktop_full.png"), full_page=True)
+
+        # 2-B. v9.2 — 주간 AI 추천 검증 리포트 · 첫 화면 보관함/주간 변동 알림
+        wr_txt = page.inner_text("#weekly-report")
+        check(page.locator("#weekly-report").is_visible() and "주간 AI 추천 검증 리포트" in wr_txt, "주간 AI 추천 검증 리포트 섹션 표시")
+        wr_need = ["10개 중 4개", "73.7km · 70,300원", "2건 · 420분 대기", "328.4 → 148.2km", "24.6km", "하남돼지집 성수 7위", "−55%"]
+        check(all(x in wr_txt for x in wr_need), f"주간 리포트 실데이터 수치 {sum(x in wr_txt for x in wr_need)}/{len(wr_need)}: {[x for x in wr_need if x not in wr_txt]}")
+        wr_links = page.eval_on_selector_all("#weekly-report .wr-links a", "els => els.map(e => e.href)")
+        check(len(wr_links) >= 6 and all(u.startswith("https://www.genrank.com/ko-kr/") for u in wr_links), f"주간 리포트 GenRank 원문 링크 {len(wr_links)}개")
+        page.click(".wr-details summary")
+        page.wait_for_timeout(100)
+        check(page.locator(".wr-table tbody tr").count() == 10, f"주간 리포트 전수 계산표 {page.locator('.wr-table tbody tr').count()}행")
+        check("AI 그대로" in page.inner_text(".wr-details") and "영업시간 무시" in page.inner_text(".wr-details"), "전수 표 머리글에 ‘AI 그대로(영업시간 무시)’ 명시")
+        wr_box = page.locator("#weekly-report").bounding_box()
+        check(wr_box and wr_box["y"] < 520, f"주간 리포트가 첫 화면 상단에 바로 보임 (y={wr_box['y']:.0f})")
+        sb = page.locator("#saved").bounding_box()
+        check(sb is not None and sb["y"] < 900, f"‘내 코스 보관함 · 주간 순위 변동 알림’이 첫 화면 안에 있음 (y={sb['y']:.0f})")
+        sh_txt = page.inner_text("#saved")
+        check("주간 순위 변동 알림" in sh_txt and "64곳(70%)" in sh_txt and "2027-01-03" in sh_txt, "보관함 영역에 주간 순위 변동(64/91곳)·다음 측정일 표시")
+        check(page.locator("#saved button[data-act='recheck_ics']").count() == 1, "다음 측정일 재점검 알림 .ics 버튼 표시")
+        fl = page.eval_on_selector_all("#findings .find-links a", "els => els.map(e => e.href)")
+        fc = [u for u in fl if "/ko-kr/c/" in u]
+        fe = [u for u in fl if "/ko-kr/e/" in u]
+        check(len(fc) >= 4 and len(fe) >= 8, f"JS 렌더 발견 카드 원문 링크 e/ {len(fe)}개 · c/ {len(fc)}개")
+        page.click(".wr-details summary")
 
         # 3. 지역 변경 → 연남·홍대 AI: 서울식물원(권역 밖) 감지
         page.click("button[data-act='area'][data-area='yeonnam']")
@@ -180,6 +217,19 @@ def main():
         check("BEGIN:VALARM" in ics, "ics 알림(VALARM) 포함")
         check(d.suggested_filename.endswith(".ics"), f"ics 파일명 {d.suggested_filename}")
 
+        # 7-B. 다음 측정일 재점검 알림 .ics (보관함·주간 변동 알림 영역)
+        with page.expect_download() as dl2:
+            page.click("#saved button[data-act='recheck_ics']")
+        d2 = dl2.value
+        rp = str(ROOT / ".cache" / "v92_recheck.ics")
+        d2.save_as(rp)
+        rc = Path(rp).read_text(encoding="utf-8")
+        check(rc.startswith("BEGIN:VCALENDAR") and rc.count("BEGIN:VEVENT") == 1, f"재점검 알림 ics VEVENT {rc.count('BEGIN:VEVENT')}개")
+        check("DTSTART;TZID=Asia/Seoul:20270103T090000" in rc, "재점검 알림 ics 다음 측정일 2027-01-03 09:00 KST")
+        check("RRULE:FREQ=WEEKLY;COUNT=8" in rc, "재점검 알림 ics 주간 반복(RRULE:FREQ=WEEKLY;COUNT=8)")
+        check("GenRank 새 에디션(2027-01-03)" in rc and "출처: GenRank.com" in rc, "재점검 알림 ics 제목·출처")
+        check("BEGIN:VALARM" in rc and d2.suggested_filename == "genrank-recheck-2027-01-03.ics", f"재점검 ics 알림·파일명 {d2.suggested_filename}")
+
         # 8. 공유 링크 복사 → 새 탭에서 열면 같은 코스
         page.click("button[data-act='copy']")
         page.wait_for_timeout(120)
@@ -212,6 +262,7 @@ def main():
         page.wait_for_timeout(150)
         saved_txt = page.inner_text("#saved")
         check("1개 저장됨" in saved_txt, "보관함 1개 저장 표시")
+        check("주간 순위 변동 알림" in saved_txt and page.locator("#saved .saved-item").count() == 1, "저장 후 보관함 목록 1개 + 주간 순위 변동 알림 유지")
         page.reload(wait_until="networkidle")
         page.wait_for_selector("html[data-ready='1']")
         check("1개 저장됨" in page.inner_text("#saved"), "새로고침 후 보관함 유지 (localStorage)")
@@ -248,6 +299,14 @@ def main():
         check(not errsm, f"모바일 콘솔 오류 0건 ({errsm[:2]})")
         pm.screenshot(path=str(ROOT / ".cache" / "v9_mobile_top.png"))
         pm.screenshot(path=str(ROOT / ".cache" / "v9_mobile_full.png"), full_page=True)
+        check(pm.locator("#weekly-report").is_visible() and "주간 AI 추천 검증 리포트" in pm.inner_text("#weekly-report"), "모바일 375px 주간 리포트 표시")
+        check(pm.locator("#saved").is_visible() and "주간 순위 변동 알림" in pm.inner_text("#saved"), "모바일 375px 보관함·주간 변동 알림 표시")
+        msb = pm.locator("#saved").bounding_box()
+        check(msb is not None and msb["y"] < 812, f"모바일 첫 화면(812px) 안에 보관함·주간 변동 알림 (y={msb['y']:.0f})")
+        pm.click(".wr-details summary")
+        pm.wait_for_timeout(120)
+        check(pm.evaluate("document.documentElement.scrollWidth") <= 375, f"모바일 전수 계산표 펼쳐도 가로 스크롤 없음 ({pm.evaluate('document.documentElement.scrollWidth')})")
+        pm.click(".wr-details summary")
         # 모바일 교체 패널
         pm.click(".stop[data-slot='cafe1'] button[data-act='swap']")
         pm.wait_for_selector(".swap-panel[data-swap='cafe1']")

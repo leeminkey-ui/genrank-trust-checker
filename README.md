@@ -1,10 +1,23 @@
 # AI 주말 코스 동선 검증기 — AI 추천 카페·맛집·명소·숙소를 동선·예산·영업조건으로 검증하는 주말 코스 플래너
 
-> **AI 주말 코스 동선 검증기** (v9.1) · GenRank.com 개발 공모전 2027 · 개발 트랙 · 팀 꽃한소담
+## v9.2 미리보기 (2027-01-01)
+
+| 데스크톱 첫 화면 (1280px) — 히어로 · 내 코스 보관함/주간 순위 변동 알림 · 주간 검증 리포트 | 모바일 첫 화면 (375px) |
+| --- | --- |
+| ![v9.2 데스크톱 첫 화면](docs/screenshots/v92-desktop.png) | ![v9.2 모바일 첫 화면](docs/screenshots/v92-mobile.png) |
+
+**데이터 발견 — 주간 AI 추천 검증 리포트** (5개 권역 × 2일정 10개 코스 65정류장 전수 계산 · 전수 표 펼침) · **API 오류 상태(`?sim=error`)**
+
+![v9.2 주간 AI 추천 검증 리포트](docs/screenshots/v92-discovery.png)
+![v9.2 API 오류 상태 — 원인 + 다시 시도 + 캐시 스냅샷 폴백](docs/screenshots/v92-error-state.png)
+
+> **AI 주말 코스 동선 검증기** (v9.2) · GenRank.com 개발 공모전 2027 · 개발 트랙 · 팀 꽃한소담
 > 배포: <https://leeminkey-ui.github.io/genrank-trust-checker/> (GitHub Pages, 정적 파일 · 사용자는 로그인·설치·API 키 불필요)
 > **순위 데이터는 서버(GitHub Actions 주간 작업)가 GenRank.com API v2를 실제로 호출해 주간 자동 갱신합니다** → [3-A. GenRank.com API v2 호출·주간 자동 갱신](#3-a-genrankcom-api-v2-호출주간-자동-갱신)
 
 **v9 한 줄 요약** — GenRank.com의 AI 추천 순위(2026-12-27 에디션 · 방법론 v7.3)와 실제 권역별 지점 좌표·영업정보(OpenStreetMap)를 엮어, **AI가 추천한 카페·맛집·명소·숙소를 타임라인·동선 지도·예상 지출·영업 조건(체크인 15:00·브레이크타임·피크타임)으로 검증**하는 주말 코스 플래너입니다. 첫 화면에서 권역·일정·인원·예산·기준을 고르면 즉시 타임라인과 동선 지도가 바뀌고, 정류장을 같은 권역의 다른 GenRank 후보로 교체하면 이동 시간·예상 지출·영업 조건 충돌이 실시간으로 다시 계산됩니다. `.ics` 일정표 다운로드, 공유 URL(`?c=…`), 주말 코스 보관함(localStorage), 주간 에디션 갱신으로 다시 찾을 이유를 만듭니다.
+
+**v9.2 집중 보완** — 주말 코스 틀은 그대로 두고 심사평의 남은 감점만 다듬었습니다. ① 첫 화면 히어로를 구체적 순간(“금요일 밤, AI가 짜 준 주말 코스 — 문 닫는 시간·동선·예산부터 검증”)으로 바꾸고, 히어로 안에 **내 코스 보관함 + 주간 순위 변동 알림 + 다음 측정일 재점검 `.ics`** 를 넣었습니다. ② 첫 화면 상단에 **주간 AI 추천 검증 리포트**(5개 권역 × 2일정 10개 코스 65정류장 전수 계산)를 수치·근거·원문 링크·전수 표로 추가했습니다. ③ JS 없는 정적 HTML의 타임라인·발견 카드에 GenRank `e/{slug}`·`c/{key}` 원문 링크를 빠짐없이 넣었습니다. ④ 458개 페이지 전부 **페이지별 고유 title·description·og:title·og:description·og:image·canonical** + 권역별·분야별 OG 이미지 37종(기본 1종 포함 38종). ⑤ `styles.css` 에 `@media (max-width: 768px)`·`@media (max-width: 480px)` 반응형 규칙과 실제 렌더링 스크린샷 12장(`docs/screenshots/v92-*.png`). ⑥ 오류·지연·빈 결과 안내의 파일·함수·마크업·스크린샷을 이 문서 6-A절에 정리.
 
 ---
 
@@ -30,6 +43,20 @@
 4. **숙소 동선 검증** — 1박 2일로 바꾸면 붙는 GenRank 숙소(체크인 15:00·강릉 세인트존스 주말·성수기 16:00)와 권역 중심 거리·1박 요금. 성수·연남처럼 권역 안에 상위 숙소가 없는 경우 가장 가까운 숙소(예: 성수 → 반얀트리 클럽 앤 스파 서울 81위 4.5km)와 이동 시간을 솔직하게 보여 줍니다.
 5. **이번 주 순위 변동** — 2026-12-27 에디션에서 성수 후보 16곳 중 15곳의 순위가 지난주와 달라졌습니다(예: 백채김치찌개 20위→10위, 서울숲 3위→2위). 다음 에디션(2027-01-03)이 나오면 보관한 코스에 “새 에디션 반영” 배지가 붙습니다.
 
+### 주간 AI 추천 검증 리포트 (v9.2 · 실데이터 전수 계산)
+
+첫 화면 히어로 바로 아래 `#weekly-report` 섹션은 **GenRank.com 2026-12-27 에디션 순위 + OpenStreetMap 91개 지점 좌표·영업시간**만으로 빌드 때마다 다시 계산한 집계입니다(지어낸 수치 0 — `scripts/build_v9.py`의 `compute_weekly_report()` 가 `data/weekly_report.json` 으로 저장하고, `scripts/verify_v9.py` 가 `course_core` 재계산과 일치하는지 검사).
+
+| 지표 | 값 | 근거 |
+| --- | --- | --- |
+| 권역 밖 후보 포함 | **4 / 10 코스** | AI 그대로 코스: 송도 인천 을왕리해수욕장 24.6km(당일·1박) · 연남·홍대 서울식물원 8.0km(당일·1박) — GenRank 백분위 1위라서 |
+| 최악 1개 코스 | **73.7km · 70,300원** (인천 송도 당일치기) | 권역 중심 24.6km 밖 을왕리해수욕장 · 직전 정류장에서 택시 57분·34,100원·34.1km 구간 포함. 같은 권역 ‘동선 최단’은 9.8km · 73분 · 4,500원 |
+| 도착 시각 영업시간 충돌 | **2건 · 420분 대기** (정류장 65곳 중 2곳, 3.1%) | 하남돼지집 성수(한식당 7위) 16:00 오픈을 점심 12:30에 → “16:00 오픈 전 도착 · 210분 대기” × 2일정 |
+| ‘동선 최단’으로 바꾸면 (10개 코스 합) | **328.4 → 148.2km (−55%)** | 이동 1,337 → 923분(−414분) · 교통비 193,100 → 49,500원(−74%) · 가성비 기준 1인 지출 합계 1,135,000 → 959,500원(−175,500원) |
+
+- 계산 정의: **AI 그대로(naive)** = 영업시간을 무시하고 GenRank 백분위 1위만 고른 코스 · **검증 코스(ai)** = 영업조건(오픈 전·마감 후·브레이크타임·체크인 전)을 검증해 고친 ‘AI 최다 추천’ 코스 · **동선 최단(route)** · **가성비(value)**. 10개 코스 = 5개 권역 × (당일치기 · 1박 2일), 2인 · 예산 100,000원(1박 2일은 200,000원).
+- 섹션에는 `근거 원문`으로 GenRank.com `e/{slug}`·`c/{key}` 링크 6개가 바로 붙고, `<details>` “10개 코스 전수 계산표 보기”를 펼치면 10행 × 4기준(km·분·교통비·충돌·권역 밖)을 그대로 볼 수 있습니다. 스크린샷: `docs/screenshots/v92-discovery.png`.
+
 **누구를 위해, 언제**: 주말에 어디 갈지 AI에게 물어보고 그대로 움직이려는 사람 · 카페·맛집·숙소를 한 동선으로 묶고 싶은 사람 · AI가 추천한 1위만 따라가면 이동·대기·지출이 어떻게 새는지 눈으로 확인하고 싶은 사람. 로그인·설치·API 키가 필요 없고, 기본 코스는 JavaScript 없이 첫 HTML에 그대로 들어 있습니다.
 
 ---
@@ -43,6 +70,7 @@
 5. 결과: **세로 타임라인**(도착–출발 시각·이동 구간·GenRank 순위 칩·지난주 대비 ▲▼·영업 OK/충돌/피크타임 플래그·가격) + **동선 지도**(SVG 좌표 투영, 권역 밖 후보는 가장자리 칩) + **요약 바**(총 이동·교통비·1인 예상 지출·예산 대비·영업조건)
 6. **정류장 교체** — 각 정류장의 “다른 후보로 교체”를 누르면 같은 권역·같은 슬롯 후보 전부가 **GenRank 순위·이동 거리/시간·도착 시각 영업 OK 여부·1인 예산 증감**과 함께 나옵니다. 하나 고르면 나머지 슬롯은 남은 후보 중 기준에 맞는 곳으로 자동 재선택됩니다.
 7. **저장·공유·캘린더** — `.ics` 일정표(이번 주 토요일·일요일 날짜, TZID Asia/Seoul, LOCATION·DESCRIPTION·VALARM), 공유 URL(`?c=…` 로 코스·교체 상태 그대로 재현), 주말 코스 보관함(localStorage, 최대 12개, 저장 당시 에디션 기록).
+8. **첫 화면 보관함 & 주간 순위 변동 알림 (v9.2)** — 히어로 오른쪽(모바일에서는 히어로 바로 아래) `#saved` 카드에 ① 저장한 코스 목록(없으면 빈 상태 안내) ② **주간 순위 변동 알림** — 후보 91곳 중 64곳(70%) 순위 변동, 최대 상승 인천 개항장 438→228위, 최대 하락 씨마크호텔 39→83위, 다음 에디션 2027-01-03(일) 00:00 KST ③ **다음 측정일 재점검 알림 `.ics`** 버튼(2027-01-03 09:00 KST 시작 · `RRULE:FREQ=WEEKLY;COUNT=8` 주간 반복 · 30분 전 VALARM · 보관함 코스로 바로 가는 URL)이 한 카드에 들어갑니다. 스크린샷: `docs/screenshots/v92-saved-alert.png` · `v92-mobile-saved.png`.
 
 ---
 
@@ -76,7 +104,7 @@
   - **API 오류**: `#error-banner` 에 원인(HTTP 상태·타임아웃·네트워크 등) + **다시 시도** 버튼 + “대신 캐시 스냅샷(2026-12-27 에디션·빌드 2026-12-31)으로 표시 중” 폴백 안내.
   - **빈 결과**: `#empty-banner`(“빈 결과 — 순위 0건”) + **다시 불러오기**·**조건 초기화** 버튼. 정류장 교체 패널의 후보 검색(`.swap-filter`)이 0건이면 `#empty-state`(“검색 결과 0곳” + 검색 지우기·조건 초기화), 코스 후보가 0곳이면 타임라인에 `#empty-state` 안내.
   - 테스트·시연용 상태 재현: `?sim=slow` / `?sim=error` / `?sim=empty` / `?sim=ok` (외부 요청 없이 같은 상태를 재현).
-- **결과 옆 GenRank.com 원문 링크**: 타임라인의 각 정류장에 `{브랜드} GenRank 원문 보기`(`/ko-kr/e/{slug}`) · `{분야} 순위 원문`(`/ko-kr/c/{key}`), 교체 후보 한 줄마다와 발견 카드 5개에도 `원문 보기` 링크가 붙는다. 분야(`/c/{key}/`)·브랜드(`/e/{slug}/`) 정적 페이지에도 원문 링크가 있다.
+- **결과 옆 GenRank.com 원문 링크 (v9.2: JS 없이도 클릭 가능)**: 타임라인의 각 정류장에 `{브랜드} GenRank 원문 보기`(`https://www.genrank.com/ko-kr/e/{slug}`, `target="_blank" rel="noopener"`) · `{분야} 순위 원문`(`https://www.genrank.com/ko-kr/c/{key}`), 교체 후보 한 줄마다 원문 링크 2개, 발견 카드마다 `{브랜드} 원문 보기`(e/) + `{분야} 순위 원문`(c/) 링크가 붙는다. **이 링크들은 JS를 끈 정적 `index.html` 자체에 그대로 들어 있다** — 정적 타임라인 정류장 5곳 각각 e/ 1개·c/ 2개, 정적 발견 카드 4개 각각 e/ 3~4개·c/ 1~3개, 정적 `index.html` 전체에 e/ 23개 · c/ 23개(검사: `verify_v9.py` · `test_v9_e2e.py` JS-off 단계). 분야(`/c/{key}/`)·브랜드(`/e/{slug}/`) 정적 페이지에도 원문 링크가 있다.
 
 | 분야 (GenRank category key) | 이 앱에서 쓰는 곳 | 가져온 순위 |
 | --- | --- | --- |
@@ -131,25 +159,40 @@ GENRANK_API_KEY="<발급 키>" bash scripts/weekly_refresh.sh
 # ② 코스 데이터 재생성 (curated 지점 + 순위 → data/course_data.json · .js)
 python3 scripts/build_course_data.py
 
-# ③ 정적 HTML 전체 재생성 (index.html · course/{area}/ ×5 · c/{key}/ ×32 · e/{slug}/ ×419 · insights/ · sitemap.xml(458 URL) · robots.txt · og-image.png)
+# ③ 정적 HTML 전체 재생성 (index.html · course/{area}/ ×5 · c/{key}/ ×32 · e/{slug}/ ×419 · insights/ · sitemap.xml(458 URL) · robots.txt · og-image.png + og/area-*.png ×5 · og/cat-*.png ×32 · data/weekly_report.json)
 python3 scripts/build_v9.py
 
-# ④ 무결성 검사 (순위·좌표·정합, API 연동·오류 안내, 이모지 0, API 키 유출 0)
+# ④ 무결성 검사 (순위·좌표·정합, API 연동·오류 안내, 페이지별 SEO·OG 38종, 정적 인라인 링크, 주간 리포트 재계산 일치, 이모지 0, API 키 유출 0)
 python3 scripts/verify_v9.py
 
 # ④-2 API 호출 단위 테스트 (네트워크 없이 재시도·304 캐시·빈 응답 거부 검증)
 python3 scripts/test_fetch_api.py
 
-# ⑤ 브라우저 E2E (Playwright Chromium 필요 · 1280/375 · 정상/느린 응답/오류/빈 결과/인라인 원문 링크)
+# ⑤ 브라우저 E2E (Playwright Chromium 필요 · 1280/375 · 정상/느린 응답/오류/빈 결과/인라인 원문 링크 · 주간 리포트 · 보관함/주간 변동 알림 · 재점검 .ics)
 python3 scripts/test_v9_e2e.py
+
+# ⑥ v9.2 스크린샷 재촬영 (docs/screenshots/v92-*.png 12장)
+python3 scripts/shoot_v92.py
 ```
 
-- 파일: `scripts/course_core.py`(이동·영업조건·코스 산식, `app.js`와 1:1) · `scripts/build_course_data.py`(91개 지점 큐레이션 + GenRank 순위 연결) · `scripts/build_v9.py`(정적 프리렌더) · **`scripts/fetch_genrank_api.py`**(GenRank.com API v2 호출·재시도·빈 응답 거부·상태 기록) · `scripts/fetch_rankings_v9.py`(호환 래퍼) · **`scripts/weekly_refresh.sh`** · **`docs/refresh-genrank.workflow.yml`** · `scripts/verify_v9.py` · `scripts/test_v9_e2e.py`.
-- `data/genrank_v9_rankings.json`은 API 응답의 순위만 담은 공개 데이터, `data/genrank_api_status.json`은 API 호출 기록이고, **API 키는 어디에도 저장하지 않습니다** (`.gitignore`가 `.env*`·`*.key`·`.cache/` 제외, `verify_v9.py`가 저장소 전체에서 `grk_…` 문자열 0건 확인).
+- 파일: `scripts/course_core.py`(이동·영업조건·코스 산식, `app.js`와 1:1) · `scripts/build_course_data.py`(91개 지점 큐레이션 + GenRank 순위 연결) · `scripts/build_v9.py`(정적 프리렌더 + `compute_weekly_report()` 주간 리포트 + 권역별·분야별 OG 이미지) · **`scripts/fetch_genrank_api.py`**(GenRank.com API v2 호출·재시도·빈 응답 거부·상태 기록) · `scripts/fetch_rankings_v9.py`(호환 래퍼) · **`scripts/weekly_refresh.sh`** · **`docs/refresh-genrank.workflow.yml`** · `scripts/verify_v9.py` · `scripts/test_v9_e2e.py` · `scripts/shoot_v92.py`.
+- `data/genrank_v9_rankings.json`은 API 응답의 순위만 담은 공개 데이터, `data/genrank_api_status.json`은 API 호출 기록, `data/weekly_report.json`은 주간 검증 리포트 집계(빌드 때마다 `course_data.json`에서 재계산)이고, **API 키는 어디에도 저장하지 않습니다** (`.gitignore`가 `.env*`·`*.key`·`.cache/` 제외, `verify_v9.py`가 저장소 전체에서 `grk_…` 문자열 0건 확인).
 
 ---
 
-## 6. 검증 결과 (2026-12-31 · Playwright 헤드리스 Chromium · 99개 체크 통과 + 단위 테스트 9개)
+## 6. 검증 결과 (2027-01-01 · Playwright 헤드리스 Chromium · E2E 123개 체크 ALL PASS + 단위 테스트 9개 + verify_v9 ALL PASS)
+
+### v9.2 보완 검증 (2027-01-01)
+
+- **주간 AI 추천 검증 리포트 — 재계산 일치**: `verify_v9.py` 가 `data/weekly_report.json` 의 모든 수치(naive · route의 km·분·교통비·1인 지출·충돌·대기·권역 밖 코스 수)를 `course_core` 로 다시 계산해 비교 — **불일치 0** (지어낸 값 없음). E2E: `#weekly-report` 표시, 수치 7개(10개 중 4개 · 73.7km · 70,300원 · 2건 · 420분 대기 · 328.4 → 148.2km · 24.6km · 하남돼지집 성수 7위 · −55%) 일치, 원문 링크 6개, 전수 표 10행, 첫 화면 상단(y=392)에 바로 보임.
+- **첫 화면 보관함 & 주간 변동 알림**: `#saved` 가 히어로 안(y=93, 모바일 y=368)에 있음. “주간 순위 변동 알림” · “64곳(70%)” · “2027-01-03” · 재점검 `.ics` 버튼 표시. 저장 후 목록 1개 + 알림 유지, 삭제 후 0개 복귀. 모바일 375px 첫 화면(812px) 안에 보관함 카드(y=368) — 전수 계산표를 펼쳐도 가로 스크롤 없음(scrollWidth 375).
+- **재점검 `.ics`**: `genrank-recheck-2027-01-03.ics` 다운로드 · VEVENT 1개 · `DTSTART;TZID=Asia/Seoul:20270103T090000` · `RRULE:FREQ=WEEKLY;COUNT=8` · `BEGIN:VALARM`(30분 전) · 제목 “GenRank 새 에디션(2027-01-03) — 주말 코스 순위 재점검” · `출처: GenRank.com`.
+- **정적(JS 끔) 인라인 링크**: 정적 `index.html` 타임라인 정류장 5곳 모두 `e/{slug}`·`c/{key}` 클릭 링크(`target="_blank" rel="noopener"`), 정적 발견 카드 4개 모두 `e/`·`c/` 원문 링크(각 카드 e/ 3~4개 · c/ 1~3개), 정적 index 전체 e/ 23개 · c/ 23개.
+- **하위 페이지 SEO**: 458개 페이지 전부 `<title>` 458종 고유 · `<meta name="description">` 458종 고유 · `og:title`=`title` · `og:description`=`description` · `twitter:image`=`og:image` · `canonical`=실제 URL 일치. `og:image` 는 페이지 내용에 맞는 실존 파일 — 기본 `og-image.png`(첫 화면·insights) · `og/area-{id}.png` ×5(권역 페이지) · `og/cat-{key}.png` ×32(분야 페이지 + 해당 분야를 대표 분야로 쓰는 브랜드 페이지) = **38종**.
+- **반응형 CSS**: `styles.css` 에 `@media (max-width: 768px)` · `@media (max-width: 480px)` 추가(히어로 2단→1단, 주간 리포트 4→2→1열, 보관함·버튼·타이포·여백 조정). 375px 가로 스크롤 없음 · 콘솔 오류 0 (데스크톱·모바일·오류 배너·교체 패널·전수 표 펼침 모두).
+- **스크린샷**: `scripts/shoot_v92.py` 로 실제 렌더링 화면 12장을 `docs/screenshots/v92-*.png` 에 저장(README 최상단에 삽입).
+
+### v9.1 유지 확인 (2026-12-31)
 
 - **GenRank.com API v2 실제 호출**: `scripts/fetch_genrank_api.py --force`로 2026-12-31 실제 호출 성공 — `/runs?language=ko&weeks=4` 1회 + `/categories/{key}/rankings?language=ko&week=2026-12-27` 11회 = 12요청, 재시도 0, 최장 1.4초, 9개 분야 100/100/40/40/40/40/300/40/100행을 `data/genrank_v9_rankings.json` 에 저장, `data/genrank_api_status.json` 에 기록(호출 후 쿼터 잔여: 일 986 · 월 9,865).
 - **단위 테스트** `scripts/test_fetch_api.py` 9개 통과: 1.5초 초과 느린 요청 기록 · ETag 304 캐시 사용 · 429 Retry-After 준수 후 재시도 · 401 재시도 없음 · 503/네트워크 오류 최대 4회 후 실패 · 빈 응답(`rankings=[]`/`total=0`/필드 누락) `EmptyResultError` 거부 · 빈 응답 시 기존 스냅샷 유지·상태 파일에 키 미기록 · `/runs` 완료 에디션 판정.
@@ -172,7 +215,63 @@ python3 scripts/test_v9_e2e.py
 
 ---
 
+## 6-A. 오류·지연·빈 결과 안내 — 구현 위치 (파일 · 함수 · 마크업 · 검증 스크린샷)
+
+| 상태 | 화면 마크업 (`index.html`) | 코드 (`app.js`) | 스타일 (`styles.css`) | 재현·검증 | 스크린샷 |
+| --- | --- | --- | --- | --- | --- |
+| 정상(스냅샷 최신) | `section#api-bar` › `#api-notices` › `div#api-info-banner.banner.banner-info[role=status]` | `apiRefresh()` → `checkDeployedSnapshot()` → `setBanner(els.info, …)` | `.banner-info` | 기본 로드 · `?sim=ok` | `docs/screenshots/v91-desktop-api-bar.png` |
+| 느린 응답 (1.5초+) | `div#slow-loading-banner.banner.banner-slow[role=status][hidden]` | `apiRefresh()` 의 `slowTimer = setTimeout(…, API_SLOW_MS)` → `setBanner(els.slow, '응답이 느립니다…')`, 완료 후 “N초 걸렸습니다” | `.banner-slow` · `--amber-soft` | `?sim=slow` · `simulatedSnapshotCheck()` | `docs/screenshots/v91-desktop-slow.png` |
+| API 오류 | `div#error-banner.banner.banner-error[role=alert][hidden]` (원인 + `button[data-act=api_refresh]` “다시 시도” + 캐시 스냅샷 폴백) | `apiRefresh()` rejection → `apiErrorText(err)` (`timeout` · `empty` · `http` · `cors` · `network`) → `setBanner(els.error, …)` · `onClick` `act === 'api_refresh'` | `.banner-error` · `--red-soft` | `?sim=error` · 실제 네트워크 차단 → 다시 시도 → `#api-info-banner` 복귀 | `docs/screenshots/v92-error-state.png` · `v91-desktop-error.png` · `v91-mobile-error.png` |
+| 빈 결과 (API 0건) | `div#empty-banner.banner.banner-empty[role=status][hidden]` (“다시 불러오기” · “조건 초기화”) | `checkDeployedSnapshot()` → `throw {kind:'empty'}` → `apiRefresh()` 빈 결과 분기 | `.banner-empty` | `?sim=empty` | `docs/screenshots/v91-desktop-empty.png` |
+| 빈 결과 (후보 검색 0곳 / 코스 0곳) | `#empty-state` (교체 패널 `.cand-empty` 동적 · 타임라인 `.course-empty`) | `renderSlotCandidates()` 의 `if (!rows)` → `#empty-state` “검색 결과 0곳” + `clear_filter` · `reset_all` / `render()` 의 `!c.stops.length` 분기 | `.cand-empty` · `.course-empty` | 후보 검색 “존재하지않는후보xyz” → 검색 지우기 복귀 | `docs/screenshots/v91-desktop-swap-links.png` |
+| 직접 호출 시도(CORS·401) | `#api-info-banner` 안 “브라우저 직접 호출은 CORS 또는 401 차단 → 서버 주간 갱신 스냅샷 사용” | `tryLiveApiCall()` → `fetchWithTimeout(GENRANK_API_BASE + '/runs?language=ko&weeks=2', …)` → 실패 시 폴백 | — | `#api-bar button[data-act=api_refresh]` 클릭 | `docs/screenshots/v91-desktop-api-bar.png` |
+| 네트워크 타임아웃 | 위 오류 배너와 동일 | `fetchWithTimeout()` 의 `AbortController` + `setTimeout(…, API_TIMEOUT_MS=8000)` → `{kind:'timeout'}` | `.banner-error` | 단위 테스트 `test_fetch_api.py` + `apiErrorText` | — |
+
+- 모든 배너는 `aria-live="polite"` 컨테이너 `#api-notices` 안에 있고 `hidden` 속성으로 토글됩니다(`setBanner(el, html)`).
+- 상태 재현 쿼리: `?sim=slow` · `?sim=error` · `?sim=empty` · `?sim=ok` (`init()` 에서 `apiState.sim` 설정 → `simulatedSnapshotCheck()`).
+- 검증: `scripts/test_v9_e2e.py` 14·17·18·19·20·21번 단계에서 위 상태를 모두 실제 Chromium 으로 확인합니다(콘솔 오류 0 포함).
+
+---
+
 ## 7. 스크린샷
+
+### v9.2 — 주간 검증 리포트 · 첫 화면 보관함/주간 변동 알림 · 반응형 (2027-01-01)
+
+**데스크톱 첫 화면 (1280×900) — 히어로 “금요일 밤, AI가 짜 준 주말 코스” + 내 코스 보관함 · 주간 순위 변동 알림 + 주간 검증 리포트**
+
+![v9.2 데스크톱 첫 화면](docs/screenshots/v92-desktop.png)
+
+**데이터 발견 — 주간 AI 추천 검증 리포트 (전수 계산표 펼침: 10개 코스 × AI 그대로 · 검증 코스 · 동선 최단 · 가성비)**
+
+![v9.2 주간 검증 리포트](docs/screenshots/v92-discovery.png)
+
+**발견 카드 — 카드마다 GenRank.com `e/` 원문 보기 + `c/` 분야 순위 원문 링크**
+
+![v9.2 발견 카드](docs/screenshots/v92-findings.png)
+
+**내 코스 보관함 + 주간 순위 변동 알림(64/91곳) + 다음 측정일 재점검 `.ics` (1개 저장 상태)**
+
+![v9.2 보관함·주간 변동 알림](docs/screenshots/v92-saved-alert.png)
+
+**API 오류 상태 (`?sim=error`) — 원인 · 다시 시도 · 캐시 스냅샷 폴백**
+
+![v9.2 API 오류 상태](docs/screenshots/v92-error-state.png)
+
+**모바일 375px — 첫 화면 · 주간 리포트 · 보관함**
+
+![v9.2 모바일 첫 화면](docs/screenshots/v92-mobile.png)
+
+![v9.2 모바일 주간 리포트](docs/screenshots/v92-mobile-report.png)
+
+![v9.2 모바일 보관함](docs/screenshots/v92-mobile-saved.png)
+
+**OG 이미지 — 기본(1200×630) · 권역별(`og/area-seongsu.png`) · 분야별(`og/cat-places-cafes.png`)**
+
+![v9.2 OG 기본](docs/screenshots/v92-og-image.png)
+
+![v9.2 OG 권역](docs/screenshots/v92-og-area-seongsu.png)
+
+![v9.2 OG 분야](docs/screenshots/v92-og-cat-places-cafes.png)
 
 ### v9.1 — GenRank.com API v2 연동·오류 안내·원문 링크 (2026-12-31)
 
@@ -258,19 +357,22 @@ python3 scripts/test_v9_e2e.py
 
 ---
 
-## 8. 정적 프리렌더링·SEO
+## 8. 정적 프리렌더링·SEO (v9.2: 458개 페이지 전부 페이지별 메타 + OG 이미지)
 
-- `index.html` — JS 없이도 기본 코스(서울 성수·서울숲 · 당일치기 · 2인 · AI 최다 추천)의 타임라인·요약 바·SVG 동선 지도·발견 카드·FAQ가 그대로 보입니다. `WebApplication` + `FAQPage` + `BreadcrumbList` JSON-LD, OpenGraph/Twitter, canonical, 1200×630 `og-image.png`.
-- `course/{area}/` ×5 — “서울 성수·서울숲 주말 코스”, “부산 해운대 주말 코스” 등 권역별 정적 코스 페이지(타임라인·지도·발견·플래너로 여는 `?c=` 링크).
-- `c/{key}/` ×32 — GenRank 분야별 AI 추천 순위 페이지(상위 20개 브랜드·점수·지난주 대비·주말 코스 등장 권역).
-- `e/{slug}/` ×419 — 브랜드/장소 페이지(GenRank 분야별 순위 + 주말 코스에 나오는 실제 지점·주소·영업시간·가격 + 플래너 링크). 기존 `e/` 305개 URL 유지 + v9 신규 후보 추가.
-- `insights/` — 데이터·산식·한계 문서. `sitemap.xml` 458 URL · `robots.txt` · `og-image.png`.
+- `index.html` — JS 없이도 기본 코스(서울 성수·서울숲 · 당일치기 · 2인 · AI 최다 추천)의 타임라인·요약 바·SVG 동선 지도·발견 카드(GenRank `e/`·`c/` 원문 링크 포함)·주간 검증 리포트·보관함/주간 변동 알림·FAQ가 그대로 보입니다. `WebApplication` + `FAQPage` + `BreadcrumbList` JSON-LD, OpenGraph/Twitter, canonical, 1200×630 `og-image.png`.
+- `course/{area}/` ×5 — “서울 성수·서울숲 주말 코스”, “부산 해운대 주말 코스” 등 권역별 정적 코스 페이지(타임라인·지도·발견·플래너로 여는 `?c=` 링크). `og:image` = `og/area-{id}.png` (권역명·코스 정류장·이동·1인 지출·충돌 0을 그린 1200×630).
+- `c/{key}/` ×32 — GenRank 분야별 AI 추천 순위 페이지(상위 20개 브랜드·점수·지난주 대비·주말 코스 등장 권역). `og:image` = `og/cat-{key}.png` (분야 1~3위·점수·전체 브랜드 수).
+- `e/{slug}/` ×419 — 브랜드/장소 페이지(GenRank 분야별 순위 + 주말 코스에 나오는 실제 지점·주소·영업시간·가격 + 플래너 링크). 기존 `e/` 305개 URL 유지 + v9 신규 후보 추가. `og:image` = 대표 분야의 `og/cat-{primary}.png`.
+- `insights/` — 데이터·산식·한계 문서. `sitemap.xml` 458 URL · `robots.txt` · `og-image.png` · `og/` 37장.
+- **페이지별 고유 태그 (458/458 페이지)** — `<title>` 458종 · `<meta name="description">` 458종 모두 서로 달라 중복 0, `og:title`=`<title>` · `og:description`=`description` · `og:image`=`twitter:image` · `og:url`=`canonical`=실제 배포 URL. 예: `c/places-cafes/` “카페·베이커리 AI 추천 순위 2026-12-27 — 1위 컴포즈커피 | AI 주말 코스 동선 검증기” / `e/빽다방/` “빽다방 — 카페·베이커리 AI 추천 4위 (2026-12-27) | AI 주말 코스 동선 검증기” / `course/seongsu/` “서울 성수·서울숲 주말 코스 — AI 추천 카페·맛집·명소 동선 (당일치기) | AI 주말 코스 동선 검증기”.
+- **OG 이미지 38종** — 기본 `og-image.png`(첫 화면·insights, 주간 리포트 수치·“출처: GenRank.com”) + `og/area-*.png` ×5 + `og/cat-*.png` ×32. 모든 `og:image` URL 은 실제 배포되는 PNG 파일이며 `verify_v9.py` 가 파일 존재·크기(≥8KB)를 검사하고, 배포 후 HTTP 200 을 확인합니다.
 - 모든 페이지 푸터에 **`출처: GenRank.com`** 과 좌표 출처(OpenStreetMap, ODbL)를 표기합니다.
 
 ---
 
 ## 9. 버전 이력
 
+- **v9.2 (2027-01-01)** — 주말 코스 틀 유지 + 심사평 잔여 감점 집중 보완: ① 히어로 문구를 구체적 순간(“금요일 밤, AI가 짜 준 주말 코스 — 문 닫는 시간·동선·예산부터 검증”)으로 바꾸고 히어로 안에 **내 코스 보관함 & 주간 순위 변동 알림**(91곳 중 64곳 변동 · 다음 에디션 2027-01-03 재점검 `.ics` 주간 반복) ② **주간 AI 추천 검증 리포트** — 5권역×2일정 10개 코스 65정류장 전수 계산(권역 밖 4/10 · 최악 73.7km·70,300원 · 영업시간 충돌 2건 420분 · 동선 최단 328.4→148.2km −55%)을 `data/weekly_report.json` 으로 저장하고 첫 화면에 수치·근거·원문 링크·전수 표로 표시 ③ JS 없는 정적 HTML 타임라인·발견 카드에 GenRank `e/`·`c/` 원문 링크 ④ 458개 페이지 고유 title·description·og:title·og:description·og:image·canonical + OG 이미지 38종 ⑤ `@media 768px`·`@media 480px` 반응형 정교화 + 실제 렌더링 스크린샷 `docs/screenshots/v92-*.png` 12장 ⑥ 오류·지연·빈 결과 안내 구현 위치(파일·함수·마크업·스크린샷) 6-A절 정리.
 - **v9.1 (2026-12-31)** — v9 디자인·레이아웃·핵심 기능은 그대로 두고 제출 지적 항목만 보완: ① `scripts/fetch_genrank_api.py` GenRank.com API v2 실제 호출(`/runs` → `/categories/{key}/rankings`)·재시도·빈 응답 거부·호출 기록(`data/genrank_api_status.json`) ② 주간 자동 갱신 — `docs/refresh-genrank.workflow.yml`(GitHub Actions, 매주 월·화 07:30 KST, `secrets.GENRANK_API_KEY`) + `scripts/weekly_refresh.sh` ③ 화면 API v2 상태 바·느린 응답(1.5초+)·API 오류(다시 시도)·빈 결과(다시 불러오기·조건 초기화) 안내와 캐시 스냅샷 폴백 ④ 정류장·교체 후보·발견 카드 인라인 `GenRank 원문 보기` 링크 ⑤ 후보 검색·빈 상태.
 - **v9 (2026-12-30)** — ‘광고·협찬·신뢰도 점검’ 프레임을 접고 **AI 주말 코스 동선·예산·영업조건 검증 플래너**로 전면 개편. 5개 권역 91개 실제 지점, GenRank 2026-12-27 에디션 9개 분야, 타임라인·SVG 동선 지도·이동/지출/영업조건 산식·정류장 교체·`.ics`·공유 URL·보관함·주간 변동. 정적 페이지 전면 재생성(`course/*` 신설, `c/*` `e/*` 새 브랜드로 정리).
 - v8 (2026-12-29) — AI 현장 판독 북마클릿 + AI 질문 세탁기 (49.5/80 · 독창성 0.8).

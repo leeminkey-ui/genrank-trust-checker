@@ -1,4 +1,4 @@
-/* AI 주말 코스 동선 검증기 — 꽃한소담 (v9)
+/* AI 주말 코스 동선 검증기 — 꽃한소담 (v9.2)
  * GenRank.com 순위(2026-12-27 에디션) + OpenStreetMap 좌표를 엮어
  * 주말 코스 타임라인·이동·예상 지출·영업 조건 충돌을 계산한다.
  * scripts/course_core.py 와 같은 산식(거리·이동·영업조건)을 쓴다.
@@ -514,6 +514,15 @@
   }
 
   // ─────────────────────────── 발견 카드 ───────────────────────────
+  function catLinksOf(places) {
+    var out = [], seen = {};
+    (places || []).forEach(function (p) {
+      if (!p || !p.gr || !p.gr.url || seen[p.gr.url]) return;
+      seen[p.gr.url] = true;
+      out.push([p.gr.catLabel + ' 순위 원문', p.gr.url]);
+    });
+    return out;
+  }
   function findings(course) {
     var area = AR[course.areaId], cards = [];
     var cur = course, naive = naiveAi(course.areaId, course.days, course.party, course.budget);
@@ -534,7 +543,8 @@
           (dt !== 0 ? ' · 이동 ' + (dt > 0 ? '+' : '−') + Math.abs(dt) + '분(' + (dk > 0 ? '+' : '−') + Math.abs(dk).toFixed(1) + 'km)' : '') +
           (dc !== 0 ? ' · 교통비 ' + (dc > 0 ? '+' : '−') + fmtWon(Math.abs(dc)) : '') +
           (dp !== 0 ? ' · 예산 ' + (dp > 0 ? '+' : '−') + fmtWon(Math.abs(dp)) : ''),
-        links: cur.stops.slice(0, 4).map(function (s) { return [s.place.brand, s.place.gr.entityUrl]; })
+        links: cur.stops.slice(0, 4).map(function (s) { return [s.place.brand, s.place.gr.entityUrl]; }),
+        catLinks: catLinksOf(cur.stops.map(function (s) { return s.place; }))
       });
     } else {
       var ai = aiCourse;
@@ -550,7 +560,8 @@
         line: '이동 ' + (dmin === 0 ? '변동 없음' : (dmin > 0 ? '+' : '−') + Math.abs(dmin) + '분 / ' + (dkm > 0 ? '+' : '−') + Math.abs(dkm).toFixed(1) + 'km') +
           ' · 교통비 ' + (dtr === 0 ? '0원' : (dtr > 0 ? '+' : '−') + fmtWon(Math.abs(dtr))) +
           ' · 1인 지출 ' + (dpp === 0 ? '0원' : (dpp > 0 ? '+' : '−') + fmtWon(Math.abs(dpp))),
-        links: cur.stops.slice(0, 4).map(function (s) { return [s.place.brand, s.place.gr.entityUrl]; })
+        links: cur.stops.slice(0, 4).map(function (s) { return [s.place.brand, s.place.gr.entityUrl]; }),
+        catLinks: catLinksOf(cur.stops.map(function (s) { return s.place; }))
       });
     }
 
@@ -572,7 +583,8 @@
           (movedTo ? ', ' + x.s.place.name + '은 ' + movedTo + '로 이동' : '');
       });
       cards.push({ kind: 'conflict', title: '영업 조건 충돌 ' + hardNaive.length + '건 — AI 1위를 그대로 넣으면 안 되는 이유', lead: parts.join(' / '), rows: [], line: '지금 코스 영업조건 충돌 ' + cur.total.hard + '건 · 피크타임 겹침 ' + cur.total.soft + '곳',
-        links: hardNaive.map(function (x) { return [x.s.place.brand, x.s.place.gr.entityUrl]; }).concat(cur.stops.slice(0, 3).map(function (s) { return [s.place.brand, s.place.gr.entityUrl]; })) });
+        links: hardNaive.map(function (x) { return [x.s.place.brand, x.s.place.gr.entityUrl]; }).concat(cur.stops.slice(0, 3).map(function (s) { return [s.place.brand, s.place.gr.entityUrl]; })),
+        catLinks: catLinksOf(hardNaive.map(function (x) { return x.s.place; }).concat(cur.stops.map(function (s) { return s.place; }))) });
     } else if (cur.total.hard > 0) {
       var curHard = [];
       cur.stops.forEach(function (s) { s.cond.hard.forEach(function (h) { curHard.push(s.slot.label + ' ' + s.arriveText + ' ' + s.place.name + ' — “' + h.text + '”'); }); });
@@ -580,7 +592,8 @@
         kind: 'conflict', title: '지금 코스 영업 조건 충돌 ' + cur.total.hard + '건 — 직접 교체한 정류장 확인',
         lead: curHard.join(' / ') + '. 같은 정류장의 다른 후보 중 ‘도착 OK’인 곳으로 바꾸거나 도착 시각을 늦추세요.',
         rows: [], line: '검사 규칙: 오픈 전 도착 · 마감 초과 · 브레이크타임 겹침 · 체크인 전 도착',
-        links: cur.stops.filter(function (s) { return s.cond.hard.length; }).map(function (s) { return [s.place.brand, s.place.gr.entityUrl]; })
+        links: cur.stops.filter(function (s) { return s.cond.hard.length; }).map(function (s) { return [s.place.brand, s.place.gr.entityUrl]; }),
+        catLinks: catLinksOf((cur.stops.some(function (s) { return s.cond.hard.length; }) ? cur.stops.filter(function (s) { return s.cond.hard.length; }) : cur.stops).map(function (s) { return s.place; }))
       });
     } else {
       var tight = null, tightMargin = 1e9;
@@ -596,7 +609,8 @@
           (tight ? '가장 빠듯한 정류장은 ' + tight.place.name + '(' + tight.arriveText + '–' + tight.departText + ' · 영업 ' + tight.place.hours.close + ' 마감, 여유 ' + tightMargin + '분).' : '') +
           (cur.total.soft ? ' 피크타임 겹침 ' + cur.total.soft + '곳은 대기 가능성이 있어 시간 여유를 두세요.' : ''),
         rows: [], line: '검사 규칙: 오픈 전 도착 · 마감 초과 · 브레이크타임 겹침 · 체크인 전 도착',
-        links: cur.stops.slice(0, 3).map(function (s) { return [s.place.brand, s.place.gr.entityUrl]; })
+        links: cur.stops.slice(0, 3).map(function (s) { return [s.place.brand, s.place.gr.entityUrl]; }),
+        catLinks: catLinksOf(cur.stops.map(function (s) { return s.place; }))
       });
     }
 
@@ -618,7 +632,8 @@
           legText(l) + '. 같은 ' + TYPE_LABEL[top.p.type] + ' 슬롯의 권역 안 후보 ' + (near ? near.name + '(' + near.gr.rank + '위 · ' + haversine(area.center, near).toFixed(1) + 'km)' : '-') + '로 바꾸면 이동과 교통비가 줄어듭니다.',
         rows: outCands.slice(0, 4).map(function (x) { var ll = leg(area.center, x.p); return [x.p.name + ' · ' + x.p.gr.catLabel + ' ' + x.p.gr.rank + '위', x.d.toFixed(1) + 'km · ' + legText(ll)]; }),
         line: '‘AI 최다 추천’ 기준은 GenRank 백분위(순위÷전체)로 고르기 때문에, 권역 밖 스팟이 1순위가 될 수 있습니다.',
-        links: outCands.slice(0, 3).map(function (x) { return [x.p.brand, x.p.gr.entityUrl]; }).concat(near ? [[near.brand, near.gr.entityUrl]] : [])
+        links: outCands.slice(0, 3).map(function (x) { return [x.p.brand, x.p.gr.entityUrl]; }).concat(near ? [[near.brand, near.gr.entityUrl]] : []),
+        catLinks: catLinksOf(outCands.map(function (x) { return x.p; }).concat(near ? [near] : []))
       });
     }
 
@@ -629,7 +644,8 @@
     var stayLine = (course.days === 2 && stayStop ? '지금 숙소: ' + stayStop.place.name + '(' + stayStop.place.gr.rank + '위) — 중심에서 ' + stayStop.fromCenterKm.toFixed(1) + 'km, 체크인 ' + stayStop.place.stay.checkin + ', 1박 ' + fmtWon(stayStop.place.price) + '(2인 1실). ' : '') +
       '가장 가까운 GenRank 숙소는 ' + nearStay.p.name + '(' + nearStay.p.gr.rank + '위) ' + nearStay.d.toFixed(1) + 'km · ' + legText(leg(area.center, nearStay.p)) + ' — 1박 ' + fmtWon(nearStay.p.price) + ' / 체크인 ' + nearStay.p.stay.checkin + '.';
     cards.push({ kind: 'stay', title: course.days === 2 ? '숙소 동선 검증' : '1박 2일로 바꾸면 붙는 숙소', lead: stayLine, rows: stayCands.slice(0, 3).map(function (x) { return [x.p.name + ' · ' + x.p.gr.rank + '위', x.d.toFixed(1) + 'km · 1박 ' + fmtWon(x.p.price) + ' · 체크인 ' + x.p.stay.checkin]; }), line: '',
-      links: stayCands.slice(0, 3).map(function (x) { return [x.p.brand, x.p.gr.entityUrl]; }) });
+      links: stayCands.slice(0, 3).map(function (x) { return [x.p.brand, x.p.gr.entityUrl]; }),
+      catLinks: catLinksOf(stayCands.map(function (x) { return x.p; })) });
 
     // 5) 이번 주 순위 변동 카드
     var changes = [];
@@ -642,7 +658,8 @@
         (changes.length ? '지금 코스 정류장 중 변동: ' + changes.join(', ') + '.' : '지금 코스 정류장은 지난주와 순위가 같습니다.') +
         ' 다음 에디션은 ' + D.meta.next_edition + ' (일) 00:00 KST 이후 — 순위가 바뀌면 새 코스가 만들어집니다.',
       rows: [], line: '',
-      links: cur.stops.filter(function (s) { return s.place.gr.prev != null && s.place.gr.prev !== s.place.gr.rank; }).slice(0, 4).map(function (s) { return [s.place.brand, s.place.gr.entityUrl]; })
+      links: cur.stops.filter(function (s) { return s.place.gr.prev != null && s.place.gr.prev !== s.place.gr.rank; }).slice(0, 4).map(function (s) { return [s.place.brand, s.place.gr.entityUrl]; }),
+      catLinks: catLinksOf((cur.stops.some(function (s) { return s.place.gr.prev != null && s.place.gr.prev !== s.place.gr.rank; }) ? cur.stops.filter(function (s) { return s.place.gr.prev != null && s.place.gr.prev !== s.place.gr.rank; }) : cur.stops).map(function (s) { return s.place; }))
     });
 
     return cards.slice(0, 5);
@@ -653,15 +670,18 @@
     return cards.map(function (c) {
       var rows = (c.rows && c.rows.length) ? '<dl class="find-rows">' + c.rows.map(function (r) { return '<div><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }).join('') + '</dl>' : '';
       var links = '';
-      if (c.links && c.links.length) {
-        var seen = {}, parts = [];
-        c.links.forEach(function (lk) {
-          if (seen[lk[1]]) return;
-          seen[lk[1]] = true;
-          parts.push('<a href="' + esc(lk[1]) + '" target="_blank" rel="noopener">' + esc(lk[0]) + ' 원문 보기</a>');
-        });
-        links = '<p class="find-links"><span>GenRank.com 원문</span> ' + parts.join(' · ') + '</p>';
-      }
+      var seen = {}, parts = [];
+      (c.links || []).forEach(function (lk) {
+        if (seen[lk[1]]) return;
+        seen[lk[1]] = true;
+        parts.push('<a class="find-link-src" href="' + esc(lk[1]) + '" target="_blank" rel="noopener">' + esc(lk[0]) + ' 원문 보기</a>');
+      });
+      (c.catLinks || []).forEach(function (lk) {
+        if (seen[lk[1]]) return;
+        seen[lk[1]] = true;
+        parts.push('<a class="find-link-cat" href="' + esc(lk[1]) + '" target="_blank" rel="noopener">' + esc(lk[0]) + '</a>');
+      });
+      if (parts.length) links = '<p class="find-links"><span>GenRank.com 원문</span> ' + parts.join(' · ') + '</p>';
       return '<article class="find find-' + c.kind + '">' +
         '<h3 class="find-title">' + esc(c.title) + '</h3>' +
         '<p class="find-lead">' + esc(c.lead) + '</p>' + rows +
@@ -705,15 +725,33 @@
     var a = AR[st.area];
     return a.short + ' · ' + (st.days === 2 ? '1박 2일' : '당일치기') + ' · ' + CRIT_LABEL[st.criterion];
   }
+  function movementInfo() {
+    var el = document.getElementById('saved');
+    function g(k, d) { return (el && el.getAttribute('data-' + k)) || d || ''; }
+    return {
+      total: g('total', ''), moved: g('moved', ''), pct: g('pct', ''),
+      up: g('up', ''), down: g('down', ''),
+      next: g('next', D.meta.next_edition), edition: g('edition', D.meta.edition_week), prev: g('prev', D.meta.previous_week)
+    };
+  }
+  function shelfAlertHtml() {
+    var m = movementInfo();
+    return '<div class="shelf-alert" aria-label="주간 순위 변동 알림">' +
+      '<div class="shelf-alert-head"><h3>주간 순위 변동 알림</h3><span>GenRank ' + esc(m.edition) + ' 에디션</span></div>' +
+      '<p class="shelf-alert-lead">후보 ' + esc(m.total) + '곳 중 <b>' + esc(m.moved) + '곳(' + esc(m.pct) + '%)</b>이 지난주(' + esc(m.prev) + ')와 순위가 달라졌습니다. 최대 상승 <b>' + esc(m.up) + '</b>, 최대 하락 <b>' + esc(m.down) + '</b>.</p>' +
+      '<p class="shelf-alert-next">다음 에디션 <b>' + esc(m.next) + ' (일) 00:00 KST</b> — 그날 아침에 다시 점검하도록 캘린더 알림을 받아 두세요.</p>' +
+      '<p class="shelf-alert-acts"><button type="button" class="btn btn-mini btn-recheck" data-act="recheck_ics">' + ICON.cal + '다음 측정일 재점검 알림 .ics (' + esc(m.next) + ' 09:00 KST)</button></p>' +
+    '</div>';
+  }
   function renderSaved() {
     var saved = readSaved();
     var last = readLast();
-    var html = '<div class="saved-head"><h2 class="panel-title">주말 코스 보관함</h2><span class="saved-count">' + saved.length + '개 저장됨 · 이 브라우저(localStorage)에만 보관</span></div>';
+    var html = '<div class="saved-head"><h2 class="panel-title">내 코스 보관함</h2><span class="saved-count">' + saved.length + '개 저장됨 · 이 브라우저(localStorage)에만 보관</span></div>';
     if (last && last.state && JSON.stringify(last.state) !== JSON.stringify(state)) {
       html += '<div class="saved-last"><span>지난번 보던 코스: <b>' + esc(autoName(last.state, null)) + '</b></span><button type="button" class="btn btn-text" data-act="restore_last">이어서 보기</button></div>';
     }
     if (!saved.length) {
-      html += '<p class="saved-empty">아직 저장한 코스가 없습니다. 위 코스에서 <b>보관함에 저장</b>을 누르면 브라우저에 남아 다음 주말에 다시 열 수 있습니다.</p>';
+      html += '<p class="saved-empty">아직 저장한 코스가 없습니다. 아래 코스에서 <b>보관함에 저장</b>을 누르면 브라우저에 남아 다음 주말에 다시 열 수 있습니다.</p>';
     } else {
       html += '<ul class="saved-list">' + saved.map(function (x) {
         var st = x.state, c = build(st.area, st.days, st.party, st.budget, st.criterion, st.overrides);
@@ -729,7 +767,7 @@
         '</li>';
       }).join('') + '</ul>';
     }
-    return html;
+    return html + shelfAlertHtml();
   }
 
   // ─────────────────────────── 전체 렌더 ───────────────────────────
@@ -845,6 +883,36 @@
     return lines.join('\r\n') + '\r\n';
   }
 
+  function buildRecheckIcs() {
+    var m = movementInfo();
+    var mm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(m.next || '');
+    var day = mm ? (mm[1] + mm[2] + mm[3]) : '20270103';
+    var stamp = (function () { var n = new Date(Date.now() + 9 * 3600 * 1000); return n.getUTCFullYear() + pad2(n.getUTCMonth() + 1) + pad2(n.getUTCDate()) + 'T' + pad2(n.getUTCHours()) + pad2(n.getUTCMinutes()) + pad2(n.getUTCSeconds()) + 'Z'; })();
+    var url = 'https://leeminkey-ui.github.io/genrank-trust-checker/?c=' + encodeState(state);
+    var desc = [
+      'GenRank.com 한국어 지수 새 에디션(' + m.next + ')이 나오는 날입니다.',
+      '보관한 주말 코스를 다시 열어 순위 변동과 영업조건을 재점검하세요.',
+      '최근 에디션 ' + m.edition + ' 기준 후보 ' + m.total + '곳 중 ' + m.moved + '곳(' + m.pct + '%) 순위 변동.',
+      '출처: GenRank.com'
+    ].join('\n');
+    var lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//꽃한소담//AI 주말 코스 동선 검증기 v9.2//KO', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:' + icsEscape('GenRank 주간 재점검 · 주말 코스'), 'X-WR-TIMEZONE:Asia/Seoul',
+      'BEGIN:VTIMEZONE', 'TZID:Asia/Seoul', 'BEGIN:STANDARD', 'DTSTART:19700101T000000', 'TZOFFSETFROM:+0900', 'TZOFFSETTO:+0900', 'TZNAME:KST', 'END:STANDARD', 'END:VTIMEZONE'];
+    lines.push('BEGIN:VEVENT');
+    lines.push('UID:genrank-recheck-' + day + '@genrank-weekend-planner');
+    lines.push('DTSTAMP:' + stamp);
+    lines.push('DTSTART;TZID=Asia/Seoul:' + day + 'T090000');
+    lines.push('DTEND;TZID=Asia/Seoul:' + day + 'T093000');
+    lines.push('RRULE:FREQ=WEEKLY;COUNT=8');
+    lines.push('SUMMARY:' + icsEscape('GenRank 새 에디션(' + m.next + ') — 주말 코스 순위 재점검'));
+    lines.push('LOCATION:' + icsEscape('https://leeminkey-ui.github.io/genrank-trust-checker/'));
+    lines.push('DESCRIPTION:' + icsEscape(desc));
+    lines.push('URL:' + url);
+    lines.push('BEGIN:VALARM', 'TRIGGER:-PT30M', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsEscape('GenRank 새 에디션 — 보관한 주말 코스 순위 재점검'), 'END:VALARM');
+    lines.push('END:VEVENT');
+    lines.push('END:VCALENDAR');
+    return lines.join('\r\n') + '\r\n';
+  }
+
   function toast(msg) {
     var t = document.getElementById('toast');
     if (!t) return;
@@ -925,6 +993,10 @@
       if (f) f.focus();
     } else if (act === 'copy') {
       copyText(urlFor(state)).then(function (ok) { toast(ok ? '공유 링크를 복사했습니다' : '공유 링크: ' + urlFor(state)); });
+    } else if (act === 'recheck_ics') {
+      var nxt = movementInfo().next || D.meta.next_edition;
+      download('genrank-recheck-' + nxt + '.ics', buildRecheckIcs(), 'text/calendar;charset=utf-8');
+      toast('다음 측정일(' + nxt + ') 재점검 알림 .ics 를 내려받았습니다');
     } else if (act === 'ics') {
       var blobName = 'weekend-course-' + state.area + '-' + (state.days === 2 ? '2day' : '1day') + '.ics';
       download(blobName, buildIcs(lastCourse), 'text/calendar;charset=utf-8');
@@ -1148,7 +1220,7 @@
   // 테스트·정적 검증용 노출
   window.WCP = {
     CFG: CFG, SLOTS: SLOTS, build: build, evaluate: evaluate, naiveAi: naiveAi, findings: findings,
-    encodeState: encodeState, decodeState: decodeState, buildIcs: buildIcs, leg: leg, summarize: summarize,
+    encodeState: encodeState, decodeState: decodeState, buildIcs: buildIcs, buildRecheckIcs: buildRecheckIcs, leg: leg, summarize: summarize,
     getState: function () { return JSON.parse(JSON.stringify(state)); },
     api: { base: GENRANK_API_BASE, docs: GENRANK_API_DOCS, refresh: apiRefresh, live: tryLiveApiCall,
            state: function () { return JSON.parse(JSON.stringify({ busy: apiState.busy, sim: apiState.sim, liveOk: apiState.liveOk, liveNote: apiState.liveNote, last: apiState.last })); } }

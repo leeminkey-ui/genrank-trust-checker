@@ -1,0 +1,823 @@
+{
+ "version": "v9.2",
+ "title": "주간 AI 추천 검증 리포트",
+ "edition": "2026-12-27",
+ "previous_edition": "2026-12-20",
+ "next_edition": "2027-01-03",
+ "methodology": "7.3",
+ "fetched_at": "2026-12-31",
+ "source": "GenRank.com API v2 (language=ko) + OpenStreetMap contributors (ODbL)",
+ "scope": {
+  "areas": 5,
+  "schedules": 2,
+  "courses": 10,
+  "stops": 65,
+  "places": 91
+ },
+ "agg": {
+  "naive": {
+   "km": 328.4,
+   "min": 1337,
+   "transit": 193100,
+   "perPerson": 1135000,
+   "hard": 2,
+   "soft": 12,
+   "out": 4,
+   "stops": 65,
+   "courses": 10,
+   "wait": 420,
+   "outCourses": 4,
+   "hardCourses": 2
+  },
+  "ai": {
+   "km": 326.9,
+   "min": 1334,
+   "transit": 192600,
+   "perPerson": 1135000,
+   "hard": 0,
+   "soft": 16,
+   "out": 4,
+   "stops": 65,
+   "courses": 10,
+   "wait": 0,
+   "outCourses": 4,
+   "hardCourses": 0
+  },
+  "route": {
+   "km": 148.2,
+   "min": 923,
+   "transit": 49500,
+   "perPerson": 1358000,
+   "hard": 0,
+   "soft": 15,
+   "out": 1,
+   "stops": 65,
+   "courses": 10,
+   "wait": 0,
+   "outCourses": 1,
+   "hardCourses": 0
+  },
+  "value": {
+   "km": 180.6,
+   "min": 1171,
+   "transit": 49000,
+   "perPerson": 959500,
+   "hard": 0,
+   "soft": 15,
+   "out": 1,
+   "stops": 65,
+   "courses": 10,
+   "wait": 0,
+   "outCourses": 1,
+   "hardCourses": 0
+  }
+ },
+ "rows": [
+  {
+   "areaId": "seongsu",
+   "area": "서울 성수·서울숲",
+   "short": "성수·서울숲",
+   "days": 1,
+   "label": "당일치기",
+   "naive": {
+    "km": 7.0,
+    "min": 60,
+    "transit": 3000,
+    "perPerson": 38500,
+    "hard": 1,
+    "soft": 0,
+    "out": 0,
+    "stops": 5,
+    "wait": 210
+   },
+   "ai": {
+    "km": 6.5,
+    "min": 59,
+    "transit": 3000,
+    "perPerson": 38500,
+    "hard": 0,
+    "soft": 2,
+    "out": 0,
+    "stops": 5,
+    "wait": 0
+   },
+   "route": {
+    "km": 1.6,
+    "min": 26,
+    "transit": 0,
+    "perPerson": 51500,
+    "hard": 0,
+    "soft": 2,
+    "out": 0,
+    "stops": 5,
+    "wait": 0
+   },
+   "value": {
+    "km": 3.4,
+    "min": 49,
+    "transit": 0,
+    "perPerson": 31500,
+    "hard": 0,
+    "soft": 1,
+    "out": 0,
+    "stops": 5,
+    "wait": 0
+   }
+  },
+  {
+   "areaId": "yeonnam",
+   "area": "서울 연남·홍대",
+   "short": "연남·홍대",
+   "days": 1,
+   "label": "당일치기",
+   "naive": {
+    "km": 24.4,
+    "min": 118,
+    "transit": 5500,
+    "perPerson": 30500,
+    "hard": 0,
+    "soft": 1,
+    "out": 1,
+    "stops": 5,
+    "wait": 0
+   },
+   "ai": {
+    "km": 24.4,
+    "min": 118,
+    "transit": 5500,
+    "perPerson": 30500,
+    "hard": 0,
+    "soft": 1,
+    "out": 1,
+    "stops": 5,
+    "wait": 0
+   },
+   "route": {
+    "km": 6.0,
+    "min": 56,
+    "transit": 3000,
+    "perPerson": 41000,
+    "hard": 0,
+    "soft": 1,
+    "out": 0,
+    "stops": 5,
+    "wait": 0
+   },
+   "value": {
+    "km": 8.4,
+    "min": 70,
+    "transit": 4500,
+    "perPerson": 26500,
+    "hard": 0,
+    "soft": 1,
+    "out": 0,
+    "stops": 5,
+    "wait": 0
+   }
+  },
+  {
+   "areaId": "songdo",
+   "area": "인천 송도",
+   "short": "송도",
+   "days": 1,
+   "label": "당일치기",
+   "naive": {
+    "km": 73.7,
+    "min": 160,
+    "transit": 70300,
+    "perPerson": 34500,
+    "hard": 0,
+    "soft": 1,
+    "out": 1,
+    "stops": 5,
+    "wait": 0
+   },
+   "ai": {
+    "km": 73.7,
+    "min": 160,
+    "transit": 70300,
+    "perPerson": 34500,
+    "hard": 0,
+    "soft": 1,
+    "out": 1,
+    "stops": 5,
+    "wait": 0
+   },
+   "route": {
+    "km": 9.8,
+    "min": 73,
+    "transit": 4500,
+    "perPerson": 32000,
+    "hard": 0,
+    "soft": 1,
+    "out": 0,
+    "stops": 5,
+    "wait": 0
+   },
+   "value": {
+    "km": 14.6,
+    "min": 94,
+    "transit": 6000,
+    "perPerson": 25500,
+    "hard": 0,
+    "soft": 1,
+    "out": 0,
+    "stops": 5,
+    "wait": 0
+   }
+  },
+  {
+   "areaId": "haeundae",
+   "area": "부산 해운대",
+   "short": "해운대",
+   "days": 1,
+   "label": "당일치기",
+   "naive": {
+    "km": 8.8,
+    "min": 73,
+    "transit": 3000,
+    "perPerson": 29000,
+    "hard": 0,
+    "soft": 1,
+    "out": 0,
+    "stops": 5,
+    "wait": 0
+   },
+   "ai": {
+    "km": 8.8,
+    "min": 73,
+    "transit": 3000,
+    "perPerson": 29000,
+    "hard": 0,
+    "soft": 1,
+    "out": 0,
+    "stops": 5,
+    "wait": 0
+   },
+   "route": {
+    "km": 2.1,
+    "min": 32,
+    "transit": 0,
+    "perPerson": 31000,
+    "hard": 0,
+    "soft": 1,
+    "out": 0,
+    "stops": 5,
+    "wait": 0
+   },
+   "value": {
+    "km": 5.3,
+    "min": 78,
+    "transit": 0,
+    "perPerson": 25000,
+    "hard": 0,
+    "soft": 1,
+    "out": 0,
+    "stops": 5,
+    "wait": 0
+   }
+  },
+  {
+   "areaId": "gangneung",
+   "area": "강릉 경포·안목",
+   "short": "강릉",
+   "days": 1,
+   "label": "당일치기",
+   "naive": {
+    "km": 20.9,
+    "min": 114,
+    "transit": 6000,
+    "perPerson": 23500,
+    "hard": 0,
+    "soft": 1,
+    "out": 0,
+    "stops": 5,
+    "wait": 0
+   },
+   "ai": {
+    "km": 20.9,
+    "min": 114,
+    "transit": 6000,
+    "perPerson": 23500,
+    "hard": 0,
+    "soft": 1,
+    "out": 0,
+    "stops": 5,
+    "wait": 0
+   },
+   "route": {
+    "km": 15.6,
+    "min": 94,
+    "transit": 6000,
+    "perPerson": 27000,
+    "hard": 0,
+    "soft": 1,
+    "out": 0,
+    "stops": 5,
+    "wait": 0
+   },
+   "value": {
+    "km": 22.3,
+    "min": 124,
+    "transit": 5000,
+    "perPerson": 24500,
+    "hard": 0,
+    "soft": 1,
+    "out": 0,
+    "stops": 5,
+    "wait": 0
+   }
+  },
+  {
+   "areaId": "seongsu",
+   "area": "서울 성수·서울숲",
+   "short": "성수·서울숲",
+   "days": 2,
+   "label": "1박 2일",
+   "naive": {
+    "km": 22.7,
+    "min": 129,
+    "transit": 5500,
+    "perPerson": 221500,
+    "hard": 1,
+    "soft": 1,
+    "out": 0,
+    "stops": 8,
+    "wait": 210
+   },
+   "ai": {
+    "km": 21.7,
+    "min": 127,
+    "transit": 5000,
+    "perPerson": 221500,
+    "hard": 0,
+    "soft": 3,
+    "out": 0,
+    "stops": 8,
+    "wait": 0
+   },
+   "route": {
+    "km": 15.3,
+    "min": 100,
+    "transit": 4500,
+    "perPerson": 311000,
+    "hard": 0,
+    "soft": 2,
+    "out": 0,
+    "stops": 8,
+    "wait": 0
+   },
+   "value": {
+    "km": 21.5,
+    "min": 132,
+    "transit": 6000,
+    "perPerson": 198500,
+    "hard": 0,
+    "soft": 2,
+    "out": 0,
+    "stops": 8,
+    "wait": 0
+   }
+  },
+  {
+   "areaId": "yeonnam",
+   "area": "서울 연남·홍대",
+   "short": "연남·홍대",
+   "days": 2,
+   "label": "1박 2일",
+   "naive": {
+    "km": 36.3,
+    "min": 179,
+    "transit": 10000,
+    "perPerson": 117500,
+    "hard": 0,
+    "soft": 1,
+    "out": 1,
+    "stops": 8,
+    "wait": 0
+   },
+   "ai": {
+    "km": 36.3,
+    "min": 179,
+    "transit": 10000,
+    "perPerson": 117500,
+    "hard": 0,
+    "soft": 1,
+    "out": 1,
+    "stops": 8,
+    "wait": 0
+   },
+   "route": {
+    "km": 16.2,
+    "min": 121,
+    "transit": 7500,
+    "perPerson": 167500,
+    "hard": 0,
+    "soft": 0,
+    "out": 0,
+    "stops": 8,
+    "wait": 0
+   },
+   "value": {
+    "km": 16.3,
+    "min": 129,
+    "transit": 6000,
+    "perPerson": 112500,
+    "hard": 0,
+    "soft": 2,
+    "out": 0,
+    "stops": 8,
+    "wait": 0
+   }
+  },
+  {
+   "areaId": "songdo",
+   "area": "인천 송도",
+   "short": "송도",
+   "days": 2,
+   "label": "1박 2일",
+   "naive": {
+    "km": 79.4,
+    "min": 200,
+    "transit": 72800,
+    "perPerson": 249500,
+    "hard": 0,
+    "soft": 2,
+    "out": 1,
+    "stops": 8,
+    "wait": 0
+   },
+   "ai": {
+    "km": 79.4,
+    "min": 200,
+    "transit": 72800,
+    "perPerson": 249500,
+    "hard": 0,
+    "soft": 2,
+    "out": 1,
+    "stops": 8,
+    "wait": 0
+   },
+   "route": {
+    "km": 37.8,
+    "min": 176,
+    "transit": 10000,
+    "perPerson": 253000,
+    "hard": 0,
+    "soft": 3,
+    "out": 1,
+    "stops": 8,
+    "wait": 0
+   },
+   "value": {
+    "km": 40.2,
+    "min": 196,
+    "transit": 8500,
+    "perPerson": 157500,
+    "hard": 0,
+    "soft": 2,
+    "out": 1,
+    "stops": 8,
+    "wait": 0
+   }
+  },
+  {
+   "areaId": "haeundae",
+   "area": "부산 해운대",
+   "short": "해운대",
+   "days": 2,
+   "label": "1박 2일",
+   "naive": {
+    "km": 14.8,
+    "min": 114,
+    "transit": 4500,
+    "perPerson": 217000,
+    "hard": 0,
+    "soft": 2,
+    "out": 0,
+    "stops": 8,
+    "wait": 0
+   },
+   "ai": {
+    "km": 14.8,
+    "min": 114,
+    "transit": 4500,
+    "perPerson": 217000,
+    "hard": 0,
+    "soft": 2,
+    "out": 0,
+    "stops": 8,
+    "wait": 0
+   },
+   "route": {
+    "km": 6.8,
+    "min": 62,
+    "transit": 3000,
+    "perPerson": 204000,
+    "hard": 0,
+    "soft": 2,
+    "out": 0,
+    "stops": 8,
+    "wait": 0
+   },
+   "value": {
+    "km": 8.0,
+    "min": 100,
+    "transit": 1500,
+    "perPerson": 184500,
+    "hard": 0,
+    "soft": 2,
+    "out": 0,
+    "stops": 8,
+    "wait": 0
+   }
+  },
+  {
+   "areaId": "gangneung",
+   "area": "강릉 경포·안목",
+   "short": "강릉",
+   "days": 2,
+   "label": "1박 2일",
+   "naive": {
+    "km": 40.4,
+    "min": 190,
+    "transit": 12500,
+    "perPerson": 173500,
+    "hard": 0,
+    "soft": 2,
+    "out": 0,
+    "stops": 8,
+    "wait": 0
+   },
+   "ai": {
+    "km": 40.4,
+    "min": 190,
+    "transit": 12500,
+    "perPerson": 173500,
+    "hard": 0,
+    "soft": 2,
+    "out": 0,
+    "stops": 8,
+    "wait": 0
+   },
+   "route": {
+    "km": 36.9,
+    "min": 183,
+    "transit": 11000,
+    "perPerson": 240000,
+    "hard": 0,
+    "soft": 2,
+    "out": 0,
+    "stops": 8,
+    "wait": 0
+   },
+   "value": {
+    "km": 40.6,
+    "min": 199,
+    "transit": 11500,
+    "perPerson": 173500,
+    "hard": 0,
+    "soft": 2,
+    "out": 0,
+    "stops": 8,
+    "wait": 0
+   }
+  }
+ ],
+ "conflicts": [
+  {
+   "areaId": "seongsu",
+   "area": "서울 성수·서울숲",
+   "days": 1,
+   "schedule": "당일치기",
+   "slot": "점심",
+   "arrive": "12:30",
+   "place": "하남돼지집 성수",
+   "brand": "하남돼지집",
+   "rank": 7,
+   "total": 214,
+   "catLabel": "한식당",
+   "text": "16:00 오픈 전 도착 · 210분 대기",
+   "wait": 210,
+   "entityUrl": "https://www.genrank.com/ko-kr/e/하남돼지집",
+   "catUrl": "https://www.genrank.com/ko-kr/c/places-dining-korean"
+  },
+  {
+   "areaId": "seongsu",
+   "area": "서울 성수·서울숲",
+   "days": 2,
+   "schedule": "1박 2일",
+   "slot": "1일차 · 점심",
+   "arrive": "12:30",
+   "place": "하남돼지집 성수",
+   "brand": "하남돼지집",
+   "rank": 7,
+   "total": 214,
+   "catLabel": "한식당",
+   "text": "16:00 오픈 전 도착 · 210분 대기",
+   "wait": 210,
+   "entityUrl": "https://www.genrank.com/ko-kr/e/하남돼지집",
+   "catUrl": "https://www.genrank.com/ko-kr/c/places-dining-korean"
+  }
+ ],
+ "out_courses": [
+  {
+   "areaId": "yeonnam",
+   "area": "서울 연남·홍대",
+   "short": "연남·홍대",
+   "days": 1,
+   "schedule": "당일치기",
+   "place": "서울식물원",
+   "fromCenterKm": 8.0,
+   "legText": "대중교통 40분 · 2,000원 · 10.6km",
+   "entityUrl": "https://www.genrank.com/ko-kr/e/서울식물원",
+   "catUrl": "https://www.genrank.com/ko-kr/c/places-travel-attractions",
+   "catLabel": "관광 명소",
+   "rank": 5,
+   "total": 665,
+   "km": 24.4,
+   "min": 118,
+   "transit": 5500
+  },
+  {
+   "areaId": "songdo",
+   "area": "인천 송도",
+   "short": "송도",
+   "days": 1,
+   "schedule": "당일치기",
+   "place": "인천 을왕리해수욕장",
+   "fromCenterKm": 24.6,
+   "legText": "택시 57분 · 34,100원 · 34.1km",
+   "entityUrl": "https://www.genrank.com/ko-kr/e/인천-을왕리해수욕장",
+   "catUrl": "https://www.genrank.com/ko-kr/c/places-travel-beaches",
+   "catLabel": "해변",
+   "rank": 9,
+   "total": 245,
+   "km": 73.7,
+   "min": 160,
+   "transit": 70300
+  },
+  {
+   "areaId": "yeonnam",
+   "area": "서울 연남·홍대",
+   "short": "연남·홍대",
+   "days": 2,
+   "schedule": "1박 2일",
+   "place": "서울식물원",
+   "fromCenterKm": 8.0,
+   "legText": "대중교통 40분 · 2,000원 · 10.6km",
+   "entityUrl": "https://www.genrank.com/ko-kr/e/서울식물원",
+   "catUrl": "https://www.genrank.com/ko-kr/c/places-travel-attractions",
+   "catLabel": "관광 명소",
+   "rank": 5,
+   "total": 665,
+   "km": 36.3,
+   "min": 179,
+   "transit": 10000
+  },
+  {
+   "areaId": "songdo",
+   "area": "인천 송도",
+   "short": "송도",
+   "days": 2,
+   "schedule": "1박 2일",
+   "place": "인천 을왕리해수욕장",
+   "fromCenterKm": 24.6,
+   "legText": "택시 57분 · 34,100원 · 34.1km",
+   "entityUrl": "https://www.genrank.com/ko-kr/e/인천-을왕리해수욕장",
+   "catUrl": "https://www.genrank.com/ko-kr/c/places-travel-beaches",
+   "catLabel": "해변",
+   "rank": 9,
+   "total": 245,
+   "km": 79.4,
+   "min": 200,
+   "transit": 72800
+  }
+ ],
+ "worst": {
+  "areaId": "songdo",
+  "area": "인천 송도",
+  "days": 1,
+  "label": "당일치기",
+  "naive": {
+   "km": 73.7,
+   "min": 160,
+   "transit": 70300,
+   "perPerson": 34500,
+   "hard": 0,
+   "soft": 1,
+   "out": 1,
+   "stops": 5,
+   "wait": 0
+  },
+  "ai": {
+   "km": 73.7,
+   "min": 160,
+   "transit": 70300,
+   "perPerson": 34500,
+   "hard": 0,
+   "soft": 1,
+   "out": 1,
+   "stops": 5,
+   "wait": 0
+  },
+  "route": {
+   "km": 9.8,
+   "min": 73,
+   "transit": 4500,
+   "perPerson": 32000,
+   "hard": 0,
+   "soft": 1,
+   "out": 0,
+   "stops": 5,
+   "wait": 0
+  },
+  "outPlace": {
+   "areaId": "songdo",
+   "area": "인천 송도",
+   "short": "송도",
+   "days": 1,
+   "schedule": "당일치기",
+   "place": "인천 을왕리해수욕장",
+   "fromCenterKm": 24.6,
+   "legText": "택시 57분 · 34,100원 · 34.1km",
+   "entityUrl": "https://www.genrank.com/ko-kr/e/인천-을왕리해수욕장",
+   "catUrl": "https://www.genrank.com/ko-kr/c/places-travel-beaches",
+   "catLabel": "해변",
+   "rank": 9,
+   "total": 245,
+   "km": 73.7,
+   "min": 160,
+   "transit": 70300
+  }
+ },
+ "movement": {
+  "total": 91,
+  "moved": 64,
+  "pct": 70,
+  "up": {
+   "name": "인천 개항장",
+   "brand": "인천 개항장",
+   "prev": 438,
+   "rank": 228,
+   "catLabel": "관광 명소",
+   "delta": 210,
+   "entityUrl": "https://www.genrank.com/ko-kr/e/인천-개항장",
+   "catUrl": "https://www.genrank.com/ko-kr/c/places-travel-attractions"
+  },
+  "down": {
+   "name": "씨마크호텔",
+   "brand": "씨마크호텔",
+   "prev": 39,
+   "rank": 83,
+   "catLabel": "호텔·숙박",
+   "delta": -44,
+   "entityUrl": "https://www.genrank.com/ko-kr/e/씨마크호텔",
+   "catUrl": "https://www.genrank.com/ko-kr/c/places-accommodations"
+  },
+  "byArea": [
+   {
+    "area": "서울 성수·서울숲",
+    "short": "성수·서울숲",
+    "n": 16,
+    "moved": 15
+   },
+   {
+    "area": "서울 연남·홍대",
+    "short": "연남·홍대",
+    "n": 20,
+    "moved": 12
+   },
+   {
+    "area": "인천 송도",
+    "short": "송도",
+    "n": 18,
+    "moved": 10
+   },
+   {
+    "area": "부산 해운대",
+    "short": "해운대",
+    "n": 19,
+    "moved": 16
+   },
+   {
+    "area": "강릉 경포·안목",
+    "short": "강릉",
+    "n": 18,
+    "moved": 11
+   }
+  ]
+ },
+ "route_delta": {
+  "km": -180.2,
+  "min": -414,
+  "transit": -143600
+ },
+ "notes": [
+  "naive = 영업시간을 무시하고 GenRank 백분위 1위만 고른 ‘AI 그대로’ 코스",
+  "ai = 영업조건(오픈 전·마감 후·브레이크타임·체크인 전)을 검증해 고친 ‘AI 최다 추천’ 코스",
+  "route = ‘동선 최단’, value = ‘가성비’ 기준 코스",
+  "이동 = Haversine 직선거리 × 1.28 · 도보 ≤1.25km(4.3km/h) · 대중교통 ≤12km(8분+20km/h) · 택시 >12km(5분+40km/h) — scripts/course_core.py와 app.js가 같은 산식",
+  "0.6km 이상 떨어진 지점은 권역 밖으로 분류(기준 6km 초과는 outOfArea 경고)"
+ ]
+}
