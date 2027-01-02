@@ -292,5 +292,232 @@ class Model:
         return self.evaluate(area_id, days, party, budget, "naive", ids)
 
 
+# ---------- v9.4 돌발 변수 스트레스 테스트 (파탄 시뮬레이터) ----------
+# 다섯 가지 돌발 변수를 켜면 ‘원래 계획한 도착 시각’에 누적 지연을 얹어 뒤 정류장을 도미노처럼 밀어낸다.
+#   rain     : 야외 정류장(공원·해변·야외 명소) 노출 + 도보 시간 ×1.25 + 도보 한계 1.25→0.75km · 대중교통→택시 전환 12→8km
+#   late60   : 1일차 출발 시각 +60분 (첫 정류장부터 하루 전체가 60분 밀림)
+#   transit15: 대중교통 구간마다 +15분
+#   wait40   : 맛집(food) 정류장 체류 +40분 대기, 이후 정류장으로 40분 누적
+#   taxi2x   : 택시 구간 요금 ×2.0 (심야·우천 할증)
+# 생존율 = 100 − 30×영업조건 충돌 − 20×우천 야외 노출 − 15×예산 초과 − 10×총 이동 180분 이상 − 5×피크타임 위험(최대 6곳)
+#   · 예산 초과 = 1인 예상 지출 + 1인 교통비 > 1인 예산
+#   · 피크타임 위험 = 원래 계획 시각 또는 지연 시각이 피크타임과 겹치는 정류장 (지연으로 경고가 사라지지 않게 합집합)
+CHAOS_KEYS = ["rain", "late60", "transit15", "wait40", "taxi2x"]
+CHAOS_LABEL = {"rain": "갑작스러운 비", "late60": "60분 늦잠", "transit15": "지하철 15분 지연", "wait40": "웨이팅 40분", "taxi2x": "택시비 2배"}
+CHAOS_PRESETS = [
+    {"key": "monsoon", "label": "장마+지연의 날", "emoji": "☔", "chaos": ["rain", "transit15", "taxi2x"]},
+    {"key": "sleepy", "label": "늦잠+웨이팅 최악", "emoji": "😴", "chaos": ["late60", "wait40"]},
+    {"key": "calm", "label": "맑고 여유로운 날", "emoji": "✨", "chaos": []},
+]
+OUTDOOR_EXCLUDE = {"seongsu-s-realworld"}  # 관광 명소 중 실내 시설(복합문화공간)
+
+
+def is_outdoor(p: dict) -> bool:
+    return p["type"] == "spot" and p["id"] not in OUTDOOR_EXCLUDE
+
+
+def chaos_from_str(s) -> dict:
+    on = set((s or "").split(","))
+    return {k: True for k in CHAOS_KEYS if k in on}
+
+
+def chaos_to_str(chaos: dict) -> str:
+    return ",".join(k for k in CHAOS_KEYS if chaos.get(k))
+
+
+def _leg_chaos(a, b, chaos: dict) -> dict:
+    base = leg(a, b)
+    mode, mins, cost = base["mode"], base["min"], base["cost"]
+    d, km = base["d"], base["km"]
+    if chaos.get("rain"):
+        if base["mode"] == "walk":
+            mins = max(1, math.ceil(base["min"] * 1.25))
+        if base["mode"] == "walk" and d > 0.75:
+            mode = "transit"
+            mins = math.ceil(CFG["transitFixed"] + km / CFG["transitSpeed"] * 60)
+            cost = CFG["transitFareShort"] if d <= CFG["transitLongKm"] else CFG["transitFareLong"]
+        if base["mode"] == "transit" and d > 8.0:
+            mode = "taxi"
+            mins = math.ceil(CFG["taxiFixed"] + km / CFG["taxiSpeed"] * 60)
+            cost = round100(CFG["taxiBase"] + max(0.0, km - CFG["taxiBaseKm"]) * CFG["taxiPerKm"])
+    if chaos.get("transit15") and mode == "transit":
+        mins += 15
+    if chaos.get("taxi2x") and mode == "taxi":
+        cost *= 2
+    return {"mode": mode, "km": km, "min": mins, "cost": cost, "d": d, "baseMode": base["mode"], "baseMin": base["min"], "baseCost": base["cost"]}
+
+
+def _peak_risk(base_cond: dict, chaos_cond: dict) -> bool:
+    return bool(base_cond["soft"] or any(x.get("code") == "peak" for x in chaos_cond["soft"]))
+
+
+def evaluate_chaos(model: "Model", area_id, days, party, budget, criterion, stop_ids, chaos: dict) -> dict:
+    """돌발 변수를 적용한 코스 평가. base(평온한 날) 대비 도착 시각·추가비·붕괴를 함께 담는다."""
+    chaos = chaos or {}
+    area = model.areas[area_id]
+    center = area["center"]
+    slots = SLOTS[days]
+    prev = None
+    prev_depart_base = None
+    cur_day = None
+    shift = 0
+    stops = []
+    tot = {"km": 0.0, "min": 0, "transit": 0, "perPerson": 0.0, "hard": 0, "soft": 0, "exposed": 0,
+           "broken": 0, "peakRisk": 0, "extraCost": 0, "baseTransit": 0, "baseMin": 0,
+           "out": 0, "walkLegs": 0, "transitLegs": 0, "taxiLegs": 0}
+    for slot, pid in zip(slots, stop_ids):
+        new_day = slot["day"] != cur_day
+        cur_day = slot["day"]
+        if new_day:
+            shift = 0
+            if chaos.get("late60") and slot["day"] == 1:
+                shift += 60
+        p = model.places[pid]
+        prev_p = prev if prev else center
+        lbase = leg(prev_p, p)
+        l = _leg_chaos(prev_p, p, chaos)
+        window = tmin(slot["earliest"])
+        base_arrive = window if (prev is None or new_day) else max(window, prev_depart_base + lbase["min"])
+        arrive = base_arrive + shift
+        shift += max(0, l["min"] - lbase["min"])
+        extra_dur = 40 if (chaos.get("wait40") and p["type"] == "food") else 0
+        if extra_dur:
+            shift += extra_dur
+        dur = slot["dur"] + extra_dur
+        depart = arrive + dur
+        base_cond = check_cond(p, base_arrive, slot["dur"])
+        cond = check_cond(p, arrive, dur)
+        if extra_dur:
+            cond["soft"] = list(cond["soft"]) + [{"code": "wait", "text": "웨이팅 40분 반영 · 체류 " + str(dur) + "분"}]
+        price = model.slot_price(p, party)
+        exposed = bool(chaos.get("rain") and is_outdoor(p))
+        broken = bool(cond["hard"])
+        peak_risk = _peak_risk(base_cond, cond)
+        tot["km"] += l["km"]; tot["min"] += l["min"]; tot["transit"] += l["cost"]; tot["perPerson"] += price
+        tot["baseTransit"] += lbase["cost"]; tot["baseMin"] += lbase["min"]
+        tot["hard"] += len(cond["hard"]); tot["soft"] += len(cond["soft"])
+        tot["exposed"] += 1 if exposed else 0
+        tot["broken"] += 1 if broken else 0
+        tot["peakRisk"] += 1 if peak_risk else 0
+        if l["mode"] == "walk":
+            tot["walkLegs"] += 1
+        elif l["mode"] == "transit":
+            tot["transitLegs"] += 1
+        else:
+            tot["taxiLegs"] += 1
+        dist_c = haversine(center["lat"], center["lng"], p["lat"], p["lng"])
+        if dist_c > CFG["outOfAreaKm"]:
+            tot["out"] += 1
+        stops.append({
+            "slot": slot, "place": p, "leg": l,
+            "arrive": arrive, "depart": depart, "arriveText": hhmm(arrive), "departText": hhmm(depart),
+            "baseArrive": base_arrive, "baseDepart": base_arrive + slot["dur"],
+            "delay": arrive - base_arrive, "shift": shift, "dur": dur, "extraDur": extra_dur,
+            "cond": cond, "baseCond": base_cond, "peakRisk": peak_risk,
+            "price": price, "exposed": exposed, "broken": broken,
+            "fromCenterKm": round(haversine(center["lat"], center["lng"], p["lat"], p["lng"]), 2),
+            "outOfArea": haversine(center["lat"], center["lng"], p["lat"], p["lng"]) > CFG["outOfAreaKm"],
+            "isFirst": prev is None,
+            "modeChanged": l["mode"] != lbase["mode"],
+        })
+        prev = p
+        prev_depart_base = base_arrive + slot["dur"]
+    per_person = int(round(tot["perPerson"]))
+    tot["km"] = round(tot["km"], 2)
+    tot["transit"] = int(tot["transit"])
+    tot["baseTransit"] = int(tot["baseTransit"])
+    tot["extraCost"] = tot["transit"] - tot["baseTransit"]
+    tot["perPerson"] = per_person
+    tot["partyTotal"] = per_person * party
+    tot["totalSpend"] = per_person + tot["transit"]
+    tot["overBudget"] = tot["perPerson"] - budget
+    tot["overBudgetWithTransit"] = tot["totalSpend"] - budget
+    tot["longMove"] = tot["min"] >= 180
+    tot["delay"] = max((s["delay"] for s in stops), default=0)
+    tot["survival"] = survival_score(tot)
+    return {"areaId": area_id, "days": days, "party": party, "budget": budget, "criterion": criterion,
+            "stops": stops, "total": tot, "chaos": {k: True for k in CHAOS_KEYS if chaos.get(k)}}
+
+
+def survival_score(tot: dict) -> int:
+    score = (100 - 30 * tot["hard"] - 20 * tot["exposed"]
+             - (15 if tot["overBudgetWithTransit"] > 0 else 0)
+             - (10 if tot["longMove"] else 0)
+             - 5 * min(6, tot["peakRisk"]))
+    return max(0, min(100, score))
+
+
+def plan_b(model: "Model", area_id, days, party, budget, criterion, stop_ids, chaos: dict) -> dict:
+    """플랜B 자동 적용 — 붕괴(영업조건 충돌)·우천 노출 정류장을 같은 권역의 실내·영업 가능 후보로 교체."""
+    chaos = chaos or {}
+    area = model.areas[area_id]
+    cur = list(stop_ids)
+    ev = evaluate_chaos(model, area_id, days, party, budget, criterion, cur, chaos)
+    replaced = []
+    for _ in range(len(SLOTS[days])):
+        changed = False
+        for i, s in enumerate(ev["stops"]):
+            if not (s["broken"] or s["exposed"]):
+                continue
+            slot = s["slot"]
+            used = {pid for j, pid in enumerate(cur) if j != i}
+            groups = [[slot["type"]]]
+            if slot["type"] == "spot":
+                groups.append(["cafe", "food"])
+            best = None
+            for group in groups:
+                for pt in group:
+                    for pid in area["pools"][pt]:
+                        if pid in used or pid == cur[i]:
+                            continue
+                        cand = list(cur)
+                        cand[i] = pid
+                        ce = evaluate_chaos(model, area_id, days, party, budget, criterion, cand, chaos)
+                        cs = ce["stops"][i]
+                        if cs["broken"] or cs["exposed"]:
+                            continue
+                        key = (ce["total"]["survival"], -model.ai_pct(model.places[pid]), -ce["total"]["min"])
+                        if best is None or key > best[0]:
+                            best = (key, pid, ce)
+                if best:
+                    break
+            if best:
+                old = cur[i]
+                cur[i] = best[1]
+                ev = best[2]
+                replaced.append({"slot": slot["key"], "label": slot["label"], "from": old, "to": best[1],
+                                 "fromName": model.places[old]["name"], "toName": model.places[best[1]]["name"]})
+                changed = True
+        if not changed:
+            break
+    return {"ids": cur, "eval": ev, "replaced": replaced}
+
+
+def worst_day_ranking(model: "Model", party=2) -> list:
+    """5개 권역 × 2일정 10개 ‘AI 최다 추천’ 코스의 최악의 날(돌발 변수 5개 전부) 내구성 순위."""
+    chaos = {k: True for k in CHAOS_KEYS}
+    rows = []
+    for days, budget in ((1, 100000), (2, 200000)):
+        for a in model.data["areas"]:
+            base = model.build(a["id"], days, party, budget, "ai", {})
+            ids = [s["place"]["id"] for s in base["stops"]]
+            ev = evaluate_chaos(model, a["id"], days, party, budget, "ai", ids, chaos)
+            pb = plan_b(model, a["id"], days, party, budget, "ai", ids, chaos)
+            calm = evaluate_chaos(model, a["id"], days, party, budget, "ai", ids, {})
+            rows.append({"areaId": a["id"], "area": a["name"], "short": a["short"], "days": days,
+                         "label": "당일치기" if days == 1 else "1박 2일",
+                         "calm": calm["total"]["survival"], "survival": ev["total"]["survival"],
+                         "hard": ev["total"]["hard"], "exposed": ev["total"]["exposed"],
+                         "delay": ev["total"]["delay"], "extraCost": ev["total"]["extraCost"],
+                         "planB": pb["eval"]["total"]["survival"], "replaced": len(pb["replaced"]),
+                         "ids": ids, "worstStop": next(({"slot": s["slot"]["key"], "name": s["place"]["name"],
+                                                         "arrive": s["arriveText"], "hard": [h["text"] for h in s["cond"]["hard"]],
+                                                         "exposed": s["exposed"]} for s in ev["stops"] if s["broken"] or s["exposed"]), None)})
+    rows.sort(key=lambda r: (r["survival"], r["planB"], r["area"], r["days"]))
+    for i, r in enumerate(rows):
+        r["rank"] = i + 1
+    return rows
+
+
 def load_model(path) -> Model:
     return Model(json.loads(open(path, encoding="utf-8").read()))

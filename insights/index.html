@@ -3,22 +3,22 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>데이터·산식·한계 — AI 주말 코스 동선 검증기</title>
+  <title>데이터·산식·한계 — AI 코스 파탄 시뮬레이터</title>
   <meta name="description" content="GenRank.com 2026-12-27 에디션 순위, OpenStreetMap 좌표, 이동·지출 추정 산식과 영업 조건 규칙, 데이터의 한계를 정리합니다. 출처: GenRank.com.">
   <meta name="theme-color" content="#F4EFE4">
   <link rel="canonical" href="https://leeminkey-ui.github.io/genrank-trust-checker/insights/">
-  <meta property="og:site_name" content="AI 주말 코스 동선 검증기">
+  <meta property="og:site_name" content="AI 코스 파탄 시뮬레이터">
   <meta property="og:locale" content="ko_KR">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="데이터·산식·한계 — AI 주말 코스 동선 검증기">
+  <meta property="og:title" content="데이터·산식·한계 — AI 코스 파탄 시뮬레이터">
   <meta property="og:description" content="GenRank.com 2026-12-27 에디션 순위, OpenStreetMap 좌표, 이동·지출 추정 산식과 영업 조건 규칙, 데이터의 한계를 정리합니다. 출처: GenRank.com.">
   <meta property="og:url" content="https://leeminkey-ui.github.io/genrank-trust-checker/insights/">
   <meta property="og:image" content="https://leeminkey-ui.github.io/genrank-trust-checker/og-image.png">
-  <meta property="og:image:alt" content="데이터·산식·한계 — AI 주말 코스 동선 검증기">
+  <meta property="og:image:alt" content="데이터·산식·한계 — AI 코스 파탄 시뮬레이터">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="데이터·산식·한계 — AI 주말 코스 동선 검증기">
+  <meta name="twitter:title" content="데이터·산식·한계 — AI 코스 파탄 시뮬레이터">
   <meta name="twitter:description" content="GenRank.com 2026-12-27 에디션 순위, OpenStreetMap 좌표, 이동·지출 추정 산식과 영업 조건 규칙, 데이터의 한계를 정리합니다. 출처: GenRank.com.">
   <meta name="twitter:image" content="https://leeminkey-ui.github.io/genrank-trust-checker/og-image.png">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23F4EFE4' stroke='%2312233A' stroke-width='3'/%3E%3Cpath d='M18 44c0-7 6-9 12-9s7-2 7-5-3-5-3-5' fill='none' stroke='%230C6B82' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='18' cy='45' r='5' fill='%2312233A'/%3E%3Ccircle cx='35' cy='25' r='5' fill='%2312233A'/%3E%3C/svg%3E">
@@ -32,14 +32,15 @@
 <body>
 <header class="topbar">
   <div class="topbar-inner">
-    <a class="brand" href="../../" aria-label="AI 주말 코스 동선 검증기 첫 화면">
+    <a class="brand" href="../../" aria-label="AI 코스 파탄 시뮬레이터 첫 화면">
       <span class="brand-mark"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/><path d="M18 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/><path d="M6 14.5V9a3 3 0 0 1 3-3h2M18 9.5V15a3 3 0 0 1-3 3h-2"/></svg></span>
-      <span class="brand-text"><strong>AI 주말 코스 동선 검증기</strong><span>GenRank 순위 × 실제 좌표·영업조건 · 출처: GenRank.com</span></span>
+      <span class="brand-text"><strong>AI 코스 파탄 시뮬레이터</strong><span>GenRank 순위 × 실제 좌표·영업조건 · 출처: GenRank.com</span></span>
     </a>
     <nav class="topnav" aria-label="주요 메뉴">
+      <a href="../../#chaos-dock">파탄 테스트</a>
       <a href="../../#planner">플래너</a>
-      <a href="../../#findings-wrap" class="hide-m">발견</a>
-      <a href="../../#saved" class="hide-m">보관함</a>
+      <a href="../../#durability" class="hide-m">내구성 랭킹</a>
+      <a href="../../#weekly-report" class="hide-m">주간 리포트</a>
       <a href="../../#how">데이터·산식</a>
       <span class="edition">GenRank 2026-12-27 에디션</span>
     </nav>
@@ -49,7 +50,7 @@
   <section class="hero">
     <p class="hero-kicker"><span class="kicker-mark" aria-hidden="true"></span>데이터 문서 · GenRank.com 2026-12-27 에디션</p>
     <h1>데이터·산식·한계</h1>
-    <p class="hero-lead">이 도구의 모든 숫자는 공개된 데이터와 공개한 산식으로만 만들어집니다. 순위·점수는 GenRank.com API v2 에서 그대로 가져오고, 임의로 보정하지 않습니다.</p>
+    <p class="hero-lead">이 도구의 모든 숫자는 공개된 데이터와 공개한 산식으로만 만들어집니다. 순위·점수는 GenRank.com API v2 에서 그대로 가져오고, 임의로 보정하지 않습니다. 파탄 시뮬레이터의 돌발 변수·생존율·플랜B 산식도 아래에 그대로 공개합니다.</p>
   </section>
   <section class="panel"><h2 class="panel-title">1. 순위 데이터 — 출처: GenRank.com</h2>
     <p style="margin-top:6px;font-size:14px;color:var(--ink-2)">GenRank.com API v2 (language=ko, 2026-12-27 에디션 · 방법론 v7.3 · 이전 에디션 2026-12-20)의 <code>/categories/{key}/rankings</code> 응답을 2026-12-31 에 조회해 저장했습니다. 사용한 분야는 아래와 같습니다.</p>
@@ -68,11 +69,26 @@
     <div style="overflow-x:auto;margin-top:10px"><table style="width:100%;border-collapse:collapse;font-size:12px;min-width:640px"><thead><tr style="border-bottom:1.5px solid var(--ink);text-align:left"><th style="padding:4px 6px">권역 · 일정</th><th style="padding:4px 6px">AI 그대로 (영업시간 무시)</th><th style="padding:4px 6px">동선 최단 기준</th><th style="padding:4px 6px">가성비 기준</th></tr></thead><tbody><tr><th scope="row" style="text-align:left;padding:4px 6px;border-top:1px solid var(--line)">서울 성수·서울숲 · 당일치기</th><td style="padding:4px 6px;border-top:1px solid var(--line)">7.0km · 60분 · 3,000원 · 충돌 1 · 권역 밖 0</td><td style="padding:4px 6px;border-top:1px solid var(--line)">1.6km · 26분 · 0원</td><td style="padding:4px 6px;border-top:1px solid var(--line)">3.4km · 49분 · 0원 · 1인 31,500원</td></tr><tr><th scope="row" style="text-align:left;padding:4px 6px;border-top:1px solid var(--line)">서울 연남·홍대 · 당일치기</th><td style="padding:4px 6px;border-top:1px solid var(--line)">24.4km · 118분 · 5,500원 · 충돌 0 · 권역 밖 1</td><td style="padding:4px 6px;border-top:1px solid var(--line)">6.0km · 56분 · 3,000원</td><td style="padding:4px 6px;border-top:1px solid var(--line)">8.4km · 70분 · 4,500원 · 1인 26,500원</td></tr><tr><th scope="row" style="text-align:left;padding:4px 6px;border-top:1px solid var(--line)">인천 송도 · 당일치기</th><td style="padding:4px 6px;border-top:1px solid var(--line)">73.7km · 160분 · 70,300원 · 충돌 0 · 권역 밖 1</td><td style="padding:4px 6px;border-top:1px solid var(--line)">9.8km · 73분 · 4,500원</td><td style="padding:4px 6px;border-top:1px solid var(--line)">14.6km · 94분 · 6,000원 · 1인 25,500원</td></tr><tr><th scope="row" style="text-align:left;padding:4px 6px;border-top:1px solid var(--line)">부산 해운대 · 당일치기</th><td style="padding:4px 6px;border-top:1px solid var(--line)">8.8km · 73분 · 3,000원 · 충돌 0 · 권역 밖 0</td><td style="padding:4px 6px;border-top:1px solid var(--line)">2.1km · 32분 · 0원</td><td style="padding:4px 6px;border-top:1px solid var(--line)">5.3km · 78분 · 0원 · 1인 25,000원</td></tr><tr><th scope="row" style="text-align:left;padding:4px 6px;border-top:1px solid var(--line)">강릉 경포·안목 · 당일치기</th><td style="padding:4px 6px;border-top:1px solid var(--line)">20.9km · 114분 · 6,000원 · 충돌 0 · 권역 밖 0</td><td style="padding:4px 6px;border-top:1px solid var(--line)">15.6km · 94분 · 6,000원</td><td style="padding:4px 6px;border-top:1px solid var(--line)">22.3km · 124분 · 5,000원 · 1인 24,500원</td></tr><tr><th scope="row" style="text-align:left;padding:4px 6px;border-top:1px solid var(--line)">서울 성수·서울숲 · 1박 2일</th><td style="padding:4px 6px;border-top:1px solid var(--line)">22.7km · 129분 · 5,500원 · 충돌 1 · 권역 밖 0</td><td style="padding:4px 6px;border-top:1px solid var(--line)">15.3km · 100분 · 4,500원</td><td style="padding:4px 6px;border-top:1px solid var(--line)">21.5km · 132분 · 6,000원 · 1인 198,500원</td></tr><tr><th scope="row" style="text-align:left;padding:4px 6px;border-top:1px solid var(--line)">서울 연남·홍대 · 1박 2일</th><td style="padding:4px 6px;border-top:1px solid var(--line)">36.3km · 179분 · 10,000원 · 충돌 0 · 권역 밖 1</td><td style="padding:4px 6px;border-top:1px solid var(--line)">16.2km · 121분 · 7,500원</td><td style="padding:4px 6px;border-top:1px solid var(--line)">16.3km · 129분 · 6,000원 · 1인 112,500원</td></tr><tr><th scope="row" style="text-align:left;padding:4px 6px;border-top:1px solid var(--line)">인천 송도 · 1박 2일</th><td style="padding:4px 6px;border-top:1px solid var(--line)">79.4km · 200분 · 72,800원 · 충돌 0 · 권역 밖 1</td><td style="padding:4px 6px;border-top:1px solid var(--line)">37.8km · 176분 · 10,000원</td><td style="padding:4px 6px;border-top:1px solid var(--line)">40.2km · 196분 · 8,500원 · 1인 157,500원</td></tr><tr><th scope="row" style="text-align:left;padding:4px 6px;border-top:1px solid var(--line)">부산 해운대 · 1박 2일</th><td style="padding:4px 6px;border-top:1px solid var(--line)">14.8km · 114분 · 4,500원 · 충돌 0 · 권역 밖 0</td><td style="padding:4px 6px;border-top:1px solid var(--line)">6.8km · 62분 · 3,000원</td><td style="padding:4px 6px;border-top:1px solid var(--line)">8.0km · 100분 · 1,500원 · 1인 184,500원</td></tr><tr><th scope="row" style="text-align:left;padding:4px 6px;border-top:1px solid var(--line)">강릉 경포·안목 · 1박 2일</th><td style="padding:4px 6px;border-top:1px solid var(--line)">40.4km · 190분 · 12,500원 · 충돌 0 · 권역 밖 0</td><td style="padding:4px 6px;border-top:1px solid var(--line)">36.9km · 183분 · 11,000원</td><td style="padding:4px 6px;border-top:1px solid var(--line)">40.6km · 199분 · 11,500원 · 1인 173,500원</td></tr></tbody></table></div>
     <p style="margin-top:8px;font-size:12.5px;color:var(--ink-3)">근거: GenRank.com API v2 2026-12-27 에디션(방법론 v7.3) 9개 분야 순위 × OpenStreetMap contributors (ODbL) 91개 지점 좌표·영업시간. 산식: <code>scripts/course_core.py</code> · <code>app.js</code>. 출처: GenRank.com</p>
   </section>
+  <section class="panel" id="chaos-insights"><h2 class="panel-title">1-C. AI 코스 파탄 시뮬레이터 (v9.4) — 돌발 변수 스트레스 테스트</h2>
+    <p style="margin-top:6px;font-size:14px;color:var(--ink-2)">기본 코스의 원래 계획 도착 시각에 누적 지연을 얹어 뒤 정류장을 도미노처럼 밀어내고, 영업조건 충돌(파탄)·야외 노출·예산 초과를 계산합니다. 모든 값은 <code>scripts/course_core.py</code>와 <code>app.js</code>가 같은 산식으로 실시간 계산하며, 아래 표는 10개 기본 코스의 최악의 날(돌발 변수 5개 전부 ON) 결과입니다.</p>
+    <ul style="margin-top:8px;font-size:13.5px;color:var(--ink-2);list-style:disc;padding-left:18px">
+      <li><b>갑작스러운 비(rain)</b> — 야외 정류장(관광 명소 중 실내 시설 리얼월드 성수 제외 + 해변 전부)을 우천 노출로 표시, 도보 시간 ×1.25, 도보 한계 1.25→0.75km, 대중교통→택시 전환 12→8km</li>
+      <li><b>60분 늦잠(late60)</b> — 1일차 출발 +60분, 첫 정류장부터 하루 전체가 60분 밀림</li>
+      <li><b>지하철 15분 지연(transit15)</b> — 대중교통 구간마다 +15분</li>
+      <li><b>웨이팅 40분(wait40)</b> — 맛집(food) 체류 +40분, 이후 정류장 40분 누적</li>
+      <li><b>택시비 2배(taxi2x)</b> — 택시 구간 요금 ×2.0 (심야·우천 할증)</li>
+      <li><b>생존율</b> = 100 − 30×영업조건 충돌 − 20×우천 야외 노출 − 15×예산 초과(1인 지출+교통비 &gt; 예산) − 10×총 이동 180분 이상 − 5×피크타임 위험(최대 6곳, 원래 계획·지연 시각의 합집합). 0~100%로 자름</li>
+      <li><b>플랜B 자동 적용</b> — 파탄·노출 정류장을 같은 권역의 같은 종류(없으면 카페·맛집 실내) GenRank 후보 중 영업 가능한 곳으로 바꿔 생존율이 가장 높아지는 조합을 선택</li>
+    </ul>
+    <p style="margin-top:8px;font-size:13.5px;color:var(--ink-2)">실측 예시 — 성수·서울숲 당일치기: 평온 90% → 비 70%(서울숲 야외 노출) → 플랜B 90%(리얼월드 성수 교체) · 연남·홍대 당일치기: 평온 95% → 늦잠 60분+웨이팅 40분 35%(서울식물원·샐러디 마감 초과) → 플랜B 95%</p>
+    <div style="overflow-x:auto;margin-top:10px"><table style="width:100%;border-collapse:collapse;font-size:12px;min-width:700px"><thead><tr style="border-bottom:1.5px solid var(--ink);text-align:left"><th style="padding:4px 6px">순위</th><th style="padding:4px 6px">권역 · 일정</th><th style="padding:4px 6px">평온 → 최악의 날 생존율</th><th style="padding:4px 6px">붕괴</th><th style="padding:4px 6px">야외 노출</th><th style="padding:4px 6px">지연</th><th style="padding:4px 6px">추가비</th><th style="padding:4px 6px">플랜B 후</th></tr></thead><tbody><tr><td style="padding:4px 6px">1</td><th scope="row" style="text-align:left;padding:4px 6px">인천 송도 · 1박 2일</th><td style="padding:4px 6px">65% → <b>0%</b></td><td style="padding:4px 6px">1건</td><td style="padding:4px 6px">2곳</td><td style="padding:4px 6px">+130분</td><td style="padding:4px 6px">+65,300원</td><td style="padding:4px 6px"><b>60%</b> (3곳)</td></tr><tr><td style="padding:4px 6px">2</td><th scope="row" style="text-align:left;padding:4px 6px">서울 연남·홍대 · 1박 2일</th><td style="padding:4px 6px">95% → <b>0%</b></td><td style="padding:4px 6px">2건</td><td style="padding:4px 6px">2곳</td><td style="padding:4px 6px">+115분</td><td style="padding:4px 6px">+54,500원</td><td style="padding:4px 6px"><b>80%</b> (3곳)</td></tr><tr><td style="padding:4px 6px">3</td><th scope="row" style="text-align:left;padding:4px 6px">강릉 경포·안목 · 1박 2일</th><td style="padding:4px 6px">80% → <b>10%</b></td><td style="padding:4px 6px">1건</td><td style="padding:4px 6px">2곳</td><td style="padding:4px 6px">+160분</td><td style="padding:4px 6px">+0원</td><td style="padding:4px 6px"><b>55%</b> (3곳)</td></tr><tr><td style="padding:4px 6px">4</td><th scope="row" style="text-align:left;padding:4px 6px">서울 연남·홍대 · 당일치기</th><td style="padding:4px 6px">95% → <b>15%</b></td><td style="padding:4px 6px">2건</td><td style="padding:4px 6px">1곳</td><td style="padding:4px 6px">+130분</td><td style="padding:4px 6px">+25,300원</td><td style="padding:4px 6px"><b>90%</b> (2곳)</td></tr><tr><td style="padding:4px 6px">5</td><th scope="row" style="text-align:left;padding:4px 6px">서울 성수·서울숲 · 1박 2일</th><td style="padding:4px 6px">70% → <b>20%</b></td><td style="padding:4px 6px">0건</td><td style="padding:4px 6px">2곳</td><td style="padding:4px 6px">+137분</td><td style="padding:4px 6px">+0원</td><td style="padding:4px 6px"><b>70%</b> (2곳)</td></tr><tr><td style="padding:4px 6px">6</td><th scope="row" style="text-align:left;padding:4px 6px">인천 송도 · 당일치기</th><td style="padding:4px 6px">80% → <b>20%</b></td><td style="padding:4px 6px">1건</td><td style="padding:4px 6px">1곳</td><td style="padding:4px 6px">+130분</td><td style="padding:4px 6px">+65,800원</td><td style="padding:4px 6px"><b>90%</b> (2곳)</td></tr><tr><td style="padding:4px 6px">7</td><th scope="row" style="text-align:left;padding:4px 6px">부산 해운대 · 1박 2일</th><td style="padding:4px 6px">75% → <b>25%</b></td><td style="padding:4px 6px">0건</td><td style="padding:4px 6px">2곳</td><td style="padding:4px 6px">+127분</td><td style="padding:4px 6px">+3,000원</td><td style="padding:4px 6px"><b>70%</b> (2곳)</td></tr><tr><td style="padding:4px 6px">8</td><th scope="row" style="text-align:left;padding:4px 6px">강릉 경포·안목 · 당일치기</th><td style="padding:4px 6px">95% → <b>35%</b></td><td style="padding:4px 6px">1건</td><td style="padding:4px 6px">1곳</td><td style="padding:4px 6px">+152분</td><td style="padding:4px 6px">+1,500원</td><td style="padding:4px 6px"><b>85%</b> (2곳)</td></tr><tr><td style="padding:4px 6px">9</td><th scope="row" style="text-align:left;padding:4px 6px">서울 성수·서울숲 · 당일치기</th><td style="padding:4px 6px">90% → <b>70%</b></td><td style="padding:4px 6px">0건</td><td style="padding:4px 6px">1곳</td><td style="padding:4px 6px">+137분</td><td style="padding:4px 6px">+0원</td><td style="padding:4px 6px"><b>90%</b> (1곳)</td></tr><tr><td style="padding:4px 6px">10</td><th scope="row" style="text-align:left;padding:4px 6px">부산 해운대 · 당일치기</th><td style="padding:4px 6px">95% → <b>75%</b></td><td style="padding:4px 6px">0건</td><td style="padding:4px 6px">1곳</td><td style="padding:4px 6px">+139분</td><td style="padding:4px 6px">+3,000원</td><td style="padding:4px 6px"><b>95%</b> (1곳)</td></tr></tbody></table></div>
+    <p style="margin-top:8px;font-size:12.5px;color:var(--ink-3)">근거: GenRank.com API v2 2026-12-27 에디션(방법론 v7.3) × OpenStreetMap contributors (ODbL) 91개 지점. 출처: GenRank.com</p>
+  </section>
   <section class="panel"><h2 class="panel-title">2. 좌표·주소·영업시간</h2>
     <p style="margin-top:6px;font-size:14px;color:var(--ink-2)">지점 좌표와 주소는 OpenStreetMap contributors(ODbL)를 Nominatim·Overpass로 2026-12-30에 조회했습니다. 일부 지점의 영업시간은 OpenStreetMap 태그 또는 공개 안내(공식 홈페이지·관광공사 등)로 확인했고, 확인되지 않은 지점은 브랜드 표준 영업시간을 적용했습니다(화면에 “브랜드 표준”으로 구분). 방문 전 지도 앱에서 실제 영업시간을 확인하세요.</p>
   </section>
   <section class="panel"><h2 class="panel-title">3. 산식</h2>
-    <p style="margin-top:6px;font-size:14px;color:var(--ink-2)">· 거리: Haversine 직선거리 × 1.28 (도로 우회 계수)<br>· 이동: ≤1.25km 도보 4.3km/h · ≤12km 대중교통 (8분 + 20km/h, 1,500~2,000원) · &gt;12km 택시 (5분 + 40km/h, 4,800원 + 900원/km)<br>· 영업 조건: 도착~종료 시간이 영업 전·마감 후·브레이크타임과 겹치거나 숙소 체크인 전이면 ‘충돌’(후보에서 제외), 피크타임 겹침은 경고<br>· 백분위: 해당 분야 순위 ÷ 전체 브랜드 수 (‘AI 최다 추천’ 기준)<br>· 예상 지출: 공개 메뉴·요금 기준 1인 추정치. 숙박은 1박 2인 1실 요금을 인원수로 나눈 값(2인 초과 시 방 수 2개). GenRank.com 공식 지표가 아닙니다.</p>
+    <p style="margin-top:6px;font-size:14px;color:var(--ink-2)">· 거리: Haversine 직선거리 × 1.28 (도로 우회 계수)<br>· 이동: ≤1.25km 도보 4.3km/h · ≤12km 대중교통 (8분 + 20km/h, 1,500~2,000원) · &gt;12km 택시 (5분 + 40km/h, 4,800원 + 900원/km)<br>· 영업 조건: 도착~종료 시간이 영업 전·마감 후·브레이크타임과 겹치거나 숙소 체크인 전이면 ‘충돌’(후보에서 제외), 피크타임 겹침은 경고<br>· 돌발 변수·생존율·플랜B: 1-C절 참조<br>· 백분위: 해당 분야 순위 ÷ 전체 브랜드 수 (‘AI 최다 추천’ 기준)<br>· 예상 지출: 공개 메뉴·요금 기준 1인 추정치. 숙박은 1박 2인 1실 요금을 인원수로 나눈 값(2인 초과 시 방 수 2개). GenRank.com 공식 지표가 아닙니다.</p>
   </section>
   <section class="panel"><h2 class="panel-title">4. 한계</h2>
     <p style="margin-top:6px;font-size:14px;color:var(--ink-2)">이동 시간·교통비는 직선거리 기반 추정으로 실제 길찾기와 다를 수 있습니다. 영업시간·가격은 변할 수 있고, 체크인 시간은 주말·성수기에 달라질 수 있습니다(예: 강릉 세인트존스 호텔 주말·성수기 16:00). GenRank.com 순위는 한국어 지수 전국 순위이며, 권역별 순위가 아닙니다. 5개 권역 밖의 후보는 다루지 않습니다.</p>
@@ -85,7 +101,7 @@
     <div><b>GenRank.com API v2 연동</b> — /runs?language=ko → /categories/{key}/rankings?language=ko · 주간 자동 갱신 매주 월·화 07:30 KST (GitHub Actions·scripts/weekly_refresh.sh) · 최근 확인 2026-12-31 10:48 KST · API 키는 서버 시크릿에만 보관</div>
     <div><b>좌표·주소·일부 영업시간</b> — OpenStreetMap contributors (ODbL), Nominatim·Overpass 2026-12-30 조회 및 공개 안내</div>
     <div>예상 지출은 공개 메뉴·요금 기준 1인 추정치이며 GenRank.com 공식 지표가 아닙니다. 영업시간은 지점 확인(OSM·공개 안내) 우선, 나머지는 브랜드 표준값입니다. 방문 전 지도 앱에서 확인하세요.</div>
-    <div>AI 주말 코스 동선 검증기 (v9.3) · 팀 꽃한소담 · GenRank.com 개발 공모전 2027 · <a href="https://leeminkey-ui.github.io/genrank-trust-checker/" target="_blank" rel="noopener">leeminkey-ui.github.io/genrank-trust-checker</a></div>
+    <div>AI 코스 파탄 시뮬레이터 (v9.4) · 팀 꽃한소담 · GenRank.com 개발 공모전 2027 · <a href="https://leeminkey-ui.github.io/genrank-trust-checker/" target="_blank" rel="noopener">leeminkey-ui.github.io/genrank-trust-checker</a></div>
   </div>
 </footer>
 </body>

@@ -1,4 +1,4 @@
-/* AI 주말 코스 동선 검증기 — 꽃한소담 (v9.3)
+/* AI 코스 파탄 시뮬레이터 — 꽃한소담 (v9.4)
  * GenRank.com 순위(2026-12-27 에디션) + OpenStreetMap 좌표를 엮어
  * 주말 코스 타임라인·이동·예상 지출·영업 조건 충돌을 계산한다.
  * scripts/course_core.py 와 같은 산식(거리·이동·영업조건)을 쓴다.
@@ -223,9 +223,198 @@
     return evaluate(areaId, days, party, budget, 'naive', ids);
   }
 
+  // ─────────────────────────── v9.4 돌발 변수 스트레스 테스트 (course_core.py 미러) ───────────────────────────
+  // rain     : 야외 정류장 노출 + 도보 시간 ×1.25 + 도보 한계 1.25→0.75km · 대중교통→택시 전환 12→8km
+  // late60   : 1일차 출발 +60분 (첫 정류장부터 하루 전체가 60분 밀림)
+  // transit15: 대중교통 구간 +15분
+  // wait40   : 맛집(food) 체류 +40분, 이후 정류장 40분 누적
+  // taxi2x   : 택시 구간 요금 ×2.0
+  // 생존율 = 100 − 30×영업충돌 − 20×우천 야외 노출 − 15×예산 초과 − 10×총 이동 180분 이상 − 5×피크타임 위험(최대 6곳)
+  var CHAOS_KEYS = ['rain', 'late60', 'transit15', 'wait40', 'taxi2x'];
+  var CHAOS_META = {
+    rain: { label: '갑작스러운 비', emoji: '🌧️', desc: '야외 정류장 노출 · 도보 ×1.25 · 실내 대체 후보' },
+    late60: { label: '60분 늦잠', emoji: '⏰', desc: '1일차 출발 +60분, 뒤 정류장 도미노' },
+    transit15: { label: '지하철 15분 지연', emoji: '🚇', desc: '대중교통 구간마다 +15분' },
+    wait40: { label: '웨이팅 40분', emoji: '🍜', desc: '맛집 체류 +40분, 다음 정류장 연쇄 밀림' },
+    taxi2x: { label: '택시비 2배 (심야·우천 할증)', emoji: '💸', desc: '택시 구간 요금 ×2.0 → 예산 판정' }
+  };
+  var CHAOS_PRESETS = [
+    { key: 'monsoon', label: '장마+지연의 날', emoji: '☔', chaos: ['rain', 'transit15', 'taxi2x'] },
+    { key: 'sleepy', label: '늦잠+웨이팅 최악', emoji: '😴', chaos: ['late60', 'wait40'] },
+    { key: 'calm', label: '맑고 여유로운 날', emoji: '✨', chaos: [] }
+  ];
+
+  function chaosToStr(ch) {
+    return CHAOS_KEYS.filter(function (k) { return ch && ch[k]; }).join(',');
+  }
+  function chaosFromStr(str) {
+    var on = String(str || '').split(','), out = {};
+    CHAOS_KEYS.forEach(function (k) { if (on.indexOf(k) >= 0) out[k] = true; });
+    return out;
+  }
+  function isOutdoor(p) { return p.type === 'spot' && p.id !== 'seongsu-s-realworld'; }
+
+  function legChaos(a, b, chaos) {
+    var base = leg(a, b);
+    var mode = base.mode, mins = base.min, cost = base.cost, d = base.d, km = base.km;
+    if (chaos.rain) {
+      if (base.mode === 'walk') mins = Math.max(1, Math.ceil(base.min * 1.25));
+      if (base.mode === 'walk' && d > 0.75) {
+        mode = 'transit';
+        mins = Math.ceil(CFG.transitFixed + km / CFG.transitSpeed * 60);
+        cost = d <= CFG.transitLongKm ? CFG.transitFareShort : CFG.transitFareLong;
+      }
+      if (base.mode === 'transit' && d > 8.0) {
+        mode = 'taxi';
+        mins = Math.ceil(CFG.taxiFixed + km / CFG.taxiSpeed * 60);
+        cost = round100(CFG.taxiBase + Math.max(0, km - CFG.taxiBaseKm) * CFG.taxiPerKm);
+      }
+    }
+    if (chaos.transit15 && mode === 'transit') mins += 15;
+    if (chaos.taxi2x && mode === 'taxi') cost *= 2;
+    return { mode: mode, km: km, min: mins, cost: cost, d: d, baseMode: base.mode, baseMin: base.min, baseCost: base.cost };
+  }
+
+  function survivalScore(t) {
+    var s = 100 - 30 * t.hard - 20 * t.exposed
+      - (t.overBudgetWithTransit > 0 ? 15 : 0)
+      - (t.longMove ? 10 : 0)
+      - 5 * Math.min(6, t.peakRisk);
+    return Math.max(0, Math.min(100, s));
+  }
+
+  function evaluateChaos(areaId, days, party, budget, criterion, stopIds, chaos) {
+    chaos = chaos || {};
+    var area = AR[areaId], center = area.center, slots = SLOTS[days];
+    var prev = null, prevDepartBase = null, curDay = null, shift = 0, stops = [];
+    var tot = { km: 0, min: 0, transit: 0, perPerson: 0, hard: 0, soft: 0, exposed: 0, broken: 0, peakRisk: 0,
+      extraCost: 0, baseTransit: 0, baseMin: 0, out: 0, walkLegs: 0, transitLegs: 0, taxiLegs: 0 };
+    for (var i = 0; i < slots.length; i++) {
+      var slot = slots[i], newDay = slot.day !== curDay; curDay = slot.day;
+      if (newDay) {
+        shift = 0;
+        if (chaos.late60 && slot.day === 1) shift += 60;
+      }
+      var p = PL[stopIds[i]], prevP = prev || center;
+      var lbase = leg(prevP, p), l = legChaos(prevP, p, chaos);
+      var win = tmin(slot.earliest);
+      var baseArrive = (prev === null || newDay) ? win : Math.max(win, prevDepartBase + lbase.min);
+      var arrive = baseArrive + shift;
+      shift += Math.max(0, l.min - lbase.min);
+      var extraDur = (chaos.wait40 && p.type === 'food') ? 40 : 0;
+      if (extraDur) shift += extraDur;
+      var dur = slot.dur + extraDur, depart = arrive + dur;
+      var baseCond = checkCond(p, baseArrive, slot.dur);
+      var cond = checkCond(p, arrive, dur);
+      if (extraDur) cond.soft = cond.soft.concat([{ code: 'wait', text: '웨이팅 40분 반영 · 체류 ' + dur + '분' }]);
+      var price = slotPrice(p, party);
+      var exposed = !!(chaos.rain && isOutdoor(p)), broken = cond.hard.length > 0;
+      var chaosPeak = cond.soft.some(function (x) { return x.code === 'peak'; });
+      var peakRisk = baseCond.soft.length > 0 || chaosPeak;
+      var dc = haversine(center, p), out = dc > CFG.outOfAreaKm;
+      tot.km += l.km; tot.min += l.min; tot.transit += l.cost; tot.perPerson += price;
+      tot.baseTransit += lbase.cost; tot.baseMin += lbase.min;
+      tot.hard += cond.hard.length; tot.soft += cond.soft.length;
+      if (exposed) tot.exposed++;
+      if (broken) tot.broken++;
+      if (peakRisk) tot.peakRisk++;
+      if (out) tot.out++;
+      if (l.mode === 'walk') tot.walkLegs++; else if (l.mode === 'transit') tot.transitLegs++; else tot.taxiLegs++;
+      stops.push({
+        slot: slot, place: p, leg: l, arrive: arrive, depart: depart, arriveText: hhmm(arrive), departText: hhmm(depart),
+        baseArrive: baseArrive, baseDepart: baseArrive + slot.dur, delay: arrive - baseArrive, shift: shift,
+        dur: dur, extraDur: extraDur, cond: cond, baseCond: baseCond, peakRisk: peakRisk, price: price,
+        exposed: exposed, broken: broken, fromCenterKm: Math.round(dc * 100) / 100, outOfArea: out,
+        isFirst: prev === null, modeChanged: l.mode !== lbase.mode
+      });
+      prev = p; prevDepartBase = baseArrive + slot.dur;
+    }
+    tot.km = Math.round(tot.km * 100) / 100;
+    tot.transit = Math.round(tot.transit); tot.baseTransit = Math.round(tot.baseTransit);
+    tot.perPerson = Math.round(tot.perPerson);
+    tot.partyTotal = tot.perPerson * party;
+    tot.extraCost = tot.transit - tot.baseTransit;
+    tot.totalSpend = tot.perPerson + tot.transit;
+    tot.overBudget = tot.perPerson - budget;
+    tot.overBudgetWithTransit = tot.totalSpend - budget;
+    tot.longMove = tot.min >= 180;
+    tot.modes = (tot.walkLegs ? '도보 ' + tot.walkLegs : '') + (tot.transitLegs ? (tot.walkLegs ? ' · ' : '') + '대중교통 ' + tot.transitLegs : '') + (tot.taxiLegs ? ((tot.walkLegs || tot.transitLegs) ? ' · ' : '') + '택시 ' + tot.taxiLegs : '');
+    var maxDelay = 0;
+    stops.forEach(function (s) { if (s.delay > maxDelay) maxDelay = s.delay; });
+    tot.delay = maxDelay;
+    tot.survival = survivalScore(tot);
+    return { areaId: areaId, days: days, party: party, budget: budget, criterion: criterion, stops: stops, total: tot, chaos: chaos };
+  }
+
+  function planB(areaId, days, party, budget, criterion, stopIds, chaos) {
+    chaos = chaos || {};
+    var area = AR[areaId], cur = stopIds.slice();
+    var ev = evaluateChaos(areaId, days, party, budget, criterion, cur, chaos);
+    var replaced = [];
+    var slots = SLOTS[days];
+    for (var pass = 0; pass < slots.length; pass++) {
+      var changed = false;
+      for (var i = 0; i < ev.stops.length; i++) {
+        var s = ev.stops[i];
+        if (!(s.broken || s.exposed)) continue;
+        var slot = s.slot, used = {};
+        cur.forEach(function (pid, j) { if (j !== i) used[pid] = true; });
+        var groups = [[slot.type]];
+        if (slot.type === 'spot') groups.push(['cafe', 'food']);
+        var best = null;
+        for (var g = 0; g < groups.length && !best; g++) {
+          for (var gi = 0; gi < groups[g].length; gi++) {
+            var pool = area.pools[groups[g][gi]];
+            for (var pi = 0; pi < pool.length; pi++) {
+              var pid = pool[pi];
+              if (used[pid] || pid === cur[i]) continue;
+              var cand = cur.slice(); cand[i] = pid;
+              var ce = evaluateChaos(areaId, days, party, budget, criterion, cand, chaos);
+              var cs = ce.stops[i];
+              if (cs.broken || cs.exposed) continue;
+              var key = [ce.total.survival, -aiPct(PL[pid]), -ce.total.min];
+              if (!best || key[0] > best.key[0] || (key[0] === best.key[0] && (key[1] > best.key[1] || (key[1] === best.key[1] && key[2] > best.key[2])))) {
+                best = { key: key, pid: pid, ev: ce };
+              }
+            }
+          }
+        }
+        if (best) {
+          var old = cur[i];
+          cur[i] = best.pid; ev = best.ev;
+          replaced.push({ slot: slot.key, label: slot.label, from: old, to: best.pid, fromName: PL[old].name, toName: PL[best.pid].name });
+          changed = true;
+        }
+      }
+      if (!changed) break;
+    }
+    return { ids: cur, eval: ev, replaced: replaced };
+  }
+  function worstDayRanking() {
+    var chaos = {}; CHAOS_KEYS.forEach(function (k) { chaos[k] = true; });
+    var rows = [];
+    [[1, 100000], [2, 200000]].forEach(function (db) {
+      D.areas.forEach(function (a) {
+        var base = build(a.id, db[0], 2, db[1], 'ai', {});
+        var ids = base.stops.map(function (s) { return s.place.id; });
+        var ev = evaluateChaos(a.id, db[0], 2, db[1], 'ai', ids, chaos);
+        var pb = planB(a.id, db[0], 2, db[1], 'ai', ids, chaos);
+        var calm = evaluateChaos(a.id, db[0], 2, db[1], 'ai', ids, {});
+        rows.push({ areaId: a.id, area: a.name, short: a.short, days: db[0], label: db[0] === 1 ? '당일치기' : '1박 2일',
+          calm: calm.total.survival, survival: ev.total.survival, hard: ev.total.hard, exposed: ev.total.exposed,
+          delay: ev.total.delay, extraCost: ev.total.extraCost, planB: pb.eval.total.survival, replaced: pb.replaced.length });
+      });
+    });
+    rows.sort(function (x, y) { return x.survival - y.survival || x.planB - y.planB || (x.area < y.area ? -1 : 1) || x.days - y.days; });
+    rows.forEach(function (r, i) { r.rank = i + 1; });
+    return rows;
+  }
+
   // ─────────────────────────── 상태 ───────────────────────────
   var DEFAULT_STATE = { area: 'seongsu', days: 1, party: 2, budget: 100000, criterion: 'ai', overrides: {} };
   var state = { area: DEFAULT_STATE.area, days: DEFAULT_STATE.days, party: DEFAULT_STATE.party, budget: DEFAULT_STATE.budget, criterion: DEFAULT_STATE.criterion, overrides: {} };
+  var chaos = {};            // 켜진 돌발 변수 {rain:true,...}
+  var planBApplied = null;   // 플랜B 적용 직후 {before, after, replaced, prevOverrides, chaosStr}
   var openSwap = null;      // 열려 있는 교체 목록의 slot key
   var lastCourse = null;
   var swapQuery = '';       // 교체 패널 후보 검색어
@@ -253,7 +442,19 @@
   }
   function urlFor(st) {
     var base = location.origin + location.pathname;
-    return base + '?c=' + encodeState(st);
+    var u = '?c=' + encodeState(st);
+    var cs = chaosToStr(chaos);
+    if (cs) u += '&chaos=' + cs;
+    return base + u;
+  }
+  function currentQuery() {
+    var u = '?c=' + encodeState(state);
+    var cs = chaosToStr(chaos);
+    if (cs) u += '&chaos=' + cs;
+    return u;
+  }
+  function syncUrl() {
+    if (history.replaceState) history.replaceState(null, '', location.pathname + currentQuery());
   }
 
   // ─────────────────────────── 저장소 ───────────────────────────
@@ -351,29 +552,46 @@
     '</div>';
   }
 
-  function renderTimeline(course) {
+  function stopChaosPills(s) {
+    var out = '';
+    if (s.broken) s.cond.hard.forEach(function (h) { out += '<span class="chaos-pill chaos-broken">💥 파탄: ' + esc(h.text) + '</span>'; });
+    if (s.exposed) out += '<span class="chaos-pill chaos-rain">🌧️ 우천 노출 — 실내 교체 권장</span>';
+    return out ? '<div class="stop-chaos">' + out + '</div>' : '';
+  }
+
+  function renderTimeline(course, ev) {
+    var stops = (ev && ev.stops) ? ev.stops : course.stops;
     var html = '', dayDone = {};
-    for (var i = 0; i < course.stops.length; i++) {
-      var s = course.stops[i];
+    for (var i = 0; i < stops.length; i++) {
+      var s = stops[i];
       if (s.slot.day === 2 && !dayDone[2]) {
         dayDone[2] = true;
-        html += '<li class="day-sep"><span>2일차 · 일요일</span><small>숙소에서 출발 (' + esc(course.stops[i - 1].place.name) + ')</small></li>';
+        html += '<li class="day-sep"><span>2일차 · 일요일</span><small>숙소에서 출발 (' + esc(stops[i - 1].place.name) + ')</small></li>';
       }
-      if (i > 0 && s.slot.day === 1 && s.isFirst === false && s.slot.day !== course.stops[i - 1].slot.day) { /* noop */ }
       // 이동 구간
+      var legExtra = '';
+      if (ev && s.leg.baseMin != null) {
+        var dmin = s.leg.min - s.leg.baseMin, dcost = s.leg.cost - s.leg.baseCost, lparts = [];
+        if (dmin) lparts.push((dmin > 0 ? '+' : '−') + Math.abs(dmin) + '분');
+        if (dcost) lparts.push((dcost > 0 ? '+' : '−') + fmtWon(Math.abs(dcost)));
+        if (lparts.length) legExtra = '<em class="leg-extra">' + esc(lparts.join(' · ')) + '</em>';
+      }
       html += '<li class="leg" data-mode="' + s.leg.mode + '">' +
         '<span class="leg-line" aria-hidden="true"></span>' +
-        '<span class="leg-info">' + MODE_ICON[s.leg.mode] + '<span>' + (i === 0 ? '권역 중심에서 ' : (s.slot.day !== course.stops[i - 1].slot.day ? '숙소에서 ' : '')) + esc(legText(s.leg)) + '</span></span>' +
+        '<span class="leg-info">' + MODE_ICON[s.leg.mode] + '<span>' + (i === 0 ? '권역 중심에서 ' : (s.slot.day !== stops[i - 1].slot.day ? '숙소에서 ' : '')) + esc(legText(s.leg)) + '</span>' + legExtra + '</span>' +
       '</li>';
       var p = s.place, gr = p.gr;
       var open = openSwap === s.slot.key;
-      html += '<li class="stop' + (s.cond.hard.length ? ' has-hard' : '') + (open ? ' is-open' : '') + '" data-slot="' + s.slot.key + '" data-place="' + p.id + '">' +
-        '<div class="stop-time"><b>' + s.arriveText + '</b><span>– ' + s.departText + '</span><em>' + s.slot.dur + '분</em></div>' +
+      var domino = '';
+      if (s.delay > 0) domino = '<i class="domino">원래 ' + hhmm(s.baseArrive) + '</i><span class="delay-badge">+' + s.delay + '분</span>';
+      html += '<li class="stop' + (s.cond.hard.length ? ' has-hard' : '') + (s.exposed ? ' is-exposed' : '') + (open ? ' is-open' : '') + '" data-slot="' + s.slot.key + '" data-place="' + p.id + '" data-broken="' + (s.broken ? '1' : '0') + '" data-exposed="' + (s.exposed ? '1' : '0') + '" data-delay="' + (s.delay || 0) + '">' +
+        '<div class="stop-time"><b>' + s.arriveText + '</b><span>– ' + s.departText + '</span><em>' + (s.dur || s.slot.dur) + '분</em>' + domino + '</div>' +
         '<div class="stop-body">' +
           '<div class="stop-head">' +
             '<span class="stop-kind kind-' + p.type + '">' + esc(s.slot.label) + '</span>' +
             '<span class="rank-chip"><a href="' + gr.url + '" target="_blank" rel="noopener">GenRank ' + esc(gr.catLabel) + ' <b>' + gr.rank + '위</b></a>' + deltaChip(gr.prev, gr.rank) + '</span>' +
           '</div>' +
+          stopChaosPills(s) +
           '<h3 class="stop-name">' + esc(p.name) + '</h3>' +
           '<p class="stop-meta"><span>' + esc(p.address) + '</span><span>' + esc(hoursLine(p)) + '</span><span>' + fmtWon(s.price) + ' <small>' + esc(p.priceUnit) + '</small></span></p>' +
           (p.note ? '<p class="stop-note">' + esc(p.note) + '</p>' : '') +
@@ -387,11 +605,14 @@
         '</div>' +
       '</li>';
     }
+    if (ev) {
+      html += '<li class="timeline-legend" aria-hidden="true"><span><i class="dot dot-ink"></i>정상</span><span><i class="dot dot-red"></i>💥 파탄(영업조건 충돌)</span><span><i class="dot dot-rain"></i>🌧️ 우천 야외 노출</span><span><i class="badge-sample">+55분</i>도미노 지연</span></li>';
+    }
     return html;
   }
 
-  function summarize(course) {
-    var t = course.total;
+  function summarize(course, ev) {
+    var t = (ev && ev.total) ? ev.total : course.total;
     var modes = [];
     if (t.walkLegs) modes.push('도보 ' + t.walkLegs);
     if (t.transitLegs) modes.push('대중교통 ' + t.transitLegs);
@@ -406,8 +627,8 @@
     };
   }
 
-  function renderSummary(course) {
-    var s = summarize(course);
+  function renderSummary(course, ev) {
+    var s = summarize(course, ev);
     var area = AR[course.areaId];
     return '<div class="sum-head"><span class="sum-title">' + esc(area.name) + ' · ' + (course.days === 2 ? '1박 2일' : '당일치기') + ' · ' + course.party + '인</span>' +
       '<span class="sum-crit">기준 <b>' + esc(CRIT_LABEL[course.criterion]) + '</b>' + (Object.keys(state.overrides).length ? ' · 직접 교체 ' + Object.keys(state.overrides).length + '곳' : '') + '</span></div>' +
@@ -420,13 +641,93 @@
       '</dl>';
   }
 
+  // ─────────────────────────── 돌발 변수 도크·생존율 카드 (v9.4) ───────────────────────────
+  function chaosOn() { return CHAOS_KEYS.some(function (k) { return !!chaos[k]; }); }
+  function chaosLabels() {
+    return CHAOS_KEYS.filter(function (k) { return chaos[k]; }).map(function (k) { return CHAOS_META[k].emoji + ' ' + CHAOS_META[k].label; });
+  }
+  function renderChaosDock(course, ev, naiveEv) {
+    var area = AR[course.areaId];
+    var cs = chaosToStr(chaos);
+    var chips = CHAOS_KEYS.map(function (k) {
+      var m = CHAOS_META[k], on = !!chaos[k];
+      return '<button type="button" class="chip chaos-chip' + (on ? ' is-on' : '') + '" data-act="chaos" data-chaos="' + k + '" aria-pressed="' + on + '">' +
+        '<span class="chaos-emoji" aria-hidden="true">' + m.emoji + '</span>' +
+        '<span class="chaos-chip-txt"><b>' + esc(m.label) + '</b><small>' + esc(m.desc) + '</small></span></button>';
+    }).join('');
+    var presets = CHAOS_PRESETS.map(function (p) {
+      var on = chaosToStr(p.chaos.reduce(function (o, k) { o[k] = true; return o; }, {})) === cs;
+      return '<button type="button" class="chip chaos-preset' + (on ? ' is-on' : '') + '" data-act="chaos_preset" data-preset="' + p.key + '" aria-pressed="' + on + '"><span aria-hidden="true">' + p.emoji + '</span> ' + esc(p.label) + '</button>';
+    }).join('');
+    var t = ev.total;
+    return '<div class="chaos-top">' +
+        '<div class="chaos-intro">' +
+          '<p class="chaos-kicker">돌발 변수 스트레스 테스트</p>' +
+          '<h2 class="chaos-title" id="chaos-title">AI 코스를 일부러 망가뜨려 보세요</h2>' +
+          '<p class="chaos-sub">칩을 누르면 <b>' + esc(area.name) + ' · ' + (course.days === 2 ? '1박 2일' : '당일치기') + ' · ' + esc(CRIT_LABEL[course.criterion]) + '</b> 코스가 즉시 다시 계산됩니다. 여러 개를 동시에 켤 수 있습니다.</p>' +
+        '</div>' +
+        '<div class="chaos-live" aria-live="polite">' +
+          '<div class="chaos-live-row"><span class="chaos-live-lab">AI 1위 그대로</span><b class="chaos-live-num is-low">' + naiveEv.total.survival + '%</b>' +
+          '<span class="chaos-live-sep" aria-hidden="true">→</span><span class="chaos-live-lab">검증 코스</span><b class="chaos-live-num' + (t.survival < 50 ? ' is-low' : ' is-ok') + '">' + t.survival + '%</b></div>' +
+          '<p class="chaos-live-stats">붕괴 <b>' + t.broken + '건</b> · 지연 <b>+' + t.delay + '분</b> · 추가비 <b>+' + fmtWon(t.extraCost) + '</b> · 야외 노출 <b>' + t.exposed + '곳</b></p>' +
+          '<p class="chaos-live-cta"><a href="#survival-card">↓ 도미노 타임라인 보기</a> · <a href="#durability">10개 코스 내구성 랭킹</a></p>' +
+        '</div>' +
+      '</div>' +
+      '<div class="chaos-chips" role="group" aria-label="돌발 변수 선택">' + chips +
+        '<button type="button" class="chip chaos-reset" data-act="chaos_reset">초기화</button></div>' +
+      '<div class="chaos-presets" role="group" aria-label="원클릭 프리셋"><span class="chaos-label">원클릭 프리셋</span>' + presets + '</div>';
+  }
+
+  function renderSurvival(course, ev, naiveEv, plan) {
+    var t = ev.total, nt = naiveEv.total, area = AR[course.areaId];
+    var labels = chaosLabels();
+    var scenario = labels.length ? labels.join(' + ') : '돌발 변수 없음 · 평온한 날';
+    var applied = planBApplied && planBApplied.chaosStr === chaosToStr(chaos) && planBApplied.area === course.areaId && planBApplied.days === course.days;
+    var planSurv = plan.eval.total.survival;
+    var delta = planSurv - t.survival;
+    var replacedHtml = '';
+    if (applied) {
+      replacedHtml = '<ul class="surv-replaced">' + planBApplied.replaced.map(function (r) {
+        return '<li><span>' + esc(r.label) + '</span> ' + esc(r.fromName) + ' → <b>' + esc(r.toName) + '</b></li>';
+      }).join('') + '</ul>';
+    }
+    var rescue = '';
+    if (applied) {
+      rescue = '<div class="surv-rescue is-applied">' +
+        '<p class="surv-rescue-line">플랜B 적용 완료 — <b>전 ' + planBApplied.before + '% → 후 ' + planBApplied.after + '%</b> <span class="surv-delta">+' + (planBApplied.after - planBApplied.before) + '%p</span></p>' +
+        replacedHtml +
+        '<button type="button" class="btn btn-text" data-act="undo_planb">플랜B 되돌리기</button></div>';
+    } else if (plan.replaced.length) {
+      rescue = '<div class="surv-rescue">' +
+        '<p class="surv-rescue-line">플랜B 자동 적용 시 <b>' + planSurv + '%</b> <span class="surv-delta">+' + delta + '%p</span> · 교체 ' + plan.replaced.length + '곳</p>' +
+        '<button type="button" class="btn btn-primary btn-planb" data-act="plan_b">플랜B 자동 적용 — ' + plan.replaced.length + '곳 교체해 ' + planSurv + '%로 살리기</button></div>';
+    } else {
+      rescue = '<div class="surv-rescue is-clear"><p class="surv-rescue-line">플랜B 불필요 — 지금 무너진 정류장이 없습니다.</p></div>';
+    }
+    return '<div class="surv-head">' +
+        '<div class="surv-head-l"><h2 class="panel-title" id="surv-title">코스 생존율</h2>' +
+        '<p class="surv-scenario">' + esc(scenario) + '</p></div>' +
+        '<p class="surv-stats">붕괴 <b>' + t.broken + '건</b> · 지연 <b>+' + t.delay + '분</b> · 추가비 <b>+' + fmtWon(t.extraCost) + '</b> · 야외 노출 <b>' + t.exposed + '곳</b></p>' +
+      '</div>' +
+      '<div class="surv-bars">' +
+        '<div class="surv-row surv-row-naive"><div class="surv-name"><b>AI 1위 그대로</b><span>영업시간 무시 · GenRank 백분위 1위</span></div>' +
+          '<div class="surv-meter" role="img" aria-label="AI 1위 그대로 생존율 ' + nt.survival + '%"><span class="surv-fill" style="width:' + nt.survival + '%"></span></div>' +
+          '<div class="surv-num"><b>' + nt.survival + '%</b><small>충돌 ' + nt.hard + '건 · 노출 ' + nt.exposed + '곳</small></div></div>' +
+        '<div class="surv-row surv-row-verified"><div class="surv-name"><b>검증 코스 (지금)</b><span>' + esc(CRIT_LABEL[course.criterion]) + ' · ' + esc(area.short) + ' ' + (course.days === 2 ? '1박 2일' : '당일치기') + '</span></div>' +
+          '<div class="surv-meter" role="img" aria-label="검증 코스 생존율 ' + t.survival + '%"><span class="surv-fill" style="width:' + t.survival + '%"></span></div>' +
+          '<div class="surv-num"><b>' + t.survival + '%</b><small>충돌 ' + t.hard + '건 · 노출 ' + t.exposed + '곳</small></div></div>' +
+      '</div>' + rescue +
+      '<p class="surv-formula"><b>생존율 산식</b> — 기본 100점에서 영업조건 충돌 −30점/건 · 우천 야외 노출 −20점/곳 · 예산 초과 −15점 · 총 이동 180분 이상 −10점 · 피크타임 위험 −5점/곳(최대 6곳). 예산 초과 = 1인 예상 지출 + 1인 교통비 &gt; 1인 예산. ‘AI 1위 그대로’ 기준선은 영업시간을 무시하고 GenRank 백분위 1위만 고른 코스입니다.</p>';
+  }
+
   // ─────────────────────────── 지도 SVG ───────────────────────────
-  function renderMap(course) {
+  function renderMap(course, ev) {
     var W = 400, H = 300, PAD = 34;
+    var stops = (ev && ev.stops) ? ev.stops : course.stops;
     var area = AR[course.areaId], c = area.center;
     var cosLat = Math.cos(rad(c.lat));
     function proj(lat, lng) { return { x: (lng - c.lng) * cosLat, y: -(lat - c.lat) }; }
-    var pts = course.stops.map(function (s) { return { s: s, p: proj(s.place.lat, s.place.lng) }; });
+    var pts = stops.map(function (s) { return { s: s, p: proj(s.place.lat, s.place.lng) }; });
     var inside = pts.filter(function (q) { return !q.s.outOfArea; });
     var xs = [0], ys = [0];
     inside.forEach(function (q) { xs.push(q.p.x); ys.push(q.p.y); });
@@ -485,8 +786,8 @@
       }
       q.dx = best[0]; q.dy = best[1];
       placed.push(best);
-      var n = i + 1, hard = q.s.cond.hard.length > 0;
-      svg += '<g class="map-pin' + (hard ? ' pin-hard' : '') + '" data-slot="' + q.s.slot.key + '">' +
+      var n = i + 1, hard = q.s.cond.hard.length > 0, exposed = !!q.s.exposed;
+      svg += '<g class="map-pin' + (hard ? ' pin-hard' : '') + (exposed ? ' pin-rain' : '') + '" data-slot="' + q.s.slot.key + '" data-state="' + (hard ? 'broken' : exposed ? 'rain' : 'ok') + '">' +
         '<circle cx="' + best[0].toFixed(1) + '" cy="' + best[1].toFixed(1) + '" r="11"/>' +
         '<text x="' + best[0].toFixed(1) + '" y="' + (best[1] + 4).toFixed(1) + '" text-anchor="middle">' + n + '</text></g>';
     });
@@ -505,8 +806,8 @@
     });
     svg += '</svg>';
 
-    var legend = course.stops.map(function (s, i) {
-      return '<li><span class="lg-num">' + (i + 1) + '</span><span class="lg-name">' + esc(s.place.name) + '</span><span class="lg-type">' + esc(TYPE_LABEL[s.place.type]) + '</span></li>';
+    var legend = stops.map(function (s, i) {
+      return '<li' + (s.cond.hard.length ? ' class="lg-broken"' : (s.exposed ? ' class="lg-exposed"' : '')) + '><span class="lg-num">' + (i + 1) + '</span><span class="lg-name">' + esc(s.place.name) + '</span><span class="lg-type">' + esc(TYPE_LABEL[s.place.type]) + '</span></li>';
     }).join('');
     return '<figure class="map-fig">' +
       '<div class="map-head"><h2 class="panel-title">동선 지도</h2><span class="map-sub">' + esc(area.name) + ' · ' + (course.days === 2 ? '1박 2일' : '당일치기') + '</span></div>' +
@@ -790,28 +1091,42 @@
     }
     course = c;
     lastCourse = course;
+    var ids = course.stops.map(function (s) { return s.place.id; });
+    var ev = evaluateChaos(state.area, state.days, state.party, state.budget, state.criterion, ids, chaos);
+    var naiveC = naiveAi(state.area, state.days, state.party, state.budget);
+    var nids = naiveC.stops.map(function (s) { return s.place.id; });
+    var naiveEv = evaluateChaos(state.area, state.days, state.party, state.budget, 'naive', nids, chaos);
+    var plan = planB(state.area, state.days, state.party, state.budget, state.criterion, ids, chaos);
+    lastEval = ev; lastNaiveEv = naiveEv; lastPlan = plan;
+    if (planBApplied && (planBApplied.chaosStr !== chaosToStr(chaos) || planBApplied.area !== state.area || planBApplied.days !== state.days)) planBApplied = null;
     var controls = document.getElementById('ctl-root');
     if (controls) controls.innerHTML = renderControls();
+    var cd = document.getElementById('chaos-dock');
+    if (cd) cd.innerHTML = renderChaosDock(course, ev, naiveEv);
+    var surv = document.getElementById('survival-card');
+    if (surv) surv.innerHTML = renderSurvival(course, ev, naiveEv, plan);
     var sum = document.getElementById('summary');
-    if (sum) sum.innerHTML = renderSummary(course);
+    if (sum) sum.innerHTML = renderSummary(course, ev);
     var tl = document.getElementById('timeline');
-    if (tl) tl.innerHTML = renderTimeline(course);
+    if (tl) tl.innerHTML = renderTimeline(course, ev);
     var mp = document.getElementById('map');
-    if (mp) mp.innerHTML = renderMap(course);
+    if (mp) mp.innerHTML = renderMap(course, ev);
     var fd = document.getElementById('findings');
     if (fd) fd.innerHTML = renderFindings(course);
     var sv = document.getElementById('saved');
     if (sv) sv.innerHTML = renderSaved();
     var mb = document.getElementById('mobile-bar');
     if (mb) {
-      var s = summarize(course);
-      mb.innerHTML = '<span class="mb-txt"><b>' + s.km + ' · ' + s.min + '</b> · 1인 ' + s.perPerson + ' · 충돌 ' + s.hard + '</span>' +
+      var s = summarize(course, ev);
+      mb.innerHTML = '<span class="mb-txt"><b>' + s.km + ' · ' + s.min + '</b> · 1인 ' + s.perPerson + ' · 생존율 ' + ev.total.survival + '%</span>' +
         '<button type="button" class="btn btn-mini" data-act="save">' + ICON.save + '저장</button>' +
         '<button type="button" class="btn btn-mini" data-act="ics">' + ICON.cal +'.ics</button>';
     }
     document.body.setAttribute('data-area', state.area);
     document.body.setAttribute('data-days', state.days);
     document.body.setAttribute('data-criterion', state.criterion);
+    document.body.setAttribute('data-chaos', chaosToStr(chaos));
+    document.body.setAttribute('data-survival', String(ev.total.survival));
   }
 
   // ─────────────────────────── 액션 ───────────────────────────
@@ -822,11 +1137,9 @@
     if (!opts.keepOverrides && (patch.area !== undefined || patch.days !== undefined || patch.criterion !== undefined)) {
       if (prev.area !== state.area || prev.days !== state.days || prev.criterion !== state.criterion) state.overrides = {};
     }
+    if (!opts.keepPlanB) planBApplied = null;
     openSwap = null;
-    if (history.replaceState) {
-      var u = location.pathname + '?c=' + encodeState(state);
-      history.replaceState(null, '', u);
-    }
+    syncUrl();
     writeLast(state);
     render();
     var top = document.getElementById('planner');
@@ -857,32 +1170,45 @@
     var h = Math.floor(minutes / 60), mi = minutes % 60;
     return d.getUTCFullYear() + pad2(d.getUTCMonth() + 1) + pad2(d.getUTCDate()) + 'T' + pad2(h) + pad2(mi) + '00';
   }
-  function buildIcs(course) {
+  function buildIcs(course, ev, opts) {
+    opts = opts || {};
     var area = AR[course.areaId];
+    var src = opts.planB && opts.planEval ? opts.planEval : (ev || course);
+    var stops = src.stops;
+    var ch = opts.chaos || chaos;
+    var chLabels = CHAOS_KEYS.filter(function (k) { return ch && ch[k]; }).map(function (k) { return CHAOS_META[k].label; });
     var stamp = (function () { var n = new Date(Date.now() + 9 * 3600 * 1000); return n.getUTCFullYear() + pad2(n.getUTCMonth() + 1) + pad2(n.getUTCDate()) + 'T' + pad2(n.getUTCHours()) + pad2(n.getUTCMinutes()) + pad2(n.getUTCSeconds()) + 'Z'; })();
-    var lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//꽃한소담//AI 주말 코스 동선 검증기 v9//KO', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:' + icsEscape('주말 코스 · ' + area.name), 'X-WR-TIMEZONE:Asia/Seoul',
+    var planBySlot = {};
+    if (opts.planResult) opts.planResult.replaced.forEach(function (r) { planBySlot[r.slot] = r; });
+    var lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//꽃한소담//AI 코스 파탄 시뮬레이터 v9.4//KO', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:' + icsEscape((opts.planB ? '플랜B 보험 · ' : '주말 코스 · ') + area.name + (chLabels.length ? ' · ' + chLabels.join('+') : '')), 'X-WR-TIMEZONE:Asia/Seoul',
       'BEGIN:VTIMEZONE', 'TZID:Asia/Seoul', 'BEGIN:STANDARD', 'DTSTART:19700101T000000', 'TZOFFSETFROM:+0900', 'TZOFFSETTO:+0900', 'TZNAME:KST', 'END:STANDARD', 'END:VTIMEZONE'];
-    course.stops.forEach(function (s, i) {
+    stops.forEach(function (s, i) {
       var p = s.place, dayOffset = s.slot.day === 2 ? 1 : 0;
       var dtStart = icsDate(dayOffset, s.arrive), dtEnd = icsDate(dayOffset, s.depart);
+      var rp = planBySlot[s.slot.key];
       var desc = [
-        s.slot.label + ' · ' + p.name,
+        (opts.planB ? '[플랜B 보험] ' : '') + s.slot.label + ' · ' + p.name,
         'GenRank ' + p.gr.catLabel + ' ' + p.gr.rank + '위 (' + D.meta.edition_week + ' 에디션, 출처: GenRank.com)',
         '주소: ' + p.address,
         '예상 ' + fmtWon(s.price) + ' / ' + p.priceUnit,
         (p.type === 'stay' ? '체크인 ' + p.stay.checkin + ' · 체크아웃 ' + p.stay.checkout : '영업시간 ' + p.hours.label),
         (i === 0 ? '권역 중심에서 ' : '이전 정류장에서 ') + legText(s.leg),
-        s.cond.hard.length ? ('주의: ' + s.cond.hard.map(function (h) { return h.text; }).join(' / ')) : ''
+        (s.delay > 0 ? '지연 도착: 원래 ' + hhmm(s.baseArrive) + ' → ' + s.arriveText + ' (+' + s.delay + '분)' : ''),
+        (chLabels.length ? '돌발 변수: ' + chLabels.join(' + ') : ''),
+        (s.cond && s.cond.hard.length ? ('파탄: ' + s.cond.hard.map(function (h) { return h.text; }).join(' / ')) : ''),
+        (s.exposed ? '우천 노출: 야외 정류장 — 우천 시 실내 교체 권장' : ''),
+        (rp ? '플랜B 교체: ' + s.slot.label + ' ' + rp.fromName + ' → ' + rp.toName : ''),
+        (opts.planB ? '플랜B 적용 일정입니다. 비·지연·웨이팅이 실제로 생기면 이 일정으로 전환하세요.' : '')
       ].filter(Boolean).join('\n');
       lines.push('BEGIN:VEVENT');
-      lines.push('UID:wcp-' + course.areaId + '-' + course.days + 'd-' + course.criterion + '-' + i + '@genrank-weekend-planner');
+      lines.push('UID:wcp9-' + course.areaId + '-' + course.days + 'd-' + course.criterion + '-' + (opts.planB ? 'planb-' : '') + i + '@genrank-weekend-planner');
       lines.push('DTSTAMP:' + stamp);
       lines.push('DTSTART;TZID=Asia/Seoul:' + dtStart);
       lines.push('DTEND;TZID=Asia/Seoul:' + dtEnd);
-      lines.push('SUMMARY:' + icsEscape(s.slot.label + ' · ' + p.name + ' (GenRank ' + p.gr.rank + '위)'));
+      lines.push('SUMMARY:' + icsEscape((opts.planB ? '[플랜B] ' : '') + s.slot.label + ' · ' + p.name + ' (GenRank ' + p.gr.rank + '위)'));
       lines.push('LOCATION:' + icsEscape(p.address));
       lines.push('DESCRIPTION:' + icsEscape(desc));
-      lines.push('URL:https://leeminkey-ui.github.io/genrank-trust-checker/?c=' + encodeState(state));
+      lines.push('URL:https://leeminkey-ui.github.io/genrank-trust-checker/' + currentQuery());
       lines.push('BEGIN:VALARM', 'TRIGGER:-PT15M', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsEscape(s.slot.label + ' 출발 15분 전'), 'END:VALARM');
       lines.push('END:VEVENT');
     });
@@ -948,13 +1274,15 @@
     var id = 's' + Date.now();
     var d = new Date(Date.now() + 9 * 3600 * 1000);
     var stamp = d.getUTCFullYear() + '.' + pad2(d.getUTCMonth() + 1) + '.' + pad2(d.getUTCDate()) + ' ' + pad2(d.getUTCHours()) + ':' + pad2(d.getUTCMinutes());
-    var item = { id: id, name: autoName(state, c), state: JSON.parse(JSON.stringify(state)), savedAt: stamp, edition: D.meta.edition_week };
+    var item = { id: id, name: autoName(state, c), state: JSON.parse(JSON.stringify(state)), chaos: JSON.parse(JSON.stringify(chaos)), savedAt: stamp, edition: D.meta.edition_week };
     saved.unshift(item);
     if (saved.length > 12) saved = saved.slice(0, 12);
     writeSaved(saved);
     render();
     toast('보관함에 저장했습니다 — ' + item.name);
   }
+
+  // (v9.4) 돌발 변수·플랜B 상태는 state.overrides·chaos 로 표현되므로 보관함에도 그대로 저장된다.
 
   function onClick(ev) {
     var el = ev.target.closest ? ev.target.closest('[data-act]') : null;
@@ -978,19 +1306,65 @@
     else if (act === 'pick') {
       var slot = el.getAttribute('data-slot'), place = el.getAttribute('data-place');
       state.overrides[slot] = place;
-      openSwap = null; swapQuery = '';
-      if (history.replaceState) history.replaceState(null, '', location.pathname + '?c=' + encodeState(state));
+      openSwap = null; swapQuery = ''; planBApplied = null;
+      syncUrl();
       writeLast(state);
       render();
       toast(PL[place].name + '(으)로 교체 — 이동·예산·영업조건을 다시 계산했습니다');
     } else if (act === 'reset_slot') {
       delete state.overrides[el.getAttribute('data-slot')];
-      openSwap = null; swapQuery = '';
-      if (history.replaceState) history.replaceState(null, '', location.pathname + '?c=' + encodeState(state));
+      openSwap = null; swapQuery = ''; planBApplied = null;
+      syncUrl();
       render();
     } else if (act === 'reset_all') {
-      state.overrides = {}; openSwap = null; swapQuery = ''; render();
+      state.overrides = {}; chaos = {}; planBApplied = null; openSwap = null; swapQuery = ''; syncUrl(); render();
       apiRefresh({ live: false });
+    } else if (act === 'chaos') {
+      var ck = el.getAttribute('data-chaos');
+      if (chaos[ck]) delete chaos[ck]; else chaos[ck] = true;
+      planBApplied = null; openSwap = null;
+      syncUrl();
+      render();
+    } else if (act === 'chaos_reset') {
+      chaos = {}; planBApplied = null; openSwap = null;
+      syncUrl();
+      render();
+      toast('돌발 변수를 모두 꺼음 — 평온한 날 기준으로 다시 계산했습니다');
+    } else if (act === 'chaos_preset') {
+      var pk = el.getAttribute('data-preset');
+      var pr = CHAOS_PRESETS.filter(function (x) { return x.key === pk; })[0];
+      if (pr) {
+        chaos = {}; pr.chaos.forEach(function (k) { chaos[k] = true; });
+        planBApplied = null; openSwap = null;
+        syncUrl();
+        render();
+        toast('프리셋 ‘' + pr.label + '’ 적용 — ' + (pr.chaos.length ? CHAOS_KEYS.filter(function (k) { return chaos[k]; }).map(function (k) { return CHAOS_META[k].label; }).join(' + ') : '돌발 변수 0개'));
+      }
+    } else if (act === 'plan_b') {
+      var ids = lastCourse.stops.map(function (s) { return s.place.id; });
+      var plan = planB(state.area, state.days, state.party, state.budget, state.criterion, ids, chaos);
+      if (plan.replaced.length) {
+        var prevOv = JSON.parse(JSON.stringify(state.overrides || {}));
+        var nextOv = JSON.parse(JSON.stringify(prevOv));
+        plan.replaced.forEach(function (r) { nextOv[r.slot] = r.to; });
+        state.overrides = nextOv;
+        planBApplied = { before: lastEval.total.survival, after: plan.eval.total.survival, replaced: plan.replaced,
+          prevOverrides: prevOv, chaosStr: chaosToStr(chaos), area: state.area, days: state.days };
+        syncUrl();
+        writeLast(state);
+        render();
+        toast('플랜B 적용 — 생존율 ' + planBApplied.before + '% → ' + planBApplied.after + '% (' + plan.replaced.length + '곳 교체)');
+      } else {
+        toast('플랜B 불필요 — 무너진 정류장이 없습니다');
+      }
+    } else if (act === 'undo_planb') {
+      if (planBApplied) {
+        state.overrides = JSON.parse(JSON.stringify(planBApplied.prevOverrides || {}));
+        planBApplied = null;
+        syncUrl();
+        render();
+        toast('플랜B를 되돌렸습니다 — 원래 코스로 복귀');
+      }
     } else if (act === 'api_refresh') {
       apiRefresh({ live: true });
     } else if (act === 'clear_filter') {
@@ -1006,19 +1380,25 @@
       toast('다음 측정일(' + nxt + ') 재점검 알림 .ics 를 내려받았습니다');
     } else if (act === 'ics') {
       var blobName = 'weekend-course-' + state.area + '-' + (state.days === 2 ? '2day' : '1day') + '.ics';
-      download(blobName, buildIcs(lastCourse), 'text/calendar;charset=utf-8');
+      download(blobName, buildIcs(lastCourse, lastEval, { planResult: lastPlan }), 'text/calendar;charset=utf-8');
       toast('주말 일정표 .ics 를 내려받았습니다');
+    } else if (act === 'ics_planb') {
+      var pids = lastCourse.stops.map(function (s) { return s.place.id; });
+      var pl = planB(state.area, state.days, state.party, state.budget, state.criterion, pids, chaos);
+      var pbName = 'weekend-planb-insurance-' + state.area + '-' + (state.days === 2 ? '2day' : '1day') + '.ics';
+      download(pbName, buildIcs(lastCourse, pl.eval, { planB: true, planEval: pl.eval, planResult: pl }), 'text/calendar;charset=utf-8');
+      toast(pl.replaced.length ? ('플랜B 보험 .ics — ' + pl.replaced.length + '곳 교체한 대체 일정을 담았습니다') : ('플랜B 보험 .ics — 지금 코스가 최선이라 그대로 담았습니다'));
     } else if (act === 'save') saveCourse();
     else if (act === 'open_saved') {
       var it = readSaved().filter(function (x) { return x.id === el.getAttribute('data-id'); })[0];
-      if (it) { state = JSON.parse(JSON.stringify(it.state)); openSwap = null; if (history.replaceState) history.replaceState(null, '', location.pathname + '?c=' + encodeState(state)); render(); toast('보관함 코스를 열었습니다'); }
+      if (it) { state = JSON.parse(JSON.stringify(it.state)); if (!state.overrides) state.overrides = {}; chaos = it.chaos ? JSON.parse(JSON.stringify(it.chaos)) : {}; openSwap = null; planBApplied = null; syncUrl(); render(); toast('보관함 코스를 열었습니다'); }
     } else if (act === 'del_saved') {
       writeSaved(readSaved().filter(function (x) { return x.id !== el.getAttribute('data-id'); }));
       render();
       toast('보관함에서 삭제했습니다');
     } else if (act === 'restore_last') {
       var last = readLast();
-      if (last && last.state) { state = JSON.parse(JSON.stringify(last.state)); openSwap = null; render(); }
+      if (last && last.state) { state = JSON.parse(JSON.stringify(last.state)); if (!state.overrides) state.overrides = {}; openSwap = null; planBApplied = null; syncUrl(); render(); }
     }
   }
 
@@ -1207,12 +1587,15 @@
 
   // ─────────────────────────── 초기화 ───────────────────────────
   var course = null;
+  var lastEval = null, lastNaiveEv = null, lastPlan = null;
   function init() {
     var m = /[?&]c=([^&#]+)/.exec(location.search);
     if (m) {
       var st = decodeState(decodeURIComponent(m[1]));
       if (st) state = st;
     }
+    var cm = /[?&]chaos=([^&#]*)/.exec(location.search);
+    if (cm) chaos = chaosFromStr(decodeURIComponent(cm[1]));
     var sim = /[?&]sim=(slow|error|empty|ok)/.exec(location.search);
     if (sim) apiState.sim = sim[1];
     document.addEventListener('click', onClick);
@@ -1228,6 +1611,10 @@
   window.WCP = {
     CFG: CFG, SLOTS: SLOTS, build: build, evaluate: evaluate, naiveAi: naiveAi, findings: findings,
     encodeState: encodeState, decodeState: decodeState, buildIcs: buildIcs, buildRecheckIcs: buildRecheckIcs, leg: leg, summarize: summarize,
+    CHAOS_KEYS: CHAOS_KEYS, CHAOS_META: CHAOS_META, CHAOS_PRESETS: CHAOS_PRESETS,
+    evaluateChaos: evaluateChaos, planB: planB, worstDayRanking: worstDayRanking, survivalScore: survivalScore,
+    chaosToStr: chaosToStr, chaosFromStr: chaosFromStr,
+    getChaos: function () { return JSON.parse(JSON.stringify(chaos)); },
     getState: function () { return JSON.parse(JSON.stringify(state)); },
     api: { base: GENRANK_API_BASE, docs: GENRANK_API_DOCS, refresh: apiRefresh, live: tryLiveApiCall,
            state: function () { return JSON.parse(JSON.stringify({ busy: apiState.busy, sim: apiState.sim, liveOk: apiState.liveOk, liveNote: apiState.liveNote, last: apiState.last })); } }

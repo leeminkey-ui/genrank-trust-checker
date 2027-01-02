@@ -62,10 +62,17 @@ def main():
     ok(len(courses) == 5, f"course/ 권역 페이지 {len(courses)}개")
     sm = (ROOT / "sitemap.xml").read_text(encoding="utf-8")
     ok(sm.count("<url>") == 1 + len(cats) + len(ents) + len(courses) + 1, f"sitemap URL {sm.count('<url>')}개 = 페이지 수와 일치")
-    # 이모지 0
+    # 이모지 — v9.4 파탄 시뮬레이터 UI에서 계획서에 지정된 허용 목록 외 0
     emoji = re.compile("[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\uFE0F\u200D\u2300-\u23FF]")
+    ALLOWED_EMOJI = ["⚡", "🌧️", "⏰", "🚇", "🍜", "💸", "☔", "😴", "✨", "💥"]
+
+    def strip_allowed(s):
+        for e in ALLOWED_EMOJI:
+            s = s.replace(e, "")
+        return s
+
     src = (ROOT / "app.js").read_text(encoding="utf-8") + (ROOT / "styles.css").read_text(encoding="utf-8") + idx
-    ok(not emoji.search(src), "app.js·styles.css·index.html 이모지 0")
+    ok(not emoji.search(strip_allowed(src)), "app.js·styles.css·index.html 허용 목록 외 이모지 0 (⚡🌧️⏰🚇🍜💸☔😴✨💥만 사용)")
     # GenRank.com API v2 연동·주간 자동 갱신·상태 안내 (v9.1 보완)
     appjs = (ROOT / "app.js").read_text(encoding="utf-8")
     ok("https://www.genrank.com/api/v2" in appjs and "/runs?language=ko" in appjs,
@@ -199,6 +206,53 @@ def main():
     ok(all(x in appjs for x in ("recheck_ics", "buildRecheckIcs", "RRULE:FREQ=WEEKLY;COUNT=8", "shelfAlertHtml", "movementInfo")),
        "app.js — 보관함·주간 변동 알림 렌더 + 다음 측정일 재점검 .ics(RRULE 주간 반복)")
     ok("catLinksOf" in appjs and "find-link-cat" in appjs, "app.js — 발견 카드 분야(/c/) 원문 링크 렌더")
+
+    # ── v9.4 AI 코스 파탄 시뮬레이터 ───────────────────────────────────────────
+    ok('id="chaos-dock"' in idx and 'id="survival-card"' in idx and 'id="durability"' in idx,
+       "index.html — 돌발 변수 도크(#chaos-dock) · 코스 생존율 카드(#survival-card) · 내구성 랭킹(#durability) 프리렌더")
+    ok(idx.count('data-act="chaos"') == 5 and all(k in idx for k in ('data-chaos="rain"', 'data-chaos="late60"', 'data-chaos="transit15"', 'data-chaos="wait40"', 'data-chaos="taxi2x"')),
+       "index.html — 돌발 변수 토글 칩 5종(비·늦잠·지하철·웨이팅·택시)")
+    ok(idx.count('data-act="chaos_preset"') == 3 and 'data-act="chaos_reset"' in idx and '내 코스 파탄 테스트하기' in idx,
+       "index.html — 원클릭 프리셋 3종 · 초기화 버튼 · 히어로 주 CTA ‘⚡ 내 코스 파탄 테스트하기’")
+    ok('코스 생존율' in idx and '생존율 산식' in idx and '플랜B 자동 적용' in idx and '플랜B 보험 .ics' in idx,
+       "index.html — 코스 생존율 게이지 · 산식 공개 · 플랜B 자동 적용 · 플랜B 보험 .ics 버튼")
+    ok('id="chaos-insights"' in (ROOT / "insights" / "index.html").read_text(encoding="utf-8"),
+       "insights/index.html — 돌발 변수·생존율·플랜B 산식 공개 섹션")
+    ok(all(k in appjs for k in ('function evaluateChaos', 'function planB', 'function survivalScore', 'data-act="chaos"', 'plan_b', 'chaos=')),
+       "app.js — evaluateChaos·planB·survivalScore·chaos URL(?chaos=) 동기화 코드")
+    ok('chaos=' in (ROOT / "scripts" / "build_v9.py").read_text(encoding="utf-8") and 'def evaluate_chaos' in (ROOT / "scripts" / "course_core.py").read_text(encoding="utf-8"),
+       "course_core.py·build_v9.py — 같은 산식의 Python 미러(evaluate_chaos·plan_b·worst_day_ranking)")
+    # 실데이터 재계산 일치: 정적 생존율·내구성 랭킹
+    M2 = cc.Model(cd)
+    ai0 = M2.build("seongsu", 1, 2, 100000, "ai", {})
+    ids0 = [s["place"]["id"] for s in ai0["stops"]]
+    ev0 = cc.evaluate_chaos(M2, "seongsu", 1, 2, 100000, "ai", ids0, {})
+    ch_rain = {"rain": True}
+    ev_rain = cc.evaluate_chaos(M2, "seongsu", 1, 2, 100000, "ai", ids0, ch_rain)
+    pl_rain = cc.plan_b(M2, "seongsu", 1, 2, 100000, "ai", ids0, ch_rain)
+    rank = cc.worst_day_ranking(M2)
+    naive0 = M2.naive_ai("seongsu", 1, 2, 100000)
+    nev0 = cc.evaluate_chaos(M2, "seongsu", 1, 2, 100000, "naive", [s["place"]["id"] for s in naive0["stops"]], {})
+    ok(f'width:{ev0["total"]["survival"]}%' in idx and f'width:{nev0["total"]["survival"]}%' in idx
+       and f'aria-label="검증 코스 생존율 {ev0["total"]["survival"]}%"' in idx and f'aria-label="AI 1위 그대로 생존율 {nev0["total"]["survival"]}%"' in idx,
+       f'index.html — 생존율 게이지 = 실데이터 재계산과 일치 (AI 1위 그대로 {nev0["total"]["survival"]}% · 검증 코스 {ev0["total"]["survival"]}% · 비 {ev_rain["total"]["survival"]}% · 플랜B {pl_rain["eval"]["total"]["survival"]}%)')
+    # 연남 늦잠+웨이팅 실측
+    yn = M2.build("yeonnam", 1, 2, 100000, "ai", {})
+    ch_slp = {"late60": True, "wait40": True}
+    ev_slp = cc.evaluate_chaos(M2, "yeonnam", 1, 2, 100000, "ai", [s["place"]["id"] for s in yn["stops"]], ch_slp)
+    pl_slp = cc.plan_b(M2, "yeonnam", 1, 2, 100000, "ai", [s["place"]["id"] for s in yn["stops"]], ch_slp)
+    ok(str(ev_slp["total"]["survival"]) in idx and str(pl_slp["eval"]["total"]["survival"]) in idx,
+       f'index.html — 히어로 실측 수치(연남 늦잠+웨이팅 {ev_slp["total"]["survival"]}% → 플랜B {pl_slp["eval"]["total"]["survival"]}%)')
+    ok(f'data-fragile="{rank[0]["area"]} {rank[0]["label"]}"' in idx and f'data-strong="{rank[-1]["area"]} {rank[-1]["label"]}"' in idx
+       and len(re.findall(r'<tr><td class="dur-rank">', idx)) == 10,
+       f'index.html — 최악의 날 내구성 랭킹 10개 코스 재계산 일치(최악 {rank[0]["area"]} {rank[0]["label"]} {rank[0]["survival"]}% · 1위 {rank[-1]["area"]} {rank[-1]["label"]} {rank[-1]["survival"]}%)')
+    ok(rep.get("version") == "v9.4" and "v9.4" in idx and "v9.4" in (ROOT / "index.html").read_text(encoding="utf-8"),
+       "버전 표기 v9.4 (footer·weekly_report)")
+    ok(all(f"파탄 시뮬레이션" in (ROOT / "course" / a["id"] / "index.html").read_text(encoding="utf-8") for a in cd["areas"]),
+       "course/* 5개 권역 페이지 — 파탄 시뮬레이션 요약 섹션")
+    css2 = (ROOT / "styles.css").read_text(encoding="utf-8")
+    ok(all(x in css2 for x in (".chaos-dock", ".chaos-chip", ".survival", ".surv-meter", ".chaos-pill", ".dur-table", ".pin-rain", ".delay-badge")),
+       "styles.css — v9.4 파탄 도크·생존율·도미노 배지·핀·랭킹 스타일")
     css = (ROOT / "styles.css").read_text(encoding="utf-8")
     ok("@media (max-width: 768px)" in css and "@media (max-width: 480px)" in css and ".weekly-report" in css and ".shelf-alert" in css,
        "styles.css — 반응형 @media 768px·480px + 주간 리포트·보관함 알림 스타일")

@@ -27,8 +27,8 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import course_core as cc  # noqa: E402
 
 BASE_URL = "https://leeminkey-ui.github.io/genrank-trust-checker/"
-SITE_NAME = "AI 주말 코스 동선 검증기"
-FULL_NAME = "AI 주말 코스 플래너 — AI 추천 카페·맛집·숙소 동선·예산 검증기"
+SITE_NAME = "AI 코스 파탄 시뮬레이터"
+FULL_NAME = "AI 코스 파탄 시뮬레이터 — 비·늦잠·지연에도 버티는 주말 코스 검증기"
 TEAM = "꽃한소담"
 OG_IMAGE = BASE_URL + "og-image.png"
 KST = timezone(timedelta(hours=9))
@@ -53,6 +53,17 @@ CRIT_LABEL = {"ai": "AI 최다 추천", "route": "동선 최단", "value": "가�
 MODE_LABEL = {"walk": "도보", "transit": "대중교통", "taxi": "택시"}
 BUDGETS = [50000, 100000, 200000, 300000]
 
+# v9.4 돌발 변수 스트레스 테스트 — app.js 와 같은 문구
+CHAOS_EMOJI = {"rain": "🌧️", "late60": "⏰", "transit15": "🚇", "wait40": "🍜", "taxi2x": "💸"}
+CHAOS_DESC = {
+    "rain": "야외 정류장 노출 · 도보 ×1.25 · 실내 대체 후보",
+    "late60": "1일차 출발 +60분, 뒤 정류장 도미노",
+    "transit15": "대중교통 구간마다 +15분",
+    "wait40": "맛집 체류 +40분, 다음 정류장 연쇄 밀림",
+    "taxi2x": "택시 구간 요금 ×2.0 → 예산 판정",
+}
+CHAOS_PRESET_EMOJI = {"monsoon": "☔", "sleepy": "😴", "calm": "✨"}
+
 IC = {
     "route": '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/><path d="M18 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/><path d="M6 14.5V9a3 3 0 0 1 3-3h2M18 9.5V15a3 3 0 0 1-3 3h-2"/></svg>',
     "warn": '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 15.5H3L12 4z"/><path d="M12 10v4.5"/><circle cx="12" cy="17.2" r="0.7"/></svg>',
@@ -69,8 +80,14 @@ MODE_ICON = {
 }
 
 FAQ = [
-    ("AI 주말 코스 동선 검증기는 무엇인가요?",
-     "GenRank.com의 AI 추천 순위와 실제 권역별 지점 좌표·영업정보를 엮어, 주말 코스의 타임라인·이동 시간·예상 지출·영업 조건 충돌을 계산해 주는 무료 웹 도구입니다. 사용자는 로그인·설치·API 키 없이 바로 쓰고, 순위 데이터는 서버(GitHub Actions 주간 작업)가 GenRank.com API v2로 매주 다시 읽어 갱신합니다."),
+    ("AI 코스 파탄 시뮬레이터는 무엇인가요?",
+     "GenRank.com의 AI 추천 순위와 실제 권역별 지점 좌표·영업시간을 엮어 만든 주말 코스를, 비·늦잠·지하철 지연·웨이팅·택시 할증 같은 돌발 변수로 일부러 망가뜨려 보는 스트레스 테스터입니다. 버튼을 누르면 도미노처럼 밀린 도착 시각과 문 닫는 정류장(파탄)이 타임라인·지도에 바로 표시되고, 코스 생존율 %와 플랜B 대체 일정(.ics)을 함께 계산합니다. 로그인·설치·API 키 없이 무료로 쓰며, 순위 데이터는 서버(GitHub Actions 주간 작업)가 GenRank.com API v2로 매주 다시 읽어 갱신합니다."),
+    ("코스 생존율은 어떻게 계산하나요?",
+     "기본 100점에서 영업조건 충돌(오픈 전·마감 초과·브레이크타임·체크인 전) 1건당 30점, 우천 야외 노출 1곳당 20점, 예산 초과(1인 예상 지출+교통비 > 1인 예산) 15점, 총 이동 180분 이상 10점, 피크타임 위험 1곳당 5점(최대 6곳)을 빼고 0~100%로 자릅니다. 피크타임 위험은 원래 계획 시각과 지연 시각 중 하나라도 피크타임과 겹치면 셉니다. ‘AI 1위 그대로’ 기준선은 영업시간을 무시하고 GenRank 백분위 1위만 고른 코스이고, ‘검증 코스’는 영업조건을 검증해 고친 지금 코스입니다."),
+    ("돌발 변수 다섯 가지는 각각 무엇을 바꾸나요?",
+     "① 갑작스러운 비 — 야외 정류장(공원·해변·야외 명소)을 우천 노출로 표시하고 도보 시간 ×1.25, 도보 한계 0.75km·대중교통→택시 전환 8km로 낮춥니다. ② 60분 늦잠 — 1일차 출발을 60분 밀어 하루 전체를 도미노처럼 뒤로 밀칩니다. ③ 지하철 15분 지연 — 대중교통 구간마다 15분을 더합니다. ④ 웨이팅 40분 — 맛집 체류를 40분 늘리고 이후 정류장을 40분씩 밉니다. ⑤ 택시비 2배 — 택시 구간 요금을 ×2.0 해 예산 초과를 판정합니다."),
+    ("플랜B 자동 적용과 플랜B 보험 .ics는 무엇인가요?",
+     "플랜B 자동 적용은 파탄(영업조건 충돌)이나 우천 노출이 난 정류장을 같은 권역의 실내·영업 가능한 GenRank 후보로 즉시 바꿔 생존율을 끌어올립니다. 바꾸기 전후 생존율(예: 35% → 95%)과 교체한 정류장을 보여 주고, ‘플랜B 보험 .ics’로 비·지연·웨이팅이 실제로 생겼을 때 바로 쓰는 대체 일정을 캘린더에 저장할 수 있습니다."),
     ("어떤 권역과 장소를 다루나요?",
      "서울 성수·서울숲, 서울 연남·홍대, 인천 송도, 부산 해운대, 강릉 경포·안목 5개 권역의 카페·맛집·명소·숙소 후보 " + str(len(DATA["places"])) + "곳입니다. 모든 좌표와 주소는 OpenStreetMap contributors(ODbL) 기준이며 2026-12-30에 조회했습니다."),
     ("'AI 최다 추천' 기준은 어떻게 고르나요?",
@@ -90,6 +107,8 @@ HOW_ITEMS = [
      "<code>도로거리 = 직선거리 × 1.28</code> · <code>도보 ≤1.25km: 4.3km/h</code> · <code>≤12km: 8분 + 20km/h, 1,500~2,000원</code> · <code>&gt;12km: 5분 + 40km/h, 4,800원 + 900원/km</code>. 실제 길찾기·교통 상황과 다를 수 있는 추정치입니다."),
     ("③ 영업 조건 충돌을 계산",
      "도착~종료 시간이 영업 시작 전 · 마감 후 · 브레이크타임과 겹치거나, 숙소 체크인(예: 15:00) 전에 도착하면 ‘충돌’로 표시하고 후보에서 제외합니다. 피크타임 겹침은 경고로 남깁니다. 영업시간은 지점 확인(OSM·공개 안내) 우선, 나머지는 브랜드 표준값입니다."),
+    ("④ 돌발 변수로 도미노 붕괴를 시뮬레이션",
+     "<code>비: 도보 ×1.25·도보 0.75km 초과 대중교통·8km 초과 택시·야외 노출</code> · <code>늦잠: 1일차 +60분</code> · <code>지하철: 대중교통 +15분</code> · <code>웨이팅: 맛집 +40분</code> · <code>택시 ×2.0</code>. 누적 지연이 뒤 정류장을 차례로 밀어 마감·브레이크타임과 충돌하면 <b>파탄</b>으로 표시하고, <code>생존율 = 100 − 30×충돌 − 20×우천노출 − 15×예산초과 − 10×장시간 이동 − 5×피크 위험(최대 6)</code>으로 채점합니다. 플랜B는 파탄·노출 정류장을 같은 권역의 실내·영업 가능 후보로 바꿔 다시 채점합니다."),
 ]
 
 
@@ -219,8 +238,22 @@ def summarize(course) -> dict:
     }
 
 
-def render_summary(course, state) -> str:
-    s = summarize(course)
+def render_summary(course, state, ev=None) -> str:
+    t = ev["total"] if ev else course["total"]
+    modes = []
+    if t["walkLegs"]:
+        modes.append(f"도보 {t['walkLegs']}")
+    if t["transitLegs"]:
+        modes.append(f"대중교통 {t['transitLegs']}")
+    if t["taxiLegs"]:
+        modes.append(f"택시 {t['taxiLegs']}")
+    s = {
+        "km": fmt_km(t["km"]), "min": f"{t['min']}분", "modes": " · ".join(modes) or "이동 없음",
+        "transit": fmt_won(t["transit"]), "perPerson": fmt_won(t["perPerson"]), "partyTotal": fmt_won(t["partyTotal"]),
+        "budget": fmt_won(course["budget"]),
+        "budgetState": (f"예산 {fmt_won(t['overBudget'])} 초과" if t["overBudget"] > 0 else f"예산 {fmt_won(-t['overBudget'])} 여유"),
+        "over": t["overBudget"] > 0, "hard": t["hard"], "soft": t["soft"], "out": t["out"],
+    }
     area = AR[course["areaId"]]
     n_over = len(state.get("overrides") or {})
     return (
@@ -235,24 +268,155 @@ def render_summary(course, state) -> str:
         '</dl>')
 
 
-def render_timeline(course, interactive=True) -> str:
+def chaos_active_labels(chaos) -> list:
+    return [CHAOS_EMOJI[k] + " " + cc.CHAOS_LABEL[k] for k in cc.CHAOS_KEYS if chaos.get(k)]
+
+
+def render_chaos_dock(course, ev, naive_ev, chaos) -> str:
+    """app.js renderChaosDock() 미러 — 정적 프리렌더(기본: 돌발 변수 0개)."""
+    area = AR[course["areaId"]]
+    cs = cc.chaos_to_str(chaos)
+    chips = ""
+    for k in cc.CHAOS_KEYS:
+        on = bool(chaos.get(k))
+        chips += (f'<button type="button" class="chip chaos-chip{" is-on" if on else ""}" data-act="chaos" data-chaos="{k}" aria-pressed="{str(on).lower()}">'
+                  f'<span class="chaos-emoji" aria-hidden="true">{CHAOS_EMOJI[k]}</span>'
+                  f'<span class="chaos-chip-txt"><b>{esc(cc.CHAOS_LABEL[k])}</b><small>{esc(CHAOS_DESC[k])}</small></span></button>')
+    presets = ""
+    for p in cc.CHAOS_PRESETS:
+        on = cc.chaos_to_str({k: True for k in p["chaos"]}) == cs
+        presets += (f'<button type="button" class="chip chaos-preset{" is-on" if on else ""}" data-act="chaos_preset" data-preset="{p["key"]}" aria-pressed="{str(on).lower()}">'
+                    f'<span aria-hidden="true">{CHAOS_PRESET_EMOJI[p["key"]]}</span> {esc(p["label"])}</button>')
+    t = ev["total"]
+    surv_cls = " is-low" if t["survival"] < 50 else " is-ok"
+    return ('<div class="chaos-top">'
+            '<div class="chaos-intro">'
+            '<p class="chaos-kicker">돌발 변수 스트레스 테스트</p>'
+            '<h2 class="chaos-title" id="chaos-title">AI 코스를 일부러 망가뜨려 보세요</h2>'
+            f'<p class="chaos-sub">칩을 누르면 <b>{esc(area["name"])} · {"1박 2일" if course["days"] == 2 else "당일치기"} · {esc(CRIT_LABEL[course["criterion"]])}</b> 코스가 즉시 다시 계산됩니다. 여러 개를 동시에 켤 수 있습니다.</p>'
+            '</div>'
+            '<div class="chaos-live" aria-live="polite">'
+            f'<div class="chaos-live-row"><span class="chaos-live-lab">AI 1위 그대로</span><b class="chaos-live-num is-low">{naive_ev["total"]["survival"]}%</b>'
+            f'<span class="chaos-live-sep" aria-hidden="true">→</span><span class="chaos-live-lab">검증 코스</span><b class="chaos-live-num{surv_cls}">{t["survival"]}%</b></div>'
+            f'<p class="chaos-live-stats">붕괴 <b>{t["broken"]}건</b> · 지연 <b>+{t["delay"]}분</b> · 추가비 <b>+{fmt_won(t["extraCost"])}</b> · 야외 노출 <b>{t["exposed"]}곳</b></p>'
+            '<p class="chaos-live-cta"><a href="#survival-card">↓ 도미노 타임라인 보기</a> · <a href="#durability">10개 코스 내구성 랭킹</a></p>'
+            '</div>'
+            '</div>'
+            f'<div class="chaos-chips" role="group" aria-label="돌발 변수 선택">{chips}'
+            '<button type="button" class="chip chaos-reset" data-act="chaos_reset">초기화</button></div>'
+            f'<div class="chaos-presets" role="group" aria-label="원클릭 프리셋"><span class="chaos-label">원클릭 프리셋</span>{presets}</div>')
+
+
+def render_survival(course, ev, naive_ev, plan, chaos) -> str:
+    """app.js renderSurvival() 미러 — 정적 프리렌더(기본: 플랜B 미적용)."""
+    t, nt = ev["total"], naive_ev["total"]
+    area = AR[course["areaId"]]
+    labels = chaos_active_labels(chaos)
+    scenario = " + ".join(labels) if labels else "돌발 변수 없음 · 평온한 날"
+    plan_surv = plan["eval"]["total"]["survival"]
+    delta = plan_surv - t["survival"]
+    if plan["replaced"]:
+        rescue = ('<div class="surv-rescue">'
+                  f'<p class="surv-rescue-line">플랜B 자동 적용 시 <b>{plan_surv}%</b> <span class="surv-delta">+{delta}%p</span> · 교체 {len(plan["replaced"])}곳</p>'
+                  f'<button type="button" class="btn btn-primary btn-planb" data-act="plan_b">플랜B 자동 적용 — {len(plan["replaced"])}곳 교체해 {plan_surv}%로 살리기</button></div>')
+    else:
+        rescue = '<div class="surv-rescue is-clear"><p class="surv-rescue-line">플랜B 불필요 — 지금 무너진 정류장이 없습니다.</p></div>'
+    return ('<div class="surv-head">'
+            '<div class="surv-head-l"><h2 class="panel-title" id="surv-title">코스 생존율</h2>'
+            f'<p class="surv-scenario">{esc(scenario)}</p></div>'
+            f'<p class="surv-stats">붕괴 <b>{t["broken"]}건</b> · 지연 <b>+{t["delay"]}분</b> · 추가비 <b>+{fmt_won(t["extraCost"])}</b> · 야외 노출 <b>{t["exposed"]}곳</b></p>'
+            '</div>'
+            '<div class="surv-bars">'
+            '<div class="surv-row surv-row-naive"><div class="surv-name"><b>AI 1위 그대로</b><span>영업시간 무시 · GenRank 백분위 1위</span></div>'
+            f'<div class="surv-meter" role="img" aria-label="AI 1위 그대로 생존율 {nt["survival"]}%"><span class="surv-fill" style="width:{nt["survival"]}%"></span></div>'
+            f'<div class="surv-num"><b>{nt["survival"]}%</b><small>충돌 {nt["hard"]}건 · 노출 {nt["exposed"]}곳</small></div></div>'
+            '<div class="surv-row surv-row-verified"><div class="surv-name"><b>검증 코스 (지금)</b>'
+            f'<span>{esc(CRIT_LABEL[course["criterion"]])} · {esc(area["short"])} {"1박 2일" if course["days"] == 2 else "당일치기"}</span></div>'
+            f'<div class="surv-meter" role="img" aria-label="검증 코스 생존율 {t["survival"]}%"><span class="surv-fill" style="width:{t["survival"]}%"></span></div>'
+            f'<div class="surv-num"><b>{t["survival"]}%</b><small>충돌 {t["hard"]}건 · 노출 {t["exposed"]}곳</small></div></div>'
+            '</div>' + rescue +
+            '<p class="surv-formula"><b>생존율 산식</b> — 기본 100점에서 영업조건 충돌 −30점/건 · 우천 야외 노출 −20점/곳 · 예산 초과 −15점 · 총 이동 180분 이상 −10점 · 피크타임 위험 −5점/곳(최대 6곳). 예산 초과 = 1인 예상 지출 + 1인 교통비 &gt; 1인 예산. ‘AI 1위 그대로’ 기준선은 영업시간을 무시하고 GenRank 백분위 1위만 고른 코스입니다.</p>')
+
+
+def render_durability(rows) -> str:
+    """최악의 날(돌발 변수 5개 전부 ON) 10개 코스 내구성 랭킹 — 실데이터 전수 계산."""
+    fragile, strong = rows[0], rows[-1]
+    avg_calm = round(sum(r["calm"] for r in rows) / len(rows))
+    avg_worst = round(sum(r["survival"] for r in rows) / len(rows))
+    avg_planb = round(sum(r["planB"] for r in rows) / len(rows))
+    def ws(r):
+        w = r.get("worstStop")
+        if not w:
+            return "붕괴 정류장 없음"
+        if w["hard"]:
+            return f'{w["name"]} {w["arrive"]} — {w["hard"][0]}'
+        return f'{w["name"]} {w["arrive"]} — 🌧️ 우천 야외 노출'
+    trs = ""
+    for r in rows:
+        trs += (f'<tr><td class="dur-rank">{r["rank"]}</td><th scope="row">{esc(r["area"])}<small>{esc(r["label"])}</small></th>'
+                f'<td><span class="dur-pill {"is-low" if r["survival"] < 40 else ("is-mid" if r["survival"] < 70 else "is-ok")}">{r["survival"]}%</span></td>'
+                f'<td>{r["hard"]}건</td><td>{r["exposed"]}곳</td><td>+{r["delay"]}분</td><td>+{fmt_won(r["extraCost"])}</td>'
+                f'<td><b>{r["planB"]}%</b> <small>({r["replaced"]}곳 교체)</small></td><td class="dur-worst">{esc(ws(r))}</td></tr>')
+    return (
+        f'<section class="durability" id="durability" aria-labelledby="dur-title" data-courses="{len(rows)}" data-fragile="{esc(fragile["area"])} {esc(fragile["label"])}" data-strong="{esc(strong["area"])} {esc(strong["label"])}">'
+        '<div class="dur-head">'
+        '<span class="dur-kicker">최악의 날 내구성 랭킹 · 5개 권역 × 2일정 10개 AI 코스 · 돌발 변수 5개 전부 ON</span>'
+        f'<h2 class="dur-title" id="dur-title">10개 코스 중 <em>가장 먼저 무너지는 코스</em>는 {esc(fragile["area"])} {esc(fragile["label"])}, 끝까지 버티는 코스는 {esc(strong["area"])} {esc(strong["label"])}</h2>'
+        '<p class="dur-sub">비 + 늦잠 60분 + 지하철 15분 지연 + 웨이팅 40분 + 택시비 2배를 한꺼번에 켠 ‘최악의 날’에서 10개 기본 코스를 같은 산식으로 채점했습니다. 숫자는 모두 <code>data/course_data.json</code>에서 빌드 때마다 다시 계산합니다.</p>'
+        '</div>'
+        '<div class="dur-cards">'
+        f'<div class="dur-card dur-fragile"><span>최악 내구성 1위</span><b>{esc(fragile["area"])} · {esc(fragile["label"])}</b><i>생존율 {fragile["survival"]}% · 붕괴 {fragile["hard"]}건 · 야외 노출 {fragile["exposed"]}곳 · 플랜B {fragile["planB"]}%</i></div>'
+        f'<div class="dur-card dur-strong"><span>생존율 1위</span><b>{esc(strong["area"])} · {esc(strong["label"])}</b><i>생존율 {strong["survival"]}% · 붕괴 {strong["hard"]}건 · 야외 노출 {strong["exposed"]}곳 · 플랜B {strong["planB"]}%</i></div>'
+        f'<div class="dur-card"><span>10개 코스 평균</span><b>평온한 날 {avg_calm}% → 최악의 날 {avg_worst}%</b><i>플랜B 자동 적용 후 평균 {avg_planb}%</i></div>'
+        '</div>'
+        '<div class="dur-table-wrap"><table class="dur-table"><caption>' + f'최악의 날(돌발 변수 5개 전부 ON) 10개 코스 내구성 순위 — 생존율 낮은 순 · 기준 {META["edition_week"]} 에디션 · 방법론 v{META["methodology_version"]}' + '</caption>'
+        '<thead><tr><th scope="col">순위</th><th scope="col">권역 · 일정</th><th scope="col">최악의 날 생존율</th><th scope="col">붕괴</th><th scope="col">야외 노출</th><th scope="col">지연</th><th scope="col">추가비</th><th scope="col">플랜B 후</th><th scope="col">첫 붕괴 지점</th></tr></thead>'
+        f'<tbody>{trs}</tbody></table></div>'
+        '<p class="dur-note"><b>산식</b> — 기본 100점 − 영업조건 충돌 30점/건 − 우천 야외 노출 20점/곳 − 예산 초과 15점 − 총 이동 180분 이상 10점 − 피크타임 위험 5점/곳(최대 6곳). 모든 10개 코스는 2인 기준(당일치기 예산 100,000원 · 1박 2일 예산 200,000원), 같은 산식(<code>scripts/course_core.py</code> · <code>app.js</code>)으로 계산했습니다. 원문 데이터: GenRank.com {META["edition_week"]} 에디션 × OpenStreetMap 좌표·영업시간.</p>'
+        '</section>')
+
+
+def stop_chaos_pills(s) -> str:
+    out = ""
+    if s.get("broken"):
+        for h in s["cond"]["hard"]:
+            out += f'<span class="chaos-pill chaos-broken">💥 파탄: {esc(h["text"])}</span>'
+    if s.get("exposed"):
+        out += '<span class="chaos-pill chaos-rain">🌧️ 우천 노출 — 실내 교체 권장</span>'
+    return f'<div class="stop-chaos">{out}</div>' if out else ""
+
+
+def render_timeline(course, ev=None, interactive=True) -> str:
     html = ""
     day_done = set()
-    stops = course["stops"]
+    stops = ev["stops"] if ev else course["stops"]
     for i, s in enumerate(stops):
         slot, p, gr, l = s["slot"], s["place"], s["place"]["gr"], s["leg"]
         if slot["day"] == 2 and 2 not in day_done:
             day_done.add(2)
             html += f'<li class="day-sep"><span>2일차 · 일요일</span><small>숙소에서 출발 ({esc(stops[i - 1]["place"]["name"])})</small></li>'
         prefix = "권역 중심에서 " if i == 0 else ("숙소에서 " if slot["day"] != stops[i - 1]["slot"]["day"] else "")
+        leg_extra = ""
+        if ev and l.get("baseMin") is not None:
+            dmin, dcost, lparts = l["min"] - l["baseMin"], l["cost"] - l["baseCost"], []
+            if dmin:
+                lparts.append(("+" if dmin > 0 else "−") + f"{abs(dmin)}분")
+            if dcost:
+                lparts.append(("+" if dcost > 0 else "−") + fmt_won(abs(dcost)))
+            if lparts:
+                leg_extra = f'<em class="leg-extra">{esc(" · ".join(lparts))}</em>'
         html += (f'<li class="leg" data-mode="{l["mode"]}"><span class="leg-line" aria-hidden="true"></span>'
-                 f'<span class="leg-info">{MODE_ICON[l["mode"]]}<span>{prefix}{esc(leg_text(l))}</span></span></li>')
+                 f'<span class="leg-info">{MODE_ICON[l["mode"]]}<span>{prefix}{esc(leg_text(l))}</span>{leg_extra}</span></li>')
+        domino = f'<i class="domino">원래 {hhmm(s["baseArrive"])}</i><span class="delay-badge">+{s["delay"]}분</span>' if s.get("delay", 0) > 0 else ""
+        cls = (" has-hard" if s["cond"]["hard"] else "") + (" is-exposed" if s.get("exposed") else "")
+        dur = s.get("dur", slot["dur"])
         html += (
-            f'<li class="stop{" has-hard" if s["cond"]["hard"] else ""}" data-slot="{slot["key"]}" data-place="{p["id"]}">'
-            f'<div class="stop-time"><b>{s["arriveText"]}</b><span>– {s["departText"]}</span><em>{slot["dur"]}분</em></div>'
+            f'<li class="stop{cls}" data-slot="{slot["key"]}" data-place="{p["id"]}" data-broken="{1 if s.get("broken") else 0}" data-exposed="{1 if s.get("exposed") else 0}" data-delay="{s.get("delay", 0)}">'
+            f'<div class="stop-time"><b>{s["arriveText"]}</b><span>– {s["departText"]}</span><em>{dur}분</em>{domino}</div>'
             '<div class="stop-body">'
             f'<div class="stop-head"><span class="stop-kind kind-{p["type"]}">{esc(slot["label"])}</span>'
             f'<span class="rank-chip"><a href="{gr["url"]}" target="_blank" rel="noopener">GenRank {esc(gr["catLabel"])} <b>{gr["rank"]}위</b></a>{delta_chip(gr["prev"], gr["rank"])}</span></div>'
+            + stop_chaos_pills(s) +
             f'<h3 class="stop-name">{esc(p["name"])}</h3>'
             f'<p class="stop-meta"><span>{esc(p["address"])}</span><span>{esc(hours_line(p))}</span><span>{fmt_won(s["price"])} <small>{esc(p["priceUnit"])}</small></span></p>'
             + (f'<p class="stop-note">{esc(p["note"])}</p>' if p.get("note") else "") +
@@ -265,17 +429,23 @@ def render_timeline(course, interactive=True) -> str:
                (f'<div class="stop-actions"><a class="stop-link stop-link-src" href="{gr["entityUrl"]}" target="_blank" rel="noopener">{esc(p["brand"])} GenRank 원문 보기</a>'
                 f'<a class="stop-link" href="{gr["url"]}" target="_blank" rel="noopener">{esc(gr["catLabel"])} 순위 원문</a></div>'))
             + '</div></li>')
+    if ev:
+        html += ('<li class="timeline-legend" aria-hidden="true"><span><i class="dot dot-ink"></i>정상</span>'
+                 '<span><i class="dot dot-red"></i>💥 파탄(영업조건 충돌)</span>'
+                 '<span><i class="dot dot-rain"></i>🌧️ 우천 야외 노출</span>'
+                 '<span><i class="badge-sample">+55분</i>도미노 지연</span></li>')
     return html
 
 
 # ────────────────────────── 지도 (app.js 미러) ──────────────────────────
-def render_map(course) -> str:
+def render_map(course, ev=None) -> str:
     W, H, PAD = 400, 300, 34
+    stops = ev["stops"] if ev else course["stops"]
     area = AR[course["areaId"]]
     c = area["center"]
     coslat = math.cos(math.radians(c["lat"]))
     proj = lambda lat, lng: ((lng - c["lng"]) * coslat, -(lat - c["lat"]))
-    pts = [{"s": s, "p": proj(s["place"]["lat"], s["place"]["lng"])} for s in course["stops"]]
+    pts = [{"s": s, "p": proj(s["place"]["lat"], s["place"]["lng"])} for s in stops]
     inside = [q for q in pts if not q["s"]["outOfArea"]]
     xs = [0.0] + [q["p"][0] for q in inside]
     ys = [0.0] + [q["p"][1] for q in inside]
@@ -322,8 +492,9 @@ def render_map(course) -> str:
                 bx, by = cx2, cy2
                 break
         placed.append((bx, by))
-        hard = " pin-hard" if q["s"]["cond"]["hard"] else ""
-        out.append(f'<g class="map-pin{hard}" data-slot="{q["s"]["slot"]["key"]}"><circle cx="{bx:.1f}" cy="{by:.1f}" r="11"/><text x="{bx:.1f}" y="{by + 4:.1f}" text-anchor="middle">{i + 1}</text></g>')
+        hard = q["s"]["cond"]["hard"]
+        exposed = bool(q["s"].get("exposed"))
+        out.append(f'<g class="map-pin{" pin-hard" if hard else ""}{" pin-rain" if exposed else ""}" data-slot="{q["s"]["slot"]["key"]}" data-state="{"broken" if hard else ("rain" if exposed else "ok")}"><circle cx="{bx:.1f}" cy="{by:.1f}" r="11"/><text x="{bx:.1f}" y="{by + 4:.1f}" text-anchor="middle">{i + 1}</text></g>')
     for i, q in enumerate(pts):
         if not q["s"]["outOfArea"]:
             continue
@@ -336,9 +507,11 @@ def render_map(course) -> str:
         by = max(30, min(H - 52, ey - 11))
         out.append(f'<g class="map-out" data-slot="{q["s"]["slot"]["key"]}"><rect x="{bx:.1f}" y="{by:.1f}" width="{wpx:.1f}" height="22" rx="11"/><text x="{bx + wpx / 2:.1f}" y="{by + 15:.1f}" text-anchor="middle">↗ {esc(label)}</text></g>')
     out.append('</svg>')
-    legend = "".join(
-        f'<li><span class="lg-num">{i + 1}</span><span class="lg-name">{esc(s["place"]["name"])}</span><span class="lg-type">{esc(TYPE_LABEL[s["place"]["type"]])}</span></li>'
-        for i, s in enumerate(course["stops"]))
+    legend_items = []
+    for i, s in enumerate(stops):
+        lc = ' class="lg-broken"' if s["cond"]["hard"] else (' class="lg-exposed"' if s.get("exposed") else '')
+        legend_items.append(f'<li{lc}><span class="lg-num">{i + 1}</span><span class="lg-name">{esc(s["place"]["name"])}</span><span class="lg-type">{esc(TYPE_LABEL[s["place"]["type"]])}</span></li>')
+    legend = "".join(legend_items)
     return (
         f'<figure class="map-fig"><div class="map-head"><h2 class="panel-title">동선 지도</h2><span class="map-sub">{esc(area["name"])} · {"1박 2일" if course["days"] == 2 else "당일치기"}</span></div>'
         + "".join(out) +
@@ -574,12 +747,13 @@ def topbar(root, home_href=None) -> str:
   <div class="topbar-inner">
     <a class="brand" href="{home}" aria-label="{esc(SITE_NAME)} 첫 화면">
       <span class="brand-mark">{IC["route"]}</span>
-      <span class="brand-text"><strong>AI 주말 코스 동선 검증기</strong><span>GenRank 순위 × 실제 좌표·영업조건 · 출처: GenRank.com</span></span>
+      <span class="brand-text"><strong>{esc(SITE_NAME)}</strong><span>GenRank 순위 × 실제 좌표·영업조건 · 출처: GenRank.com</span></span>
     </a>
     <nav class="topnav" aria-label="주요 메뉴">
+      <a href="{home}#chaos-dock">파탄 테스트</a>
       <a href="{home}#planner">플래너</a>
-      <a href="{home}#findings-wrap" class="hide-m">발견</a>
-      <a href="{home}#saved" class="hide-m">보관함</a>
+      <a href="{home}#durability" class="hide-m">내구성 랭킹</a>
+      <a href="{home}#weekly-report" class="hide-m">주간 리포트</a>
       <a href="{home}#how">데이터·산식</a>
       <span class="edition">GenRank {META["edition_week"]} 에디션</span>
     </nav>
@@ -630,7 +804,7 @@ def footer(root) -> str:
     <div><b>GenRank.com API v2 연동</b> — /runs?language=ko → /categories/{{key}}/rankings?language=ko · 주간 자동 갱신 매주 월·화 07:30 KST (GitHub Actions·scripts/weekly_refresh.sh) · 최근 확인 {esc(_kst_label(API_STATUS.get("checked_at_kst") or "") or META["fetched_at"])} · API 키는 서버 시크릿에만 보관</div>
     <div><b>좌표·주소·일부 영업시간</b> — OpenStreetMap contributors (ODbL), Nominatim·Overpass 2026-12-30 조회 및 공개 안내</div>
     <div>{esc(META["price_note"])} {esc(META["hours_note"])}</div>
-    <div>AI 주말 코스 동선 검증기 (v9.3) · 팀 {TEAM} · GenRank.com 개발 공모전 2027 · <a href="{BASE_URL}" target="_blank" rel="noopener">leeminkey-ui.github.io/genrank-trust-checker</a></div>
+    <div>{esc(SITE_NAME)} (v9.4) · 팀 {TEAM} · GenRank.com 개발 공모전 2027 · <a href="{BASE_URL}" target="_blank" rel="noopener">leeminkey-ui.github.io/genrank-trust-checker</a></div>
   </div>
 </footer>'''
 
@@ -762,7 +936,7 @@ def compute_weekly_report() -> dict:
     route_delta = {"km": round(agg["route"]["km"] - agg["naive"]["km"], 1), "min": agg["route"]["min"] - agg["naive"]["min"],
                    "transit": agg["route"]["transit"] - agg["naive"]["transit"]}
     return {
-        "version": "v9.3",
+        "version": "v9.4",
         "title": "주간 AI 추천 검증 리포트",
         "edition": META["edition_week"], "previous_edition": META["previous_week"], "next_edition": META["next_edition"],
         "methodology": META["methodology_version"], "fetched_at": META["fetched_at"],
@@ -891,20 +1065,56 @@ def saved_section() -> str:
 
 
 # ────────────────────────── 첫 화면 (index.html) ──────────────────────────
+def _ids_of(c):
+    return [s["place"]["id"] for s in c["stops"]]
+
+
+def chaos_story() -> dict:
+    """히어로·메타 설명에 쓰는 실측 수치 — 기본(성수 당일) 비 시나리오와 연남 당일 늦잠+웨이팅 시나리오."""
+    ai0 = MODEL.build("seongsu", 1, 2, 100000, "ai", {})
+    ids0 = _ids_of(ai0)
+    ev0 = cc.evaluate_chaos(MODEL, "seongsu", 1, 2, 100000, "ai", ids0, {})
+    ch_rain = {"rain": True}
+    ev_rain = cc.evaluate_chaos(MODEL, "seongsu", 1, 2, 100000, "ai", ids0, ch_rain)
+    plan_rain = cc.plan_b(MODEL, "seongsu", 1, 2, 100000, "ai", ids0, ch_rain)
+    yn = MODEL.build("yeonnam", 1, 2, 100000, "ai", {})
+    yn_ids = _ids_of(yn)
+    ch_sleepy = {"late60": True, "wait40": True}
+    ev_sleepy = cc.evaluate_chaos(MODEL, "yeonnam", 1, 2, 100000, "ai", yn_ids, ch_sleepy)
+    plan_sleepy = cc.plan_b(MODEL, "yeonnam", 1, 2, 100000, "ai", yn_ids, ch_sleepy)
+    sleepy_hard = [(s["place"]["name"], s["arriveText"], s["cond"]["hard"][0]["text"]) for s in ev_sleepy["stops"] if s["broken"]]
+    return {"calm": ev0["total"]["survival"], "rain": ev_rain["total"]["survival"],
+            "rain_planb": plan_rain["eval"]["total"]["survival"],
+            "rain_swap": [r["toName"] for r in plan_rain["replaced"]],
+            "sleepy": ev_sleepy["total"]["survival"], "sleepy_hard": sleepy_hard,
+            "sleepy_planb": plan_sleepy["eval"]["total"]["survival"],
+            "sleepy_swap_n": len(plan_sleepy["replaced"])}
+
+
 def page_index() -> str:
     state = {"area": "seongsu", "days": 1, "party": 2, "budget": 100000, "criterion": "ai", "overrides": {}}
     course = MODEL.build(state["area"], state["days"], state["party"], state["budget"], state["criterion"], {})
+    ids = _ids_of(course)
+    ev = cc.evaluate_chaos(MODEL, state["area"], state["days"], state["party"], state["budget"], state["criterion"], ids, {})
+    naive = MODEL.naive_ai(state["area"], state["days"], state["party"], state["budget"])
+    naive_ev = cc.evaluate_chaos(MODEL, state["area"], state["days"], state["party"], state["budget"], "naive", _ids_of(naive), {})
+    plan = cc.plan_b(MODEL, state["area"], state["days"], state["party"], state["budget"], state["criterion"], ids, {})
+    ranking = cc.worst_day_ranking(MODEL)
+    story = chaos_story()
     cards = build_findings(course, state)
     s = summarize(course)
     wr = REPORT
     wn, wrt = wr["agg"]["naive"], wr["agg"]["route"]
     w_out_max = max((o["fromCenterKm"] for o in wr["out_courses"]), default=0.0)
     w_pct = round((wrt["km"] - wn["km"]) / wn["km"] * 100) if wn["km"] else 0
-    desc = ("금요일 밤 AI가 짜 준 주말 코스를 나서기 전에 검증하는 무료 플래너. AI가 추천한 카페·맛집·명소·숙소를 실제 권역별 지점 좌표·영업시간과 엮어 타임라인·동선·1인 예산·영업 조건(체크인 15:00·브레이크타임) 충돌을 계산하고 "
-            f".ics 캘린더와 보관함으로 남깁니다. 주간 리포트: AI 1위만 따라간 {wr['scope']['courses']}개 코스 중 {wn['outCourses']}개가 권역 밖(최대 {w_out_max:.1f}km) 포함 · 영업시간 충돌 {wn['hard']}건 {wn['wait']:,}분 대기 · ‘동선 최단’ 기준은 {wrt['km']:.1f}km({w_pct}%). 5개 권역 91개 지점, GenRank.com {META['edition_week']} 에디션 기준 — 출처: GenRank.com.")
-    c0 = wr["conflicts"][0] if wr["conflicts"] else None
-    hero_conflict = (f"토요일 {c0['arrive']}에 {c0['brand']} 가자는 AI 추천 — 그대로 나서면 “{c0['text']}”. " if c0 else "")
-    title = "AI 주말 코스 플래너 — AI 추천 카페·맛집·숙소 동선·예산 검증기 | GenRank.com 데이터"
+    sh = story["sleepy_hard"]
+    sh_txt = f'{sh[0][0]} {sh[0][1]} “{sh[0][2]}”, {sh[1][0]} {sh[1][1]} “{sh[1][2]}”' if len(sh) >= 2 else (f'{sh[0][0]} {sh[0][1]} “{sh[0][2]}”' if sh else "")
+    desc = ("AI가 짜 준 주말 코스를 비·늦잠·지하철 지연·웨이팅·택시 할증 같은 돌발 변수로 일부러 망가뜨려 보는 무료 스트레스 테스터. "
+            f"서울 성수·서울숲 당일치기 코스는 비 한 줄에 생존율 {story['calm']}%→{story['rain']}%(야외 서울숲 노출)→플랜B {story['rain_planb']}%, "
+            f"서울 연남·홍대 당일치기 코스는 60분 늦잠+웨이팅 40분에 {story['sleepy']}%까지 무너졌다가 플랜B로 {story['sleepy_planb']}%로 살아납니다. "
+            f"돌발 변수 5종·프리셋 3종·도미노 붕괴 타임라인·SVG 동선 지도·생존율 산식 공개·플랜B 보험 .ics. "
+            f"5개 권역 {len(DATA['places'])}개 지점, GenRank.com {META['edition_week']} 에디션 기준 — 출처: GenRank.com.")
+    title = "AI 코스 파탄 시뮬레이터 — 비·늦잠·지연에도 버티는 주말 코스 검증기 | GenRank.com 데이터"
     jsonld = [
         {"@context": "https://schema.org", "@type": "WebApplication", "name": FULL_NAME, "alternateName": SITE_NAME,
          "url": BASE_URL, "applicationCategory": "TravelApplication", "operatingSystem": "Web",
@@ -914,47 +1124,56 @@ def page_index() -> str:
          "description": desc},
         faq_jsonld(),
         {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
-            {"@type": "ListItem", "position": 1, "name": "AI 주말 코스 동선 검증기", "item": BASE_URL}]},
+            {"@type": "ListItem", "position": 1, "name": SITE_NAME, "item": BASE_URL}]},
     ]
+    hero_lead = (f"서울 성수·서울숲 당일치기 코스에 ‘갑작스러운 비’를 켜면 서울숲이 야외 노출로 생존율이 <b>{story['calm']}% → {story['rain']}%</b>로 떨어지고, "
+                 f"서울 연남·홍대 코스에 ‘60분 늦잠 + 웨이팅 40분’을 얹으면 {sh_txt} — <b>{story['sleepy']}%</b>까지 무너집니다. "
+                 f"돌발 변수를 켜고 끄며 도미노 붕괴를 그대로 보고, <b>플랜B 자동 적용</b>으로 {story['sleepy_planb']}%까지 되살리세요.")
     body = f'''{topbar("./", "./")}
 <main class="wrap" id="planner">
   <section class="hero">
     <div class="hero-grid">
       <div class="hero-copy">
-        <p class="hero-kicker"><span class="kicker-mark" aria-hidden="true"></span>AI 주말 코스 플래너 · GenRank.com {META["edition_week"]} 에디션</p>
-        <h1>AI가 짠 주말 코스,<br><em>문 닫는 시간·동선·예산</em>부터 검증</h1>
-        <p class="hero-lead">{hero_conflict}권역을 고르면 GenRank.com AI 추천 순위에 실제 지점 좌표·영업시간을 엮어 타임라인·동선 지도·1인 예산을 바로 검증하고, 마음에 들면 보관함에 저장해 이번 주말 <b>.ics</b> 캘린더로 내려받습니다.</p>
+        <p class="hero-kicker"><span class="kicker-mark" aria-hidden="true"></span>AI 코스 파탄 시뮬레이터 · GenRank.com {META["edition_week"]} 에디션</p>
+        <h1>AI가 짠 주말 코스,<br><em>비·늦잠·지연에도 버틸까?</em></h1>
+        <p class="hero-lead">{hero_lead}</p>
         <div class="hero-cta">
-          <a class="btn btn-primary btn-lg" href="#ctl-root">{IC["route"]}내 주말 코스 바로 검증하기</a>
+          <a class="btn btn-primary btn-lg" href="#chaos-dock"><span aria-hidden="true">⚡</span> 내 코스 파탄 테스트하기</a>
           <a class="btn btn-ghost btn-lg" href="#weekly-report">이번 주 검증 리포트 보기</a>
         </div>
-        <p class="hero-meta"><span><b>{META["edition_week"]} 에디션</b> · 방법론 v{META["methodology_version"]}</span><span>권역 <b>5곳</b> · 장소 <b>{len(DATA["places"])}곳</b></span><span>좌표 OpenStreetMap</span><span><b>출처: GenRank.com</b></span></p>
+        <p class="hero-meta"><span><b>{META["edition_week"]} 에디션</b> · 방법론 v{META["methodology_version"]}</span><span>권역 <b>5곳</b> · 장소 <b>{len(DATA["places"])}곳</b></span><span>돌발 변수 <b>5종</b> · 프리셋 <b>3종</b></span><span><b>출처: GenRank.com</b></span></p>
       </div>
       {saved_section()}
     </div>
   </section>
 
+  <section class="chaos-dock" id="chaos-dock" aria-labelledby="chaos-title">{render_chaos_dock(course, ev, naive_ev, {})}</section>
+
+  {render_durability(ranking)}
+
   {render_weekly_report(wr)}
 
   <section class="ctl-wrap" id="ctl-root" aria-label="코스 조건">{render_controls(state)}</section>
   <div class="planner-body">
-  <div class="summary-wrap" id="summary" aria-live="polite">{render_summary(course, state)}</div>
+  <section class="panel survival" id="survival-card" aria-labelledby="surv-title">{render_survival(course, ev, naive_ev, plan, {})}</section>
+  <div class="summary-wrap" id="summary" aria-live="polite">{render_summary(course, state, ev)}</div>
 
   <div class="layout">
     <div class="col-left">
       <section class="panel" aria-labelledby="tl-title">
-        <div class="panel-head"><h2 class="panel-title" id="tl-title">주말 코스 타임라인</h2><span class="panel-sub">정류장을 누르면 같은 권역 다른 GenRank 후보로 교체</span></div>
-        <ol class="timeline" id="timeline">{render_timeline(course)}</ol>
+        <div class="panel-head"><h2 class="panel-title" id="tl-title">주말 코스 타임라인 · 도미노 붕괴</h2><span class="panel-sub">돌발 변수를 켜면 밀린 시각(+55분 배지)과 파탄 정류장이 표시됩니다 · 정류장을 누르면 다른 GenRank 후보로 교체</span></div>
+        <ol class="timeline" id="timeline">{render_timeline(course, ev)}</ol>
         <div class="actions">
           <button type="button" class="btn btn-primary" data-act="save">{IC["save"]}보관함에 저장</button>
           <button type="button" class="btn" data-act="ics">{IC["cal"]}.ics 일정표</button>
+          <button type="button" class="btn" data-act="ics_planb">{IC["cal"]}플랜B 보험 .ics</button>
           <button type="button" class="btn" data-act="copy">{IC["link"]}공유 링크 복사</button>
           <button type="button" class="btn btn-text" data-act="reset_all">기본 추천으로</button>
         </div>
       </section>
     </div>
     <div class="col-right">
-      <section class="panel" id="map" aria-label="동선 지도">{render_map(course)}</section>
+      <section class="panel" id="map" aria-label="동선 지도">{render_map(course, ev)}</section>
       <section class="panel" id="findings-wrap" aria-labelledby="find-title">
         <div class="panel-head"><h2 class="panel-title" id="find-title">이 서비스가 아니면 알 수 없던 사실</h2><span class="panel-sub">산식으로 즉시 계산</span></div>
         <div class="findings" id="findings">{render_findings(cards)}</div>
@@ -973,7 +1192,7 @@ def page_index() -> str:
   </section>
 </main>
 {footer("./")}
-<div class="mobile-bar" id="mobile-bar"><span class="mb-txt"><b>{s["km"]} · {s["min"]}</b> · 1인 {s["perPerson"]} · 충돌 {s["hard"]}</span><button type="button" class="btn btn-mini" data-act="save">{IC["save"]}저장</button><button type="button" class="btn btn-mini" data-act="ics">{IC["cal"]}.ics</button></div>
+<div class="mobile-bar" id="mobile-bar"><span class="mb-txt"><b>{s["km"]} · {s["min"]}</b> · 1인 {s["perPerson"]} · 생존율 {ev["total"]["survival"]}%</span><button type="button" class="btn btn-mini" data-act="save">{IC["save"]}저장</button><button type="button" class="btn btn-mini" data-act="ics">{IC["cal"]}.ics</button></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="data/course_data.js" defer></script>
 <script src="app.js" defer></script>
@@ -989,12 +1208,30 @@ def page_area(area_id: str) -> str:
     area = AR[area_id]
     state = {"area": area_id, "days": 1, "party": 2, "budget": 100000, "criterion": "ai", "overrides": {}}
     course = MODEL.build(area_id, 1, 2, 100000, "ai", {})
+    ids = _ids_of(course)
+    ev = cc.evaluate_chaos(MODEL, area_id, 1, 2, 100000, "ai", ids, {})
+    all_on = {k: True for k in cc.CHAOS_KEYS}
+    ev_worst = cc.evaluate_chaos(MODEL, area_id, 1, 2, 100000, "ai", ids, all_on)
+    plan_worst = cc.plan_b(MODEL, area_id, 1, 2, 100000, "ai", ids, all_on)
+    ch_sleepy = {"late60": True, "wait40": True}
+    ev_sleepy = cc.evaluate_chaos(MODEL, area_id, 1, 2, 100000, "ai", ids, ch_sleepy)
+    plan_sleepy = cc.plan_b(MODEL, area_id, 1, 2, 100000, "ai", ids, ch_sleepy)
+    ch_rain = {"rain": True}
+    ev_rain = cc.evaluate_chaos(MODEL, area_id, 1, 2, 100000, "ai", ids, ch_rain)
+    plan_rain = cc.plan_b(MODEL, area_id, 1, 2, 100000, "ai", ids, ch_rain)
+    worst_stop = next((s for s in ev_worst["stops"] if s["broken"] or s["exposed"]), None)
+    worst_line = ((f'{worst_stop["slot"]["label"]} {worst_stop["place"]["name"]} {worst_stop["arriveText"]}'
+                   + (f' — {worst_stop["cond"]["hard"][0]["text"]}' if worst_stop["broken"] else ' — 우천 야외 노출'))
+                  if worst_stop else "붕괴 정류장 없음")
     cards = build_findings(course, state)[:3]
     s = summarize(course)
     names = " → ".join(st["place"]["name"] for st in course["stops"])
-    desc = (f"{area['name']} 주말 코스: GenRank.com AI 추천으로 {names}. 이동 {s['km']}·{s['min']}, 1인 예상 {s['perPerson']}, 영업 조건 충돌 {s['hard']}건. "
-            f"같은 권역 다른 후보로 교체하면 동선·예산이 다시 계산됩니다. 출처: GenRank.com.")
-    title = f"{area['name']} 주말 코스 — AI 추천 카페·맛집·명소 동선 (당일치기) | {SITE_NAME}"
+    desc = (f"{area['name']} 주말 코스 파탄 시뮬레이션: GenRank.com AI 추천으로 {names}. 평온한 날 생존율 {ev['total']['survival']}% · "
+            f"‘늦잠 60분+웨이팅 40분’ {ev_sleepy['total']['survival']}%(플랜B {plan_sleepy['eval']['total']['survival']}%) · "
+            f"‘비’ {ev_rain['total']['survival']}%(플랜B {plan_rain['eval']['total']['survival']}%) · "
+            f"‘최악의 날(5개 전부)’ {ev_worst['total']['survival']}%(붕괴 {ev_worst['total']['hard']}건·야외 노출 {ev_worst['total']['exposed']}곳 → 플랜B {plan_worst['eval']['total']['survival']}%). "
+            f"이동 {s['km']}·{s['min']}, 1인 예상 {s['perPerson']}. 출처: GenRank.com.")
+    title = f"{area['name']} 주말 코스 — 늦잠·웨이팅 생존율 {ev_sleepy['total']['survival']}% · 파탄 시뮬레이션 (당일치기) | {SITE_NAME}"
     jsonld = [
         {"@context": "https://schema.org", "@type": "ItemList", "name": f"{area['name']} 주말 코스",
          "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": st["place"]["name"], "item": st["place"]["gr"]["url"]} for i, st in enumerate(course["stops"])]},
@@ -1007,13 +1244,23 @@ def page_area(area_id: str) -> str:
     <p class="hero-kicker"><span class="kicker-mark" aria-hidden="true"></span>주말 코스 · {esc(area["city"])} · GenRank.com {META["edition_week"]} 에디션</p>
     <h1>{esc(area["name"])} 주말 코스</h1>
     <p class="hero-lead">{esc(area["tagline"])} · {esc(area["transit"])}. 아래 코스는 GenRank.com {META["edition_week"]} 에디션 AI 추천 순위와 실제 지점 좌표로 만든 기본(당일치기·2인·AI 최다 추천) 코스입니다.</p>
-    <p class="hero-meta"><span>총 이동 <b>{s["km"]} · {s["min"]}</b></span><span class="dot">·</span><span>1인 예상 <b>{s["perPerson"]}</b></span><span class="dot">·</span><span>영업 조건 충돌 <b>{s["hard"]}</b></span><span class="dot">·</span><span><b>출처: GenRank.com</b></span></p>
-    <p class="hero-cta"><a class="btn btn-primary btn-lg" href="{open_link}">이 코스를 플래너에서 열어 교체·저장하기</a></p>
+    <p class="hero-meta"><span>총 이동 <b>{s["km"]} · {s["min"]}</b></span><span class="dot">·</span><span>1인 예상 <b>{s["perPerson"]}</b></span><span class="dot">·</span><span>영업 조건 충돌 <b>{s["hard"]}</b></span><span class="dot">·</span><span>평온한 날 생존율 <b>{ev["total"]["survival"]}%</b></span><span class="dot">·</span><span><b>출처: GenRank.com</b></span></p>
+    <p class="hero-cta"><a class="btn btn-primary btn-lg" href="{open_link}">이 코스를 플래너에서 열어 파탄 테스트·교체·저장하기</a><a class="btn btn-ghost btn-lg" href="{open_link}&chaos=rain,late60,transit15,wait40,taxi2x">최악의 날(돌발 5개)로 열기</a></p>
+  </section>
+  <section class="panel area-chaos" id="area-chaos">
+    <h2 class="panel-title">{esc(area["name"])} 코스 파탄 시뮬레이션 요약</h2>
+    <p class="section-lead" style="margin-top:6px">아래 기본 코스(당일치기 · 2인 · AI 최다 추천)에 돌발 변수를 켜면 생존율이 어떻게 변하는지 실데이터로 계산했습니다. 플랜B는 붕괴·야외 노출 정류장을 같은 권역의 실내·영업 가능 후보로 바꿔 다시 채점한 값입니다.</p>
+    <dl class="area-chaos-grid">
+      <div><dt>평온한 날</dt><dd><b>{ev["total"]["survival"]}%</b><i>붕괴 {ev["total"]["hard"]}건 · 노출 {ev["total"]["exposed"]}곳</i></dd></div>
+      <div><dt>🌧️ 갑작스러운 비</dt><dd><b>{ev_rain["total"]["survival"]}%</b><i>플랜B 적용 후 {plan_rain["eval"]["total"]["survival"]}% · 야외 노출 {ev_rain["total"]["exposed"]}곳</i></dd></div>
+      <div><dt>⏰ 늦잠 60분 + 🍜 웨이팅 40분</dt><dd><b>{ev_sleepy["total"]["survival"]}%</b><i>붕괴 {ev_sleepy["total"]["hard"]}건 · 지연 +{ev_sleepy["total"]["delay"]}분 → 플랜B {plan_sleepy["eval"]["total"]["survival"]}%</i></dd></div>
+      <div class="area-chaos-worst"><dt>최악의 날 (돌발 5개 전부)</dt><dd><b>{ev_worst["total"]["survival"]}%</b><i>{esc(worst_line)} · 플랜B {plan_worst["eval"]["total"]["survival"]}%</i></dd></div>
+    </dl>
   </section>
   <div class="layout">
-    <div class="col-left"><section class="panel"><div class="panel-head"><h2 class="panel-title">타임라인</h2><span class="panel-sub">당일치기 · 2인 · AI 최다 추천</span></div><ol class="timeline">{render_timeline(course, interactive=False)}</ol></section></div>
+    <div class="col-left"><section class="panel"><div class="panel-head"><h2 class="panel-title">타임라인</h2><span class="panel-sub">당일치기 · 2인 · AI 최다 추천</span></div><ol class="timeline">{render_timeline(course, ev, interactive=False)}</ol></section></div>
     <div class="col-right">
-      <section class="panel">{render_map(course)}</section>
+      <section class="panel">{render_map(course, ev)}</section>
       <section class="panel"><div class="panel-head"><h2 class="panel-title">발견</h2></div><div class="findings">{render_findings(cards)}</div></section>
     </div>
   </div>
@@ -1246,6 +1493,32 @@ def weekly_report_insights() -> str:
   </section>'''
 
 
+def chaos_insights() -> str:
+    rows = cc.worst_day_ranking(MODEL)
+    story = chaos_story()
+    trs = "".join(
+        f'<tr><td style="padding:4px 6px">{r["rank"]}</td><th scope="row" style="text-align:left;padding:4px 6px">{esc(r["area"])} · {esc(r["label"])}</th>'
+        f'<td style="padding:4px 6px">{r["calm"]}% → <b>{r["survival"]}%</b></td><td style="padding:4px 6px">{r["hard"]}건</td>'
+        f'<td style="padding:4px 6px">{r["exposed"]}곳</td><td style="padding:4px 6px">+{r["delay"]}분</td>'
+        f'<td style="padding:4px 6px">+{fmt_won(r["extraCost"])}</td><td style="padding:4px 6px"><b>{r["planB"]}%</b> ({r["replaced"]}곳)</td></tr>'
+        for r in rows)
+    return f'''<section class="panel" id="chaos-insights"><h2 class="panel-title">1-C. AI 코스 파탄 시뮬레이터 (v9.4) — 돌발 변수 스트레스 테스트</h2>
+    <p style="margin-top:6px;font-size:14px;color:var(--ink-2)">기본 코스의 원래 계획 도착 시각에 누적 지연을 얹어 뒤 정류장을 도미노처럼 밀어내고, 영업조건 충돌(파탄)·야외 노출·예산 초과를 계산합니다. 모든 값은 <code>scripts/course_core.py</code>와 <code>app.js</code>가 같은 산식으로 실시간 계산하며, 아래 표는 10개 기본 코스의 최악의 날(돌발 변수 5개 전부 ON) 결과입니다.</p>
+    <ul style="margin-top:8px;font-size:13.5px;color:var(--ink-2);list-style:disc;padding-left:18px">
+      <li><b>갑작스러운 비(rain)</b> — 야외 정류장(관광 명소 중 실내 시설 리얼월드 성수 제외 + 해변 전부)을 우천 노출로 표시, 도보 시간 ×1.25, 도보 한계 1.25→0.75km, 대중교통→택시 전환 12→8km</li>
+      <li><b>60분 늦잠(late60)</b> — 1일차 출발 +60분, 첫 정류장부터 하루 전체가 60분 밀림</li>
+      <li><b>지하철 15분 지연(transit15)</b> — 대중교통 구간마다 +15분</li>
+      <li><b>웨이팅 40분(wait40)</b> — 맛집(food) 체류 +40분, 이후 정류장 40분 누적</li>
+      <li><b>택시비 2배(taxi2x)</b> — 택시 구간 요금 ×2.0 (심야·우천 할증)</li>
+      <li><b>생존율</b> = 100 − 30×영업조건 충돌 − 20×우천 야외 노출 − 15×예산 초과(1인 지출+교통비 &gt; 예산) − 10×총 이동 180분 이상 − 5×피크타임 위험(최대 6곳, 원래 계획·지연 시각의 합집합). 0~100%로 자름</li>
+      <li><b>플랜B 자동 적용</b> — 파탄·노출 정류장을 같은 권역의 같은 종류(없으면 카페·맛집 실내) GenRank 후보 중 영업 가능한 곳으로 바꿔 생존율이 가장 높아지는 조합을 선택</li>
+    </ul>
+    <p style="margin-top:8px;font-size:13.5px;color:var(--ink-2)">실측 예시 — 성수·서울숲 당일치기: 평온 {story['calm']}% → 비 {story['rain']}%(서울숲 야외 노출) → 플랜B {story['rain_planb']}%({', '.join(story['rain_swap'])} 교체) · 연남·홍대 당일치기: 평온 95% → 늦잠 60분+웨이팅 40분 {story['sleepy']}%(서울식물원·샐러디 마감 초과) → 플랜B {story['sleepy_planb']}%</p>
+    <div style="overflow-x:auto;margin-top:10px"><table style="width:100%;border-collapse:collapse;font-size:12px;min-width:700px"><thead><tr style="border-bottom:1.5px solid var(--ink);text-align:left"><th style="padding:4px 6px">순위</th><th style="padding:4px 6px">권역 · 일정</th><th style="padding:4px 6px">평온 → 최악의 날 생존율</th><th style="padding:4px 6px">붕괴</th><th style="padding:4px 6px">야외 노출</th><th style="padding:4px 6px">지연</th><th style="padding:4px 6px">추가비</th><th style="padding:4px 6px">플랜B 후</th></tr></thead><tbody>{trs}</tbody></table></div>
+    <p style="margin-top:8px;font-size:12.5px;color:var(--ink-3)">근거: GenRank.com API v2 {esc(META['edition_week'])} 에디션(방법론 v{esc(META['methodology_version'])}) × OpenStreetMap contributors (ODbL) {len(DATA['places'])}개 지점. 출처: GenRank.com</p>
+  </section>'''
+
+
 def page_insights() -> str:
     title = f"데이터·산식·한계 — {SITE_NAME}"
     desc = f"GenRank.com {META['edition_week']} 에디션 순위, OpenStreetMap 좌표, 이동·지출 추정 산식과 영업 조건 규칙, 데이터의 한계를 정리합니다. 출처: GenRank.com."
@@ -1255,7 +1528,7 @@ def page_insights() -> str:
   <section class="hero">
     <p class="hero-kicker"><span class="kicker-mark" aria-hidden="true"></span>데이터 문서 · GenRank.com {META["edition_week"]} 에디션</p>
     <h1>데이터·산식·한계</h1>
-    <p class="hero-lead">이 도구의 모든 숫자는 공개된 데이터와 공개한 산식으로만 만들어집니다. 순위·점수는 GenRank.com API v2 에서 그대로 가져오고, 임의로 보정하지 않습니다.</p>
+    <p class="hero-lead">이 도구의 모든 숫자는 공개된 데이터와 공개한 산식으로만 만들어집니다. 순위·점수는 GenRank.com API v2 에서 그대로 가져오고, 임의로 보정하지 않습니다. 파탄 시뮬레이터의 돌발 변수·생존율·플랜B 산식도 아래에 그대로 공개합니다.</p>
   </section>
   <section class="panel"><h2 class="panel-title">1. 순위 데이터 — 출처: GenRank.com</h2>
     <p style="margin-top:6px;font-size:14px;color:var(--ink-2)">GenRank.com API v2 (language=ko, {META["edition_week"]} 에디션 · 방법론 v{META["methodology_version"]} · 이전 에디션 {META["previous_week"]})의 <code>/categories/{'{key}'}/rankings</code> 응답을 {META["fetched_at"]} 에 조회해 저장했습니다. 사용한 분야는 아래와 같습니다.</p>
@@ -1263,11 +1536,12 @@ def page_insights() -> str:
     <p style="margin-top:10px;font-size:13.5px;color:var(--ink-2)"><b>주간 자동 갱신 절차</b> — GitHub Actions 주간 작업(<code>.github/workflows/refresh-genrank.yml</code>, 저장소 반영본 <code>docs/refresh-genrank.workflow.yml</code>) 또는 <code>scripts/weekly_refresh.sh</code> 가 매주 월·화 07:30 KST에 ① <code>GET /runs?language=ko</code> 로 새 주 측정이 completed 인지 확인하고 ② 새 에디션일 때만 <code>GET /categories/{{key}}/rankings?language=ko&amp;week=…</code> 로 9개 분야 순위를 다시 읽어(429/503은 Retry-After 후 재시도, ETag 304는 캐시 사용, 빈 응답은 거부) ③ <code>data/genrank_v9_rankings.json</code>·<code>data/genrank_api_status.json</code> 저장 → 코스 데이터·정적 페이지 재생성 → 변경 시 커밋·푸시합니다. API 키는 저장소 시크릿 <code>GENRANK_API_KEY</code> 환경변수로만 쓰이고 브라우저·저장소·화면에는 없습니다. GenRank.com API v2는 CORS 헤더를 보내지 않아 브라우저에서 직접 호출할 수 없으며, 화면의 “API 새로고침”은 직접 호출을 시도한 뒤 차단되면 이 스냅샷으로 폴백합니다.</p>
   </section>
   {weekly_report_insights()}
+  {chaos_insights()}
   <section class="panel"><h2 class="panel-title">2. 좌표·주소·영업시간</h2>
     <p style="margin-top:6px;font-size:14px;color:var(--ink-2)">지점 좌표와 주소는 OpenStreetMap contributors(ODbL)를 Nominatim·Overpass로 2026-12-30에 조회했습니다. 일부 지점의 영업시간은 OpenStreetMap 태그 또는 공개 안내(공식 홈페이지·관광공사 등)로 확인했고, 확인되지 않은 지점은 브랜드 표준 영업시간을 적용했습니다(화면에 “브랜드 표준”으로 구분). 방문 전 지도 앱에서 실제 영업시간을 확인하세요.</p>
   </section>
   <section class="panel"><h2 class="panel-title">3. 산식</h2>
-    <p style="margin-top:6px;font-size:14px;color:var(--ink-2)">· 거리: Haversine 직선거리 × 1.28 (도로 우회 계수)<br>· 이동: ≤1.25km 도보 4.3km/h · ≤12km 대중교통 (8분 + 20km/h, 1,500~2,000원) · &gt;12km 택시 (5분 + 40km/h, 4,800원 + 900원/km)<br>· 영업 조건: 도착~종료 시간이 영업 전·마감 후·브레이크타임과 겹치거나 숙소 체크인 전이면 ‘충돌’(후보에서 제외), 피크타임 겹침은 경고<br>· 백분위: 해당 분야 순위 ÷ 전체 브랜드 수 (‘AI 최다 추천’ 기준)<br>· 예상 지출: 공개 메뉴·요금 기준 1인 추정치. 숙박은 1박 2인 1실 요금을 인원수로 나눈 값(2인 초과 시 방 수 2개). GenRank.com 공식 지표가 아닙니다.</p>
+    <p style="margin-top:6px;font-size:14px;color:var(--ink-2)">· 거리: Haversine 직선거리 × 1.28 (도로 우회 계수)<br>· 이동: ≤1.25km 도보 4.3km/h · ≤12km 대중교통 (8분 + 20km/h, 1,500~2,000원) · &gt;12km 택시 (5분 + 40km/h, 4,800원 + 900원/km)<br>· 영업 조건: 도착~종료 시간이 영업 전·마감 후·브레이크타임과 겹치거나 숙소 체크인 전이면 ‘충돌’(후보에서 제외), 피크타임 겹침은 경고<br>· 돌발 변수·생존율·플랜B: 1-C절 참조<br>· 백분위: 해당 분야 순위 ÷ 전체 브랜드 수 (‘AI 최다 추천’ 기준)<br>· 예상 지출: 공개 메뉴·요금 기준 1인 추정치. 숙박은 1박 2인 1실 요금을 인원수로 나눈 값(2인 초과 시 방 수 2개). GenRank.com 공식 지표가 아닙니다.</p>
   </section>
   <section class="panel"><h2 class="panel-title">4. 한계</h2>
     <p style="margin-top:6px;font-size:14px;color:var(--ink-2)">이동 시간·교통비는 직선거리 기반 추정으로 실제 길찾기와 다를 수 있습니다. 영업시간·가격은 변할 수 있고, 체크인 시간은 주말·성수기에 달라질 수 있습니다(예: 강릉 세인트존스 호텔 주말·성수기 16:00). GenRank.com 순위는 한국어 지수 전국 순위이며, 권역별 순위가 아닙니다. 5개 권역 밖의 후보는 다루지 않습니다.</p>
@@ -1359,13 +1633,17 @@ def build_og_image():
     """기본 OG 이미지(1200×630) — 첫 화면·insights 용. 페이지별 변형은 build_og_variants() 가 만든다."""
     r = REPORT or compute_weekly_report()
     n = r["agg"]["naive"]
+    st = chaos_story()
+    rows = cc.worst_day_ranking(MODEL)
+    avg_worst = round(sum(x["survival"] for x in rows) / len(rows))
+    avg_planb = round(sum(x["planB"] for x in rows) / len(rows))
     _og_render(
         ROOT / "og-image.png",
-        kicker=f"AI 주말 코스 동선 검증기 · GenRank.com {META['edition_week']} 에디션",
-        title="AI 주말 코스 플래너",
-        sub1="AI 추천 카페·맛집·명소·숙소를 실제 좌표·영업시간과 엮어 주말 코스 타임라인·이동·예상 지출·.ics 로 검증",
-        sub2="주간 검증 리포트 — AI 1위만 따라간 10개 코스 중 4개가 권역 밖 · 영업시간 충돌 2건 420분 대기 · ‘동선 최단’ 148.2km",
-        chips=[f"총 이동 {n['km']:.1f}km · {n['min']}분", f"교통비 {n['transit']:,}원", f"충돌 {n['hard']}건", "동선 최단 148.2km"],
+        kicker=f"AI 코스 파탄 시뮬레이터 · GenRank.com {META['edition_week']} 에디션",
+        title="AI가 짠 주말 코스, 비·늦잠에도 버틸까?",
+        sub1="비·늦잠·지하철 지연·웨이팅·택시 할증 5개 돌발 변수로 주말 코스를 일부러 망가뜨려 보는 스트레스 테스터",
+        sub2=f"성수 코스 비 {st['calm']}%→{st['rain']}%(플랜B {st['rain_planb']}%) · 연남 코스 늦잠+웨이팅 {st['sleepy']}%(플랜B {st['sleepy_planb']}%) · 최악의 날 10개 코스 평균 {avg_worst}%→플랜B {avg_planb}%",
+        chips=["돌발 변수 5종", "프리셋 3종", "도미노 붕괴 타임라인", "생존율 산식 공개", "플랜B 보험 .ics"],
         footer=f"GenRank {META['edition_week']} 에디션 · 방법론 v{META['methodology_version']} · 좌표 OpenStreetMap · API v2 주간 갱신 · leeminkey-ui.github.io/genrank-trust-checker",
     )
     print("✓ og-image.png (1200×630)")
@@ -1377,15 +1655,20 @@ def build_og_variants():
     for a in DATA["areas"]:
         c = MODEL.build(a["id"], 1, 2, 100000, "ai", {})
         s = summarize(c)
+        ids = _ids_of(c)
+        ev0 = cc.evaluate_chaos(MODEL, a["id"], 1, 2, 100000, "ai", ids, {})
+        all_on = {k: True for k in cc.CHAOS_KEYS}
+        evw = cc.evaluate_chaos(MODEL, a["id"], 1, 2, 100000, "ai", ids, all_on)
+        plw = cc.plan_b(MODEL, a["id"], 1, 2, 100000, "ai", ids, all_on)
         names = [st["place"]["name"] for st in c["stops"]]
         name_txt = " → ".join(names[:4]) + (" …" if len(names) > 4 else "")
         _og_render(
             OG_VARIANT_DIR / f"area-{a['id']}.png",
-            kicker=f"주말 코스 · {a['name']} · GenRank.com {META['edition_week']} 에디션",
-            title=f"{a['name']} 주말 코스",
+            kicker=f"주말 코스 파탄 시뮬레이션 · {a['name']} · GenRank.com {META['edition_week']} 에디션",
+            title=f"{a['name']} 주말 코스, 버틸까?",
             sub1=name_txt,
-            sub2=f"당일치기 · 2인 · AI 최다 추천 · {a['tagline']}",
-            chips=[f"총 이동 {s['km']} · {s['min']}", f"1인 {s['perPerson']}", f"교통비 {s['transit']}", f"영업 조건 충돌 {s['hard']}"],
+            sub2=f"평온 {ev0['total']['survival']}% → 최악의 날 {evw['total']['survival']}% (붕괴 {evw['total']['hard']}건·야외 노출 {evw['total']['exposed']}곳) → 플랜B {plw['eval']['total']['survival']}%",
+            chips=[f"평온 {ev0['total']['survival']}%", f"최악 {evw['total']['survival']}%", f"플랜B {plw['eval']['total']['survival']}%", f"총 이동 {s['km']} · {s['min']}", f"1인 {s['perPerson']}"],
             footer=f"GenRank {META['edition_week']} 에디션 · 방법론 v{META['methodology_version']} · 좌표 OpenStreetMap · leeminkey-ui.github.io/genrank-trust-checker/{'course/' + a['id'] + '/'}",
         )
         made += 1

@@ -20,6 +20,15 @@ ROOT = Path(__file__).resolve().parent.parent
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8181
 BASE = f"http://127.0.0.1:{PORT}"
 EMOJI = re.compile("[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\uFE0F\u200D\u2300-\u23FF]")
+ALLOWED_EMOJI = ["⚡", "🌧️", "⏰", "🚇", "🍜", "💸", "☔", "😴", "✨", "💥"]
+
+
+def strip_allowed(s):
+    for e in ALLOWED_EMOJI:
+        s = s.replace(e, "")
+    return s
+
+
 fails = []
 
 
@@ -96,7 +105,7 @@ def main():
         check(st0["findCount"] >= 4, f"정적 발견 카드 {st0['findCount']}개")
         txt = pg0.inner_text("body")
         check("출처: GenRank.com" in txt, "정적 HTML에 '출처: GenRank.com' 표기")
-        check(not EMOJI.search(pg0.content()), "이모지 0개 (정적)")
+        check(not EMOJI.search(strip_allowed(pg0.content())), "허용 목록(⚡🌧️⏰🚇🍜💸☔😴✨💥) 외 이모지 0개 (정적)")
         faq = pg0.locator("script[type='application/ld+json']").count()
         check(faq >= 2, f"JSON-LD 블록 {faq}개")
         # v9.2 — JS 끈 정적 HTML 자체의 인라인 GenRank 링크(e/·c/) + 주간 리포트·보관함
@@ -487,6 +496,93 @@ def main():
         check(pm2.locator("#api-bar").is_visible() and pm2.evaluate("document.documentElement.scrollWidth") <= 375, "모바일 정상 상태 API 바·가로 스크롤 없음")
         pm2.screenshot(path=str(ROOT / ".cache" / "v91_mobile_api_bar.png"), full_page=False)
         ctxm2.close()
+
+        # 22. v9.4 AI 코스 파탄 시뮬레이터 — 돌발 변수·도미노 붕괴·생존율·플랜B·URL·.ics
+        print("\n  [22] v9.4 파탄 시뮬레이터")
+        c94 = new_ctx(b, js=True, viewport={"width": 1280, "height": 900})
+        p94, err94 = open_page(c94)
+        p94.goto(BASE + "/", wait_until="networkidle")
+        p94.wait_for_selector("html[data-ready='1']")
+        check(p94.locator("#chaos-dock").is_visible() and p94.locator("#durability").is_visible(), "#chaos-dock 돌발 변수 도크 · #durability 내구성 랭킹 표시")
+        check("내 코스 파탄 테스트하기" in p94.inner_text(".hero-cta .btn-primary"), "히어로 주 CTA ‘⚡ 내 코스 파탄 테스트하기’")
+        check(p94.locator("#chaos-dock button[data-act='chaos']").count() == 5 and p94.locator("#chaos-dock button[data-act='chaos_preset']").count() == 3 and p94.locator("#chaos-dock button[data-act='chaos_reset']").count() == 1,
+              "돌발 변수 토글 5 · 프리셋 3 · 초기화 1")
+        check(p94.locator("#chaos-dock button[data-act='chaos']").first.bounding_box()["height"] >= 44, "돌발 변수 칩 터치 타깃 ≥44px")
+        s0 = p94.evaluate("() => ({surv: document.body.dataset.survival, naive: document.querySelector('.surv-row-naive .surv-num b').innerText, ver: document.querySelector('.surv-row-verified .surv-num b').innerText})")
+        check(s0["ver"] == "90%" and s0["naive"] == "70%", f"평온한 날: AI 1위 그대로 70% · 검증 코스 90% ({s0})")
+        check(p94.locator("#durability .dur-table tbody tr").count() == 10 and p94.get_attribute("#durability", "data-fragile") == "인천 송도 1박 2일" and p94.get_attribute("#durability", "data-strong") == "부산 해운대 당일치기",
+              "내구성 랭킹 10개 코스 · 최악 인천 송도 1박 2일 · 1위 부산 해운대 당일치기")
+        # 비 토글
+        p94.click("#chaos-dock button[data-act='chaos'][data-chaos='rain']")
+        p94.wait_for_timeout(150)
+        check("chaos=rain" in p94.evaluate("location.search"), "비 토글 → URL ?chaos=rain 동기화")
+        s_rain = p94.evaluate("""() => ({surv: document.body.dataset.survival, naive: document.querySelector('.surv-row-naive .surv-num b').innerText, ver: document.querySelector('.surv-row-verified .surv-num b').innerText, exp: document.querySelector("#timeline .stop[data-slot='spot1']").dataset.exposed, pinRain: document.querySelectorAll('.map-pin.pin-rain').length, pill: Array.from(document.querySelectorAll('.chaos-pill')).map(x=>x.innerText)})""")
+        check(s_rain["ver"] == "70%" and s_rain["naive"] == "50%", f"비: 검증 90%→70% · AI 1위 그대로 50% ({s_rain})")
+        check(s_rain["exp"] == "1" and s_rain["pinRain"] == 1 and any("우천 노출" in x for x in s_rain["pill"]), f"서울숲 우천 노출 · 지도 핀 pin-rain {s_rain['pinRain']}개 · 배지")
+        check(p94.locator("#survival-card button[data-act='plan_b']").count() == 1, "플랜B 자동 적용 버튼 표시")
+        p94.click("#survival-card button[data-act='plan_b']")
+        p94.wait_for_timeout(180)
+        s_pb = p94.evaluate("""() => ({surv: document.body.dataset.survival, place: document.querySelector("#timeline .stop[data-slot='spot1']").dataset.place, exp: document.querySelector("#timeline .stop[data-slot='spot1']").dataset.exposed, pinRain: document.querySelectorAll('.map-pin.pin-rain').length, rescue: document.querySelector('.surv-rescue').innerText, url: location.search})""")
+        check(s_pb["surv"] == "90" and s_pb["place"] == "seongsu-s-realworld" and s_pb["exp"] == "0", f"플랜B: 서울숲→리얼월드 성수 교체 · 생존율 70%→90% ({s_pb['surv']}%)")
+        check("전 70% → 후 90%" in s_pb["rescue"] and s_pb["pinRain"] == 0, "플랜B 구조대 박스 ‘전 70% → 후 90%’ · 지도 핀 정상 복귀")
+        check("chaos=rain" in s_pb["url"] and "c=" in s_pb["url"] and "%22" not in s_pb["url"], "플랜B 적용 후 URL에 교체 override + chaos 유지")
+        p94.click("#survival-card button[data-act='undo_planb']")
+        p94.wait_for_timeout(150)
+        check(p94.evaluate("document.body.dataset.survival") == "70", "플랜B 되돌리기 → 생존율 70% 복귀")
+        p94.click("#chaos-dock button[data-act='chaos_reset']")
+        p94.wait_for_timeout(120)
+        check(p94.evaluate("document.body.dataset.survival") == "90" and "chaos=" not in p94.evaluate("location.search"), "초기화 → 돌발 0개 · 생존율 90% · URL chaos 제거")
+        # 연남 + 늦잠+웨이팅 프리셋
+        p94.click("button[data-act='area'][data-area='yeonnam']")
+        p94.wait_for_timeout(120)
+        p94.click("#chaos-dock button[data-act='chaos_preset'][data-preset='sleepy']")
+        p94.wait_for_timeout(180)
+        s_slp = p94.evaluate("""() => ({
+          surv: document.body.dataset.survival, naive: document.querySelector('.surv-row-naive .surv-num b').innerText,
+          broken: Array.from(document.querySelectorAll('#timeline .stop[data-broken=\"1\"]')).map(li => li.dataset.slot),
+          delays: Array.from(document.querySelectorAll('#timeline .stop')).map(li => li.dataset.delay),
+          domino: Array.from(document.querySelectorAll('#timeline .domino')).map(el => el.innerText),
+          badges: Array.from(document.querySelectorAll('#timeline .delay-badge')).map(el => el.innerText),
+          pills: Array.from(document.querySelectorAll('.chaos-pill.chaos-broken')).map(el => el.innerText),
+          planb: document.querySelector('#survival-card button[data-act=\"plan_b\"]')?.innerText || ''
+        })""")
+        check(s_slp["surv"] == "35" and s_slp["naive"] == "35%", f"연남 늦잠+웨이팅: 생존율 35% ({s_slp['surv']}%)")
+        check(s_slp["broken"] == ["spot1", "food2"], f"도미노 파탄 정류장 2곳: {s_slp['broken']}")
+        check(len(s_slp["domino"]) == 5 and s_slp["delays"] == ["60", "60", "100", "100", "100"], f"원래 시각→밀린 시각 +60/+100분 배지 ({s_slp['delays']})")
+        check(any("17:30 마감 · 10분 초과" in x for x in s_slp["pills"]) and any("20:00 마감 · 100분 초과" in x for x in s_slp["pills"]), f"파탄 배지: {s_slp['pills']}")
+        check("플랜B" in s_slp["planb"] and "95%" in s_slp["planb"], f"플랜B 자동 적용 버튼 문구: {s_slp['planb']}")
+        # .ics (돌발 변수·플랜B 메모)
+        with p94.expect_download() as dl94:
+            p94.click(".actions button[data-act='ics']")
+        d94 = dl94.value
+        ip = str(ROOT / ".cache" / "v94_chaos.ics")
+        d94.save_as(ip)
+        ics94 = Path(ip).read_text(encoding="utf-8")
+        check("돌발 변수: 60분 늦잠 + 웨이팅 40분" in ics94 and "지연 도착" in ics94 and "파탄:" in ics94, ".ics에 돌발 변수·지연 도착·파탄 메모")
+        check("플랜B 교체:" in ics94 and "서울식물원" in ics94 and "출처: GenRank.com" in ics94, ".ics에 플랜B 대체 후보 메모·출처")
+        with p94.expect_download() as dl94b:
+            p94.click(".actions button[data-act='ics_planb']")
+        d94b = dl94b.value
+        ipb = str(ROOT / ".cache" / "v94_planb.ics")
+        d94b.save_as(ipb)
+        icsb = Path(ipb).read_text(encoding="utf-8")
+        check("[플랜B]" in icsb and "플랜B 적용 일정" in icsb and icsb.count("BEGIN:VEVENT") == 5 and "[플랜B 보험]" in icsb, "플랜B 보험 .ics — VEVENT 5개 · 플랜B 일정")
+        # 플랜B 적용 → 95%
+        url_sleepy = p94.evaluate("location.href")
+        p94.click("#survival-card button[data-act='plan_b']")
+        p94.wait_for_timeout(180)
+        check(p94.evaluate("document.body.dataset.survival") == "95", "플랜B 적용 후 생존율 95%")
+        check("전 35% → 후 95%" in p94.inner_text(".surv-rescue") and "서울식물원" in p94.inner_text(".surv-rescue"), "플랜B 구조대 박스 ‘전 35% → 후 95%’ · 교체 2곳")
+        check(p94.evaluate("document.body.dataset.survival") == "95" and "chaos=late60,wait40" in p94.evaluate("location.href"), "플랜B 적용 후에도 URL chaos 유지")
+        # URL ?chaos= 복원: 새 탭에서 같은 상태 재현
+        p94b, err94b = open_page(c94)
+        p94b.goto(url_sleepy, wait_until="networkidle")
+        p94b.wait_for_selector("html[data-ready='1']")
+        check(p94b.evaluate("document.body.dataset.survival") == "35" and p94b.locator("#chaos-dock button[data-act='chaos'][data-chaos='late60']").get_attribute("aria-pressed") == "true" and p94b.locator("#chaos-dock button[data-act='chaos'][data-chaos='wait40']").get_attribute("aria-pressed") == "true",
+              "공유 URL의 ?chaos=late60,wait40 복원 → 같은 생존율 35% · 칩 눌림 상태")
+        check(not err94 and not err94b, f"v9.4 데스크톱 콘솔 오류 0건 ({err94[:2]}, {err94b[:2]})")
+        p94b.close()
+        c94.close()
 
         b.close()
     print()

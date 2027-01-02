@@ -602,3 +602,197 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+/* ══════════════════════════════════════════════════════════════
+   v9.4 — AI 코스 파탄 시뮬레이터 (돌발 변수 도크 · 생존율 · 도미노 타임라인 · 내구성 랭킹)
+   ══════════════════════════════════════════════════════════════ */
+
+/* ── 돌발 변수 스트레스 테스트 도크 ─────────────────────── */
+.chaos-dock {
+  margin-top: 22px; scroll-margin-top: 76px;
+  background: var(--ink); color: #f4efe4;
+  border: 1px solid #0b1626; border-radius: 24px;
+  padding: 26px 28px 24px; box-shadow: var(--shadow-lg);
+  position: relative; overflow: hidden;
+}
+.chaos-dock::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: linear-gradient(90deg, var(--accent) 0%, var(--gold) 55%, var(--red) 100%); }
+.chaos-top { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(260px, .9fr); gap: 20px 26px; align-items: start; }
+.chaos-intro { min-width: 0; }
+.chaos-kicker { display: inline-block; font-size: 11.5px; font-weight: 800; letter-spacing: .04em; color: #9bd9e6; border: 1px solid rgba(155, 217, 230, .38); border-radius: 999px; padding: 3px 11px; }
+.chaos-title { margin-top: 10px; font-family: var(--serif); font-weight: 900; font-size: clamp(24px, 2.6vw, 34px); line-height: 1.22; letter-spacing: -0.04em; color: #fff; }
+.chaos-sub { margin-top: 8px; font-size: 13.5px; line-height: 1.65; color: #c6d2e0; max-width: 640px; }
+.chaos-sub b { color: #fff; }
+.chaos-live { background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .16); border-radius: 18px; padding: 14px 16px 13px; min-width: 0; }
+.chaos-live-row { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; }
+.chaos-live-lab { font-size: 12px; font-weight: 700; color: #c6d2e0; }
+.chaos-live-num { font-family: var(--serif); font-weight: 900; font-size: 26px; letter-spacing: -0.03em; line-height: 1.1; }
+.chaos-live-num.is-low { color: #ff9d94; }
+.chaos-live-num.is-ok { color: #8fe0b4; }
+.chaos-live-sep { color: #7f93aa; font-size: 15px; }
+.chaos-live-stats { margin-top: 7px; font-size: 12px; color: #c6d2e0; line-height: 1.55; }
+.chaos-live-stats b { color: #fff; font-family: var(--mono); font-weight: 700; }
+.chaos-live-cta { margin-top: 7px; font-size: 12px; color: #c6d2e0; }
+.chaos-live-cta a { color: #9bd9e6; font-weight: 700; text-decoration: none; border-bottom: 1px dotted rgba(155, 217, 230, .6); display: inline-flex; align-items: center; min-height: 32px; }
+.chaos-live-cta a:hover { color: #d4f1f8; }
+.chaos-chips { margin-top: 18px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) auto; gap: 8px; align-items: stretch; }
+.chaos-chip { display: flex; align-items: center; justify-content: flex-start; gap: 9px; text-align: left; min-height: 62px; padding: 9px 11px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, .22); background: rgba(255, 255, 255, .07); color: #eef3f8; font-weight: 700; line-height: 1.3; }
+.chaos-chip:hover { background: rgba(255, 255, 255, .13); border-color: rgba(255, 255, 255, .45); color: #fff; }
+.chaos-chip.is-on { background: #fff; color: var(--ink); border-color: #fff; box-shadow: 0 8px 18px -10px rgba(0, 0, 0, .8); }
+.chaos-chip.is-on:hover { background: #fff; color: var(--ink); }
+.chaos-emoji { font-size: 20px; line-height: 1; flex: none; }
+.chaos-chip-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.chaos-chip-txt b { font-size: 13px; font-weight: 800; letter-spacing: -0.02em; word-break: keep-all; }
+.chaos-chip-txt small { font-size: 10.5px; font-weight: 500; opacity: .72; line-height: 1.4; word-break: keep-all; }
+.chaos-chip.is-on .chaos-chip-txt small { opacity: .68; }
+.chaos-reset { align-self: stretch; min-height: 62px; border-radius: 14px; border: 1px dashed rgba(255, 255, 255, .4); background: transparent; color: #dbe5ef; padding: 8px 14px; font-weight: 800; }
+.chaos-reset:hover { background: rgba(255, 255, 255, .1); border-color: #fff; color: #fff; }
+.chaos-presets { margin-top: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 7px 8px; }
+.chaos-label { font-size: 11.5px; font-weight: 800; color: #9fb0c4; letter-spacing: .02em; margin-right: 2px; }
+.chaos-preset { min-height: 44px; padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .26); background: rgba(255, 255, 255, .05); color: #eef3f8; font-size: 13px; font-weight: 800; }
+.chaos-preset:hover { background: rgba(255, 255, 255, .13); color: #fff; border-color: rgba(255, 255, 255, .5); }
+.chaos-preset.is-on { background: var(--gold); color: #221a08; border-color: var(--gold); }
+
+/* ── 최악의 날 내구성 랭킹 ─────────────────────────────── */
+.durability { margin-top: 22px; background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: 26px 28px 22px; box-shadow: var(--shadow-md); position: relative; overflow: hidden; }
+.durability::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--red); }
+.dur-kicker { display: inline-block; font-size: 11.5px; font-weight: 800; letter-spacing: .01em; color: var(--red-ink); background: var(--red-soft); border-radius: 999px; padding: 4px 12px; line-height: 1.5; }
+.dur-title { margin-top: 11px; font-family: var(--serif); font-weight: 900; font-size: clamp(21px, 2.3vw, 29px); line-height: 1.26; letter-spacing: -0.04em; }
+.dur-title em { font-style: normal; color: var(--red); }
+.dur-sub { margin-top: 8px; font-size: 13px; line-height: 1.65; color: var(--ink-2); max-width: 900px; }
+.dur-sub code { font-family: var(--mono); font-size: 11.5px; background: var(--paper-2); padding: 1px 5px; border-radius: 5px; }
+.dur-cards { margin-top: 16px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.dur-card { border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--card-2); padding: 12px 14px 13px; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.dur-card span { font-size: 11px; font-weight: 800; color: var(--ink-3); }
+.dur-card b { font-family: var(--serif); font-weight: 900; font-size: 17px; letter-spacing: -0.03em; line-height: 1.3; }
+.dur-card i { font-style: normal; font-size: 11.5px; color: var(--ink-2); line-height: 1.5; }
+.dur-fragile { border-top: 3px solid var(--red); }
+.dur-fragile b { color: var(--red); }
+.dur-strong { border-top: 3px solid var(--green); }
+.dur-strong b { color: var(--green); }
+.dur-table-wrap { margin-top: 14px; overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--card); }
+.dur-table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 860px; }
+.dur-table caption { text-align: left; font-size: 11px; color: var(--ink-3); padding: 9px 12px 7px; caption-side: top; }
+.dur-table th, .dur-table td { padding: 8px 9px; border-top: 1px solid var(--line); text-align: left; vertical-align: top; }
+.dur-table thead th { border-top: 0; border-bottom: 1.5px solid var(--ink); font-size: 11px; color: var(--ink-2); white-space: nowrap; }
+.dur-table tbody th { font-weight: 800; white-space: nowrap; }
+.dur-table tbody th small { display: block; font-weight: 500; color: var(--ink-3); font-size: 10.5px; }
+.dur-rank { font-family: var(--mono); font-weight: 800; color: var(--ink-3); }
+.dur-pill { display: inline-block; font-family: var(--mono); font-weight: 800; font-size: 12px; border-radius: 999px; padding: 2px 9px; border: 1px solid var(--line); white-space: nowrap; }
+.dur-pill.is-low { color: var(--red); background: var(--red-soft); border-color: #e8bcb6; }
+.dur-pill.is-mid { color: var(--amber); background: var(--amber-soft); border-color: #ecd7a5; }
+.dur-pill.is-ok { color: var(--green); background: var(--green-soft); border-color: #b4d8c4; }
+.dur-worst { min-width: 160px; color: var(--ink-2); }
+.dur-note { margin-top: 10px; font-size: 11.5px; line-height: 1.65; color: var(--ink-3); }
+.dur-note b { color: var(--ink-2); }
+
+/* ── 코스 생존율 카드 ─────────────────────────────────── */
+.survival { margin-top: 16px; }
+.surv-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px 18px; flex-wrap: wrap; }
+.surv-head-l { min-width: 0; }
+.surv-scenario { margin-top: 3px; font-size: 12px; font-weight: 700; color: var(--accent-ink); }
+.surv-stats { font-size: 12px; color: var(--ink-2); line-height: 1.6; }
+.surv-stats b { font-family: var(--mono); font-weight: 800; color: var(--ink); }
+.surv-bars { margin-top: 13px; display: grid; gap: 9px; }
+.surv-row { display: grid; grid-template-columns: minmax(150px, 210px) minmax(0, 1fr) minmax(88px, auto); gap: 10px 14px; align-items: center; border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 10px 12px; background: var(--card-2); }
+.surv-name { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.surv-name b { font-size: 13.5px; font-weight: 800; }
+.surv-name span { font-size: 10.5px; color: var(--ink-3); line-height: 1.4; }
+.surv-meter { height: 16px; border-radius: 999px; background: var(--paper-3); overflow: hidden; min-width: 60px; }
+.surv-fill { display: block; height: 100%; border-radius: 999px; background: var(--green); transition: width .25s ease; }
+.surv-row-naive .surv-fill { background: var(--red); }
+.surv-row-verified .surv-fill { background: var(--green); }
+.surv-num { text-align: right; }
+.surv-num b { display: block; font-family: var(--serif); font-weight: 900; font-size: 24px; line-height: 1.1; letter-spacing: -0.03em; }
+.surv-row-naive .surv-num b { color: var(--red); }
+.surv-row-verified .surv-num b { color: var(--green); }
+.surv-num small { display: block; font-size: 10.5px; color: var(--ink-3); white-space: nowrap; }
+.surv-rescue { margin-top: 12px; border: 1px solid #cbe5ec; background: var(--accent-tint); border-radius: var(--radius-sm); padding: 11px 13px; display: flex; align-items: center; justify-content: space-between; gap: 8px 14px; flex-wrap: wrap; }
+.surv-rescue.is-clear { background: var(--card-2); border-color: var(--line); }
+.surv-rescue.is-applied { background: var(--green-soft); border-color: #b4d8c4; align-items: flex-start; }
+.surv-rescue-line { font-size: 13px; font-weight: 700; color: var(--ink); line-height: 1.55; }
+.surv-rescue-line b { font-family: var(--serif); font-weight: 900; font-size: 16px; }
+.surv-delta { display: inline-block; font-family: var(--mono); font-size: 11.5px; font-weight: 800; color: var(--green); background: #fff; border: 1px solid #b4d8c4; border-radius: 999px; padding: 1px 8px; }
+.surv-replaced { margin: 6px 0 0; display: grid; gap: 3px; font-size: 12px; color: var(--ink-2); width: 100%; }
+.surv-replaced li { display: flex; flex-wrap: wrap; gap: 2px 6px; align-items: baseline; }
+.surv-replaced span { font-size: 10.5px; font-weight: 800; color: var(--ink-3); background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 1px 7px; }
+.surv-replaced b { color: var(--green); }
+.btn-planb { min-height: 44px; }
+.surv-formula { margin-top: 11px; padding-top: 10px; border-top: 1px dashed var(--line); font-size: 11.5px; line-height: 1.65; color: var(--ink-3); }
+.surv-formula b { color: var(--ink-2); }
+
+/* ── 타임라인 도미노 붕괴 표현 ─────────────────────────── */
+.stop.is-exposed .stop-body { border-color: #e6c6a0; background: #fffaf0; }
+.stop.is-exposed::before { border-color: var(--red); background: var(--amber-soft); border-style: dashed; }
+.stop-chaos { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.chaos-pill { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 800; border-radius: 999px; padding: 3px 10px; border: 1px solid var(--line); line-height: 1.45; }
+.chaos-broken { color: #fff; background: var(--red); border-color: var(--red); }
+.chaos-rain { color: var(--red-ink); background: var(--red-soft); border-color: #e8bcb6; }
+.stop-time .domino { display: block; margin-top: 3px; font-style: normal; font-size: 10.5px; color: var(--ink-3); text-decoration: line-through; text-decoration-color: #c8bba2; white-space: nowrap; }
+.stop-time .delay-badge { display: inline-block; margin-top: 2px; font-family: var(--mono); font-size: 10.5px; font-weight: 800; color: #fff; background: var(--red); border-radius: 999px; padding: 1px 7px; white-space: nowrap; }
+.leg-extra { font-style: normal; font-family: var(--mono); font-size: 10.5px; font-weight: 800; color: var(--red); margin-left: 2px; }
+.timeline-legend { display: flex; flex-wrap: wrap; gap: 5px 14px; align-items: center; margin-top: 8px; padding: 10px 0 2px 104px; font-size: 11px; color: var(--ink-3); border-top: 1px dashed var(--line); }
+.timeline-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.timeline-legend .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
+.dot-ink { background: var(--ink); }
+.dot-red { background: var(--red); }
+.dot-rain { background: var(--card); border: 2px dashed var(--red); width: 11px !important; height: 11px !important; }
+.timeline-legend .badge-sample { display: inline-block; font-family: var(--mono); font-size: 10px; font-weight: 800; color: #fff; background: var(--red); border-radius: 999px; padding: 1px 7px; text-decoration: none; }
+.stop.is-open .stop-body { border-color: var(--accent); }
+
+/* ── 지도: 파탄·우천 핀 ─────────────────────────────────── */
+.map-pin.pin-hard circle { fill: var(--red); }
+.map-pin.pin-rain circle { fill: var(--card); stroke: var(--red); stroke-width: 2.5; stroke-dasharray: 3 2.5; }
+.map-pin.pin-rain text { fill: var(--red); }
+.map-legend li.lg-broken .lg-num { background: var(--red); }
+.map-legend li.lg-exposed .lg-num { background: var(--card); color: var(--red); border: 2px dashed var(--red); }
+.map-legend li.lg-exposed .lg-name { text-decoration: underline wavy #e8bcb6; text-underline-offset: 3px; }
+
+/* ── 권역 페이지 파탄 요약 ─────────────────────────────── */
+.area-chaos { margin-top: 18px; }
+.area-chaos-grid { margin: 12px 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.area-chaos-grid > div { border: 1px solid var(--line); border-top: 3px solid var(--accent); border-radius: var(--radius-sm); background: var(--card-2); padding: 11px 12px 12px; min-width: 0; }
+.area-chaos-grid .area-chaos-worst { border-top-color: var(--red); }
+.area-chaos-grid dt { font-size: 11.5px; font-weight: 800; color: var(--ink-3); }
+.area-chaos-grid dd { margin: 4px 0 0; }
+.area-chaos-grid dd b { display: block; font-family: var(--serif); font-weight: 900; font-size: 24px; line-height: 1.15; letter-spacing: -0.03em; color: var(--ink); }
+.area-chaos-grid .area-chaos-worst dd b { color: var(--red); }
+.area-chaos-grid dd i { display: block; margin-top: 3px; font-style: normal; font-size: 11px; line-height: 1.5; color: var(--ink-2); }
+.how-grid { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+
+/* ── v9.4 반응형 ─────────────────────────────────────── */
+@media (max-width: 1020px) {
+  .chaos-chips { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .chaos-reset { min-height: 48px; }
+  .area-chaos-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 768px) {
+  .chaos-dock { padding: 20px 16px 18px; border-radius: 20px; }
+  .chaos-top { grid-template-columns: 1fr; gap: 12px; }
+  .chaos-chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .chaos-chip { min-height: 56px; }
+  .chaos-reset { min-height: 44px; grid-column: span 2; }
+  .chaos-preset { min-height: 44px; }
+  .chaos-live-cta a { min-height: 44px; }
+  .durability { padding: 20px 16px 18px; border-radius: 20px; }
+  .dur-cards { grid-template-columns: 1fr; }
+  .surv-row { grid-template-columns: 1fr auto; gap: 6px 12px; }
+  .surv-row .surv-name { grid-column: 1; grid-row: 1; }
+  .surv-row .surv-num { grid-column: 2; grid-row: 1; }
+  .surv-row .surv-meter { grid-column: 1 / -1; grid-row: 2; }
+  .timeline-legend { padding-left: 78px; }
+  .btn-planb { min-height: 44px; width: 100%; }
+}
+@media (max-width: 480px) {
+  .chaos-dock { padding: 18px 13px 15px; border-radius: 18px; }
+  .chaos-title { font-size: 23px; }
+  .chaos-chips { grid-template-columns: 1fr; }
+  .chaos-reset { grid-column: auto; }
+  .chaos-chip { min-height: 54px; }
+  .durability { padding: 18px 13px 16px; border-radius: 18px; }
+  .dur-title { font-size: 20px; }
+  .surv-num b { font-size: 21px; }
+  .surv-stats { font-size: 11.5px; }
+  .timeline-legend { padding-left: 0; }
+  .area-chaos-grid { grid-template-columns: 1fr; }
+  .surv-replaced { font-size: 11.5px; }
+}
