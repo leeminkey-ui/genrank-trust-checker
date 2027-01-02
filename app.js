@@ -1,4 +1,4 @@
-/* AI 주말 코스 동선 검증기 — 꽃한소담 (v9.2)
+/* AI 주말 코스 동선 검증기 — 꽃한소담 (v9.3)
  * GenRank.com 순위(2026-12-27 에디션) + OpenStreetMap 좌표를 엮어
  * 주말 코스 타임라인·이동·예상 지출·영업 조건 충돌을 계산한다.
  * scripts/course_core.py 와 같은 산식(거리·이동·영업조건)을 쓴다.
@@ -453,6 +453,10 @@
     svg += '<g class="map-scale"><line x1="18" y1="' + (H - 16) + '" x2="' + (18 + barPx) + '" y2="' + (H - 16) + '"/><text x="18" y="' + (H - 22) + '">' + barKm + ' km</text></g>';
     // 북쪽 화살표
     svg += '<g class="map-north" transform="translate(' + (W - 24) + ',24)"><path d="M0 -12 L5 4 L0 1 L-5 4 Z"/><text x="0" y="18" text-anchor="middle">N</text></g>';
+    // 권역 중심 반경 링(장식용, 동선 뒤)
+    var cxy = { x: X(proj(c.lat, c.lng)), y: Y(proj(c.lat, c.lng)) };
+    svg += '<circle class="map-ring" cx="' + cxy.x.toFixed(1) + '" cy="' + cxy.y.toFixed(1) + '" r="82"/>';
+    svg += '<circle class="map-ring" cx="' + cxy.x.toFixed(1) + '" cy="' + cxy.y.toFixed(1) + '" r="138"/>';
     // 동선
     var prevPt = null;
     pts.forEach(function (q, i) {
@@ -467,7 +471,6 @@
       prevPt = xy; q.xy = xy;
     });
     // 중심 표시
-    var cxy = { x: X(proj(c.lat, c.lng)), y: Y(proj(c.lat, c.lng)) };
     svg += '<g class="map-center"><circle cx="' + cxy.x + '" cy="' + cxy.y + '" r="3.5"/><text x="' + (cxy.x + 7) + '" y="' + (cxy.y + 4) + '">권역 중심</text></g>';
     // 정류장 마커 (겹치면 살짝 밀어서 배치)
     var placed = [];
@@ -665,6 +668,7 @@
     return cards.slice(0, 5);
   }
 
+  var FIND_KIND_LABEL = { compare: '비교', conflict: '충돌', outlier: '권역 밖', stay: '숙소', weekly: '주간 변동' };
   function renderFindings(course) {
     var cards = findings(course);
     return cards.map(function (c) {
@@ -683,6 +687,7 @@
       });
       if (parts.length) links = '<p class="find-links"><span>GenRank.com 원문</span> ' + parts.join(' · ') + '</p>';
       return '<article class="find find-' + c.kind + '">' +
+        '<span class="find-badge">' + esc(FIND_KIND_LABEL[c.kind] || '발견') + '</span>' +
         '<h3 class="find-title">' + esc(c.title) + '</h3>' +
         '<p class="find-lead">' + esc(c.lead) + '</p>' + rows +
         (c.line ? '<p class="find-line">' + esc(c.line) + '</p>' : '') + links +
@@ -710,6 +715,8 @@
       return '<button type="button" class="chip' + (state.criterion === c[0] ? ' is-on' : '') + '" data-act="criterion" data-criterion="' + c[0] + '" aria-pressed="' + (state.criterion === c[0]) + '">' + c[1] + '</button>';
     }).join('');
     return '<div class="ctl">' +
+      '<div class="ctl-head"><h2 class="ctl-title">내 주말 조건</h2>' +
+      '<span class="ctl-hint">권역·일정·예산을 바꾸면 타임라인·지도·요약이 즉시 다시 계산됩니다</span></div>' +
       '<div class="ctl-row ctl-areas"><span class="ctl-label">권역</span><div class="chips" role="group" aria-label="권역 선택">' + areaBtns + '</div></div>' +
       '<div class="ctl-row ctl-opts">' +
         '<div class="ctl-group"><span class="ctl-label">일정</span><div class="chips" role="group" aria-label="일정">' + dayBtns + '</div></div>' +

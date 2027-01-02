@@ -190,6 +190,8 @@ def render_controls(state) -> str:
         for c in ("ai", "route", "value"))
     return (
         '<div class="ctl">'
+        '<div class="ctl-head"><h2 class="ctl-title">내 주말 조건</h2>'
+        '<span class="ctl-hint">권역·일정·예산을 바꾸면 타임라인·지도·요약이 즉시 다시 계산됩니다</span></div>'
         f'<div class="ctl-row ctl-areas"><span class="ctl-label">권역</span><div class="chips" role="group" aria-label="권역 선택">{"".join(area_btns)}</div></div>'
         '<div class="ctl-row ctl-opts">'
         f'<div class="ctl-group"><span class="ctl-label">일정</span><div class="chips" role="group" aria-label="일정">{day_btns}</div></div>'
@@ -296,6 +298,8 @@ def render_map(course) -> str:
     out.append(f'<g class="map-scale"><line x1="18" y1="{H - 16}" x2="{18 + bar_px:.1f}" y2="{H - 16}"/><text x="18" y="{H - 22}">{bar_km} km</text></g>')
     out.append(f'<g class="map-north" transform="translate({W - 24},24)"><path d="M0 -12 L5 4 L0 1 L-5 4 Z"/><text x="0" y="18" text-anchor="middle">N</text></g>')
     cxy = (X(proj(c["lat"], c["lng"])), Y(proj(c["lat"], c["lng"])))
+    out.append(f'<circle class="map-ring" cx="{cxy[0]:.1f}" cy="{cxy[1]:.1f}" r="82"/>')
+    out.append(f'<circle class="map-ring" cx="{cxy[0]:.1f}" cy="{cxy[1]:.1f}" r="138"/>')
     prev_xy = None
     for i, q in enumerate(pts):
         xy = None if q["s"]["outOfArea"] else (X(q["p"]), Y(q["p"]))
@@ -495,6 +499,9 @@ def _cat_links(*place_lists):
     return out
 
 
+FIND_KIND_LABEL = {"compare": "비교", "conflict": "충돌", "outlier": "권역 밖", "stay": "숙소", "weekly": "주간 변동"}
+
+
 def render_findings(cards) -> str:
     out = []
     for c in cards:
@@ -516,7 +523,7 @@ def render_findings(cards) -> str:
         if parts:
             links = '<p class="find-links"><span>GenRank.com 원문</span> ' + " · ".join(parts) + '</p>'
         out.append(
-            f'<article class="find find-{c["kind"]}"><h3 class="find-title">{esc(c["title"])}</h3>'
+            f'<article class="find find-{c["kind"]}"><span class="find-badge">{esc(FIND_KIND_LABEL.get(c["kind"], "발견"))}</span><h3 class="find-title">{esc(c["title"])}</h3>'
             f'<p class="find-lead">{esc(c["lead"])}</p>{rows}'
             + (f'<p class="find-line">{esc(c["line"])}</p>' if c.get("line") else "") + links + '</article>')
     return "".join(out)
@@ -535,7 +542,7 @@ def head_block(*, title, desc, canonical, root, jsonld=None, extra_meta="", og_i
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{esc(title)}</title>
   <meta name="description" content="{esc(desc)}">
-  <meta name="theme-color" content="#F6F1E7">
+  <meta name="theme-color" content="#F4EFE4">
   <link rel="canonical" href="{canonical}">
   <meta property="og:site_name" content="{esc(SITE_NAME)}">
   <meta property="og:locale" content="ko_KR">
@@ -551,7 +558,7 @@ def head_block(*, title, desc, canonical, root, jsonld=None, extra_meta="", og_i
   <meta name="twitter:title" content="{esc(title)}">
   <meta name="twitter:description" content="{esc(desc)}">
   <meta name="twitter:image" content="{og_image}">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23F6F1E7' stroke='%23211C15' stroke-width='3'/%3E%3Cpath d='M18 44c0-7 6-9 12-9s7-2 7-5-3-5-3-5' fill='none' stroke='%23C8472B' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='18' cy='45' r='5' fill='%23211C15'/%3E%3Ccircle cx='35' cy='25' r='5' fill='%23211C15'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23F4EFE4' stroke='%2312233A' stroke-width='3'/%3E%3Cpath d='M18 44c0-7 6-9 12-9s7-2 7-5-3-5-3-5' fill='none' stroke='%230C6B82' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='18' cy='45' r='5' fill='%2312233A'/%3E%3Ccircle cx='35' cy='25' r='5' fill='%2312233A'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
@@ -623,7 +630,7 @@ def footer(root) -> str:
     <div><b>GenRank.com API v2 연동</b> — /runs?language=ko → /categories/{{key}}/rankings?language=ko · 주간 자동 갱신 매주 월·화 07:30 KST (GitHub Actions·scripts/weekly_refresh.sh) · 최근 확인 {esc(_kst_label(API_STATUS.get("checked_at_kst") or "") or META["fetched_at"])} · API 키는 서버 시크릿에만 보관</div>
     <div><b>좌표·주소·일부 영업시간</b> — OpenStreetMap contributors (ODbL), Nominatim·Overpass 2026-12-30 조회 및 공개 안내</div>
     <div>{esc(META["price_note"])} {esc(META["hours_note"])}</div>
-    <div>AI 주말 코스 동선 검증기 (v9.2) · 팀 {TEAM} · GenRank.com 개발 공모전 2027 · <a href="{BASE_URL}" target="_blank" rel="noopener">leeminkey-ui.github.io/genrank-trust-checker</a></div>
+    <div>AI 주말 코스 동선 검증기 (v9.3) · 팀 {TEAM} · GenRank.com 개발 공모전 2027 · <a href="{BASE_URL}" target="_blank" rel="noopener">leeminkey-ui.github.io/genrank-trust-checker</a></div>
   </div>
 </footer>'''
 
@@ -755,7 +762,7 @@ def compute_weekly_report() -> dict:
     route_delta = {"km": round(agg["route"]["km"] - agg["naive"]["km"], 1), "min": agg["route"]["min"] - agg["naive"]["min"],
                    "transit": agg["route"]["transit"] - agg["naive"]["transit"]}
     return {
-        "version": "v9.2",
+        "version": "v9.3",
         "title": "주간 AI 추천 검증 리포트",
         "edition": META["edition_week"], "previous_edition": META["previous_week"], "next_edition": META["next_edition"],
         "methodology": META["methodology_version"], "fetched_at": META["fetched_at"],
@@ -914,10 +921,14 @@ def page_index() -> str:
   <section class="hero">
     <div class="hero-grid">
       <div class="hero-copy">
-        <h1>금요일 밤, AI가 짜 준 주말 코스 — <em>문 닫는 시간·동선·예산</em>부터 검증</h1>
+        <p class="hero-kicker"><span class="kicker-mark" aria-hidden="true"></span>AI 주말 코스 플래너 · GenRank.com {META["edition_week"]} 에디션</p>
+        <h1>AI가 짠 주말 코스,<br><em>문 닫는 시간·동선·예산</em>부터 검증</h1>
         <p class="hero-lead">{hero_conflict}권역을 고르면 GenRank.com AI 추천 순위에 실제 지점 좌표·영업시간을 엮어 타임라인·동선 지도·1인 예산을 바로 검증하고, 마음에 들면 보관함에 저장해 이번 주말 <b>.ics</b> 캘린더로 내려받습니다.</p>
-        <p class="hero-meta"><span>GenRank.com <b>{META["edition_week"]} 에디션</b> · 방법론 v{META["methodology_version"]}</span><span class="dot">·</span><span>권역 5곳 · 장소 <b>{len(DATA["places"])}곳</b></span><span class="dot">·</span><span>좌표 OpenStreetMap</span><span class="dot">·</span><span><b>출처: GenRank.com</b></span></p>
-        <p class="hero-jump"><a href="#weekly-report">이번 주 검증 리포트 — {wr['scope']['courses']}개 코스 중 {wn['outCourses']}개가 권역 밖</a><a href="#saved">내 코스 보관함 · 주간 순위 변동 알림</a></p>
+        <div class="hero-cta">
+          <a class="btn btn-primary btn-lg" href="#ctl-root">{IC["route"]}내 주말 코스 바로 검증하기</a>
+          <a class="btn btn-ghost btn-lg" href="#weekly-report">이번 주 검증 리포트 보기 — {wr['scope']['courses']}개 코스 중 {wn['outCourses']}개가 권역 밖</a>
+        </div>
+        <p class="hero-meta"><span><b>{META["edition_week"]} 에디션</b> · 방법론 v{META["methodology_version"]}</span><span>권역 <b>5곳</b> · 장소 <b>{len(DATA["places"])}곳</b></span><span>좌표 OpenStreetMap</span><span><b>출처: GenRank.com</b></span></p>
       </div>
       {saved_section()}
     </div>
@@ -925,9 +936,8 @@ def page_index() -> str:
 
   {render_weekly_report(wr)}
 
-  {api_bar()}
-
   <section class="ctl-wrap" id="ctl-root" aria-label="코스 조건">{render_controls(state)}</section>
+  <div class="planner-body">
   <div class="summary-wrap" id="summary" aria-live="polite">{render_summary(course, state)}</div>
 
   <div class="layout">
@@ -951,6 +961,9 @@ def page_index() -> str:
       </section>
     </div>
   </div>
+  </div>
+
+  {api_bar()}
 
   {how_section()}
 
@@ -991,10 +1004,11 @@ def page_area(area_id: str) -> str:
     body = f'''{topbar("../../")}
 <main class="wrap">
   <section class="hero">
+    <p class="hero-kicker"><span class="kicker-mark" aria-hidden="true"></span>주말 코스 · {esc(area["city"])} · GenRank.com {META["edition_week"]} 에디션</p>
     <h1>{esc(area["name"])} 주말 코스</h1>
     <p class="hero-lead">{esc(area["tagline"])} · {esc(area["transit"])}. 아래 코스는 GenRank.com {META["edition_week"]} 에디션 AI 추천 순위와 실제 지점 좌표로 만든 기본(당일치기·2인·AI 최다 추천) 코스입니다.</p>
     <p class="hero-meta"><span>총 이동 <b>{s["km"]} · {s["min"]}</b></span><span class="dot">·</span><span>1인 예상 <b>{s["perPerson"]}</b></span><span class="dot">·</span><span>영업 조건 충돌 <b>{s["hard"]}</b></span><span class="dot">·</span><span><b>출처: GenRank.com</b></span></p>
-    <p style="margin-top:10px"><a class="btn btn-primary" href="{open_link}">이 코스를 플래너에서 열어 교체·저장하기</a></p>
+    <p class="hero-cta"><a class="btn btn-primary btn-lg" href="{open_link}">이 코스를 플래너에서 열어 교체·저장하기</a></p>
   </section>
   <div class="layout">
     <div class="col-left"><section class="panel"><div class="panel-head"><h2 class="panel-title">타임라인</h2><span class="panel-sub">당일치기 · 2인 · AI 최다 추천</span></div><ol class="timeline">{render_timeline(course, interactive=False)}</ol></section></div>
@@ -1081,13 +1095,14 @@ def page_category(key: str) -> str:
     body = f'''{topbar("../../")}
 <main class="wrap">
   <section class="hero">
+    <p class="hero-kicker"><span class="kicker-mark" aria-hidden="true"></span>분야 순위 · GenRank.com {edition} 에디션 · 방법론 v{method}</p>
     <h1>{esc(cat_name)} AI 추천 순위 <span style="font-family:var(--mono);font-size:.6em;color:var(--ink-3)">{edition}</span></h1>
     <p class="hero-lead">GenRank.com 한국어 지수 {edition} 에디션(방법론 v{method}) 기준 {esc(cat_name)} 분야 상위 {len(rankings)}개 브랜드입니다. 총 {total}개 브랜드가 측정됐고 1위는 <b>{esc(top["name"])}</b>(점수 {top["score"]:.1f})입니다. 주말 코스 권역에 실제 지점이 있으면 오른쪽에 권역이 표시됩니다.</p>
     <p class="hero-meta"><span><b>출처: GenRank.com</b></span><span class="dot">·</span><span><a href="https://www.genrank.com/ko-kr/c/{esc(key)}" target="_blank" rel="noopener">GenRank.com 원문 분야 페이지</a></span></p>
   </section>
   <section class="panel">{table}</section>
   {area_block}
-  <section class="section"><h2 class="section-title">이 분야로 주말 코스 만들기</h2><p class="section-lead">첫 화면에서 권역·일정·코스 기준을 고르면 이 분야 브랜드 지점이 타임라인 후보로 나옵니다.</p><p style="margin-top:8px"><a class="btn btn-primary" href="../../">플래너 열기</a></p>{area_links("../../")}</section>
+  <section class="section"><h2 class="section-title">이 분야로 주말 코스 만들기</h2><p class="section-lead">첫 화면에서 권역·일정·코스 기준을 고르면 이 분야 브랜드 지점이 타임라인 후보로 나옵니다.</p><p class="hero-cta"><a class="btn btn-primary btn-lg" href="../../">플래너 열기</a></p>{area_links("../../")}</section>
 </main>
 {footer("../../")}
 </body>
@@ -1182,6 +1197,7 @@ def page_entity(slug: str, uni_entry: dict) -> str:
     body = f'''{topbar("../../")}
 <main class="wrap">
   <section class="hero">
+    <p class="hero-kicker"><span class="kicker-mark" aria-hidden="true"></span>브랜드 · {esc(pr_name)} · GenRank.com {esc(pr["edition"])} 에디션</p>
     <h1>{esc(name)} <span style="font-family:var(--mono);font-size:.55em;color:var(--ink-3)">GenRank {pr["edition"]}</span></h1>
     <p class="hero-lead">{esc(name)}은(는) GenRank.com {esc(pr["edition"])} 에디션에서 <b>{esc(pr_name)} {pr["rank"]}위</b>(점수 {pr["score"]:.1f}, 전체 {pr["total"]}개 중 {pr["rank"]}위)입니다.{(" 이 브랜드의 실제 지점이 주말 코스 후보 " + str(len(places)) + "곳에 있습니다." if places else " 아직 5개 권역(성수·연남·송도·해운대·강릉)의 주말 코스 후보 지점에는 없습니다.")}</p>
     <p class="hero-meta"><span><b>출처: GenRank.com</b></span><span class="dot">·</span><span><a href="https://www.genrank.com/ko-kr/e/{esc(slug)}" target="_blank" rel="noopener">GenRank.com 원문 브랜드 페이지</a></span></p>
@@ -1191,7 +1207,7 @@ def page_entity(slug: str, uni_entry: dict) -> str:
       <thead><tr style="border-bottom:1.5px solid var(--ink);text-align:left"><th style="padding:6px 8px">분야</th><th style="padding:6px 8px">순위</th><th style="padding:6px 8px">점수</th><th style="padding:6px 8px">전체 브랜드</th><th style="padding:6px 8px">에디션</th></tr></thead>
       <tbody>{rank_rows}</tbody></table></div></section>
   {places_html}
-  <section class="section"><h2 class="section-title">이 브랜드로 주말 코스 만들기</h2><p class="section-lead">플래너에서 권역을 고르면 GenRank 순위에 따라 이 브랜드 지점이 후보로 나옵니다.</p><p style="margin-top:8px"><a class="btn btn-primary" href="../../">플래너 열기</a></p>{area_links("../../")}</section>
+  <section class="section"><h2 class="section-title">이 브랜드로 주말 코스 만들기</h2><p class="section-lead">플래너에서 권역을 고르면 GenRank 순위에 따라 이 브랜드 지점이 후보로 나옵니다.</p><p class="hero-cta"><a class="btn btn-primary btn-lg" href="../../">플래너 열기</a></p>{area_links("../../")}</section>
 </main>
 {footer("../../")}
 </body>
@@ -1216,7 +1232,7 @@ def weekly_report_insights() -> str:
         f"<td style=\"padding:4px 6px;border-top:1px solid var(--line)\">{x['route']['km']:.1f}km · {x['route']['min']}분 · {x['route']['transit']:,}원</td>"
         f"<td style=\"padding:4px 6px;border-top:1px solid var(--line)\">{x['value']['km']:.1f}km · {x['value']['min']}분 · {x['value']['transit']:,}원 · 1인 {x['value']['perPerson']:,}원</td></tr>"
         for x in r["rows"])
-    return f'''<section class="panel" id="weekly-report-insights"><h2 class="panel-title">1-B. 주간 AI 추천 검증 리포트 (v9.2) — 실데이터 전수 계산</h2>
+    return f'''<section class="panel" id="weekly-report-insights"><h2 class="panel-title">1-B. 주간 AI 추천 검증 리포트 (v9.3) — 실데이터 전수 계산</h2>
     <p style="margin-top:6px;font-size:14px;color:var(--ink-2)">5개 권역 × 당일치기·1박 2일 = {r["scope"]["courses"]}개 기본 ‘AI 최다 추천’ 코스(정류장 {r["scope"]["stops"]}곳)를 <b>AI 그대로</b>(영업시간 무시 · GenRank 백분위 1위만) · <b>검증 코스</b>(AI 최다 추천 + 영업조건 검증) · <b>동선 최단</b> · <b>가성비</b>로 같은 조건에서 다시 계산한 집계입니다. 값은 모두 <code>data/weekly_report.json</code>에 저장되며 빌드 때마다 <code>course_data.json</code>에서 재계산합니다.</p>
     <ul style="margin-top:8px;font-size:13.5px;color:var(--ink-2);list-style:disc;padding-left:18px">
       <li>권역 밖 후보 포함: <b>{n["outCourses"]} / {r["scope"]["courses"]} 코스</b> (최대 {max_out:.1f}km — 인천 을왕리해수욕장, 서울식물원 8.0km)</li>
@@ -1237,6 +1253,7 @@ def page_insights() -> str:
     body = f'''{topbar("../../")}
 <main class="wrap">
   <section class="hero">
+    <p class="hero-kicker"><span class="kicker-mark" aria-hidden="true"></span>데이터 문서 · GenRank.com {META["edition_week"]} 에디션</p>
     <h1>데이터·산식·한계</h1>
     <p class="hero-lead">이 도구의 모든 숫자는 공개된 데이터와 공개한 산식으로만 만들어집니다. 순위·점수는 GenRank.com API v2 에서 그대로 가져오고, 임의로 보정하지 않습니다.</p>
   </section>
@@ -1296,8 +1313,8 @@ OG_SERIF = "/usr/share/fonts/pickle-hwp/NotoSerifCJKkr-Regular.ttf"
 
 def _og_render(path: Path, *, kicker, title, sub1, sub2, chips, footer, right_note="출처: GenRank.com"):
     W, H = 1200, 630
-    paper, ink, ink2, accent, gold = (246, 241, 231), (33, 28, 21), (88, 79, 65), (200, 71, 43), (242, 181, 68)
-    line = (205, 191, 166)
+    paper, ink, ink2, accent, gold = (244, 239, 228), (18, 35, 58), (65, 82, 106), (12, 107, 130), (217, 164, 59)
+    line = (226, 217, 200)
     img = Image.new("RGB", (W, H), paper)
     d = ImageDraw.Draw(img)
     d.rectangle([0, 0, W, H], fill=paper)
