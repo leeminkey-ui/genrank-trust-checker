@@ -926,7 +926,7 @@ def page_index() -> str:
         <p class="hero-lead">{hero_conflict}권역을 고르면 GenRank.com AI 추천 순위에 실제 지점 좌표·영업시간을 엮어 타임라인·동선 지도·1인 예산을 바로 검증하고, 마음에 들면 보관함에 저장해 이번 주말 <b>.ics</b> 캘린더로 내려받습니다.</p>
         <div class="hero-cta">
           <a class="btn btn-primary btn-lg" href="#ctl-root">{IC["route"]}내 주말 코스 바로 검증하기</a>
-          <a class="btn btn-ghost btn-lg" href="#weekly-report">이번 주 검증 리포트 보기 — {wr['scope']['courses']}개 코스 중 {wn['outCourses']}개가 권역 밖</a>
+          <a class="btn btn-ghost btn-lg" href="#weekly-report">이번 주 검증 리포트 보기</a>
         </div>
         <p class="hero-meta"><span><b>{META["edition_week"]} 에디션</b> · 방법론 v{META["methodology_version"]}</span><span>권역 <b>5곳</b> · 장소 <b>{len(DATA["places"])}곳</b></span><span>좌표 OpenStreetMap</span><span><b>출처: GenRank.com</b></span></p>
       </div>
